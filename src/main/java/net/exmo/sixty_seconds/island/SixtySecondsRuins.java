@@ -4,19 +4,18 @@ import net.exmo.sixty_seconds.SixtySecondsBalance;
 import net.exmo.sixty_seconds.island.SixtySecondsIslandGenerator.Placer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.function.IntBinaryOperator;
 import java.util.List;
 
 /**
- * 海岛废墟建筑：39 个程序化模板（编号 0..38），每岛按等级抽若干个散布在地表，
- * 全部经 {@link Placer} 写入（自动快照，随海岛还原一起回滚）。
- * 每处废墟旁保底一个物资箱（高等级岛概率升级为高级箱）。
+ * 海岛废墟建筑：40 个程序化模板，每岛规划一次，由相交区块分别写入。
+ * 前哨预留值班室补给，其余模板按既有密度在入口外侧放箱。
  * <p>
  * <b>生态联动分布</b>：抽取不再均匀随机——每种岛屿 {@link SixtySecondsIsland.Type} 拥有
  * 一组偏好模板（见 {@link #PREFERRED}），每次放置以 70% 概率从该生态偏好池抽取、30% 概率
@@ -93,7 +92,7 @@ public final class SixtySecondsRuins {
                 new int[]{39});
         // 幽匿神殿：仅 SCULK 岛生成、且必出现一次
         EXCLUSIVE.put(SixtySecondsIsland.Type.SCULK, new int[]{39});
-        // EVACUATION 不在 PREFERRED 中（撤离岛本就不调 placeAll）
+        // 撤离岛不参与常规废墟规划。
     }
 
     private SixtySecondsRuins() {
@@ -106,7 +105,9 @@ public final class SixtySecondsRuins {
      * <p>专属模板（见 {@link #EXCLUSIVE}）仅在该生态类型的岛上生成，且保证至少出现一次，
      * 不会混入其它类型的抽取池。
      */
-    public static void placeAll(Placer p, SixtySecondsIsland island) {
+    static List<RuinPlan> plan(SixtySecondsIsland island, IntBinaryOperator terrain) {
+        if (island.isEvacuation || island.type == SixtySecondsIsland.Type.EVACUATION) return List.of();
+        List<RuinPlan> plans = new ArrayList<>();
         RandomSource rng = RandomSource.create(island.seed ^ 0x521A5L);
         int count = Math.min(TEMPLATE_COUNT, 2 + island.level / 2 + rng.nextInt(2));
 
@@ -126,20 +127,14 @@ public final class SixtySecondsRuins {
         boolean hasPref = preferred.length > 0;
 
         java.util.Set<Integer> used = new java.util.HashSet<>();
-        int placed = 0, guard = 0;
+        int guard = 0;
 
         // 先强制放置本类型专属模板（保证至少出现一次）
         for (int t : EXCLUSIVE.getOrDefault(island.type, new int[0])) {
-            if (used.contains(t)) continue;
-            BlockPos origin = findSpot(p, island, rng, SHORE[t]);
-            if (origin != null) {
-                placeOne(p, island, rng, t, origin);
-                used.add(t);
-                placed++;
-            }
+            if (used.add(t)) tryPlan(island, terrain, plans, t);
         }
 
-        while (placed < count && guard++ < 400) {
+        while (plans.size() < count && guard++ < TEMPLATE_COUNT) {
             int template;
             if (hasPref && rng.nextFloat() < 0.7F) {
                 java.util.List<Integer> pool = new ArrayList<>();
@@ -154,39 +149,52 @@ public final class SixtySecondsRuins {
             }
             if (template < 0) break;
             used.add(template);
+            tryPlan(island, terrain, plans, template);
+        }
+        return List.copyOf(plans);
+    }
 
-            BlockPos origin = findSpot(p, island, rng, SHORE[template]);
-            if (origin == null) {
-                continue;
+    private static void tryPlan(SixtySecondsIsland island, IntBinaryOperator terrain,
+                                List<RuinPlan> plans, int template) {
+        long seed = island.seed ^ (0x9E3779B97F4A7C15L * (template + 1));
+        RandomSource rng = RandomSource.create(seed);
+        Rotation rotation = Rotation.getRandom(rng);
+        RuinPlan.Layout layout = layout(template, seed, island.level);
+        boolean shore = SHORE[template];
+        for (int attempt = 0; attempt < 64; attempt++) {
+            double angle = rng.nextDouble() * Math.PI * 2;
+            double dist = island.radius * (shore ? 0.55 + rng.nextDouble() * 0.4 : 0.1 + rng.nextDouble() * 0.7);
+            int x = island.centerX + (int) Math.round(Math.cos(angle) * dist);
+            int z = island.centerZ + (int) Math.round(Math.sin(angle) * dist);
+            int y = terrain.applyAsInt(x, z);
+            if (y == RuinPlan.UNSUITABLE || (shore && y > island.seaY + 3)) continue;
+            RuinPlan.Bounds bounds = layout.bounds(x, z, rotation);
+            if (bounds.intersects(island.dockX - 12, island.dockZ - 12, island.dockX + 12, island.dockZ + 12)
+                    || plans.stream().anyMatch(p -> bounds.intersects(p.bounds()))) continue;
+            RuinPlan plan = layout.fit(template, seed, rotation, x, z, terrain, false, island.seaY);
+            if (plan != null) {
+                plans.add(plan);
+                return;
             }
-            placeOne(p, island, rng, template, origin);
-            placed++;
         }
     }
 
-    /** 在 origin 处建一处废墟模板，并按密度规则附带一个物资箱。 */
-    private static void placeOne(Placer p, SixtySecondsIsland island, RandomSource rng,
-            int template, BlockPos origin) {
-        build(p, template, origin, rng, island.level);
-        // 废墟物资箱：密度遵循 populate 的 SUPPLY_BOX_DENSITY 系数（不再保底），
-        // 类型/上锁/随机规则与 populate 完全一致（高级升级按等级、82% 上锁、15% 随机）。
-        BlockPos boxSpot = nearbyAir(p, origin, rng);
-        if (boxSpot != null && rng.nextFloat() < SixtySecondsBalance.SUPPLY_BOX_DENSITY) {
-            boolean advanced = rng.nextFloat()
-                    < SixtySecondsBalance.SUPPLY_BOX_ADVANCED_PER_LEVEL * island.level;
-            boolean asRandom = rng.nextFloat() < SixtySecondsBalance.SUPPLY_BOX_RANDOM_RATE;
-            boolean locked = !asRandom && rng.nextFloat() < SixtySecondsBalance.SUPPLY_BOX_LOCK_RATE;
-            SixtySecondsIslandGenerator.placeSupplyBox(p, boxSpot, advanced
-                    ? (locked
-                        ? net.exmo.sixty_seconds.registry.ModBlocks.SIXTY_SECONDS_SUPPLY_BOX_ADVANCED_LOCKED
-                        : net.exmo.sixty_seconds.registry.ModBlocks.SIXTY_SECONDS_SUPPLY_BOX_ADVANCED)
-                    : (asRandom
-                        ? net.exmo.sixty_seconds.registry.ModBlocks.SIXTY_SECONDS_LOW_TIER_RANDOM_SUPPLY_BOX
-                        : (locked
-                            ? net.exmo.sixty_seconds.registry.ModBlocks.SIXTY_SECONDS_SUPPLY_BOX_LOCKED
-                            : net.exmo.sixty_seconds.registry.ModBlocks.SIXTY_SECONDS_SUPPLY_BOX)),
-                    rng.nextBoolean() ? "material" : "tool");
+    static RuinPlan.Layout layout(int template, long seed, int level) {
+        RuinPlan.Layout layout = new RuinPlan.Layout();
+        build(layout, template, BlockPos.ZERO, RandomSource.create(seed ^ 0xB01DL), level);
+        RandomSource loot = RandomSource.create(seed ^ 0xB0A5L);
+        if (template == 10) {
+            layout.stock(-2, -2, new RuinPlan.Supply(false, false, false, "tool"));
+        } else if (loot.nextFloat() < SixtySecondsBalance.SUPPLY_BOX_DENSITY) {
+            int z = layout.front() + 1;
+            layout.set(new BlockPos(2, -1, z), Blocks.OAK_PLANKS.defaultBlockState());
+            boolean advanced = loot.nextFloat() < SixtySecondsBalance.SUPPLY_BOX_ADVANCED_PER_LEVEL * level;
+            boolean random = loot.nextFloat() < SixtySecondsBalance.SUPPLY_BOX_RANDOM_RATE;
+            boolean locked = !random && loot.nextFloat() < SixtySecondsBalance.SUPPLY_BOX_LOCK_RATE;
+            layout.stock(2, z, new RuinPlan.Supply(advanced, !advanced && random, locked,
+                    loot.nextBoolean() ? "material" : "tool"));
         }
+        return layout;
     }
 
     /** 从 allowed 模板池随机取一个尚未使用的模板；用尽返回 -1。 */
@@ -195,36 +203,6 @@ public final class SixtySecondsRuins {
         int t;
         do { t = allowed.get(rng.nextInt(allowed.size())); } while (used.contains(t));
         return t;
-    }
-
-    private static BlockPos findSpot(Placer p, SixtySecondsIsland island, RandomSource rng,
-            boolean shore) {
-        for (int attempt = 0; attempt < 20; attempt++) {
-            BlockPos ground = SixtySecondsIslandGenerator.randomGround(p, island, rng,
-                    shore ? 0.55 : 0.1, shore ? 0.95 : 0.6);
-            if (ground == null) {
-                continue;
-            }
-            if (shore && ground.getY() > island.seaY + 3) {
-                continue; // 滩涂系要求低海拔
-            }
-            return ground;
-        }
-        return null;
-    }
-
-    private static BlockPos nearbyAir(Placer p, BlockPos origin, RandomSource rng) {
-        for (int attempt = 0; attempt < 12; attempt++) {
-            BlockPos pos = origin.offset(rng.nextInt(9) - 4, 0, rng.nextInt(9) - 4);
-            for (int dy = 2; dy >= -2; dy--) {
-                BlockPos candidate = pos.above(dy);
-                if (p.getBlockState(candidate).isAir()
-                        && p.getBlockState(candidate.below()).isSolidRender(null, candidate.below())) {
-                    return candidate;
-                }
-            }
-        }
-        return null;
     }
 
     /** 建指定编号的模板（origin = 地表空气格）。 */
@@ -554,8 +532,9 @@ public final class SixtySecondsRuins {
         }
     }
 
-    /** 10 前哨围墙：9×9 半塌石墙环 + 一角塔基 + 铁栅门洞。 */
+    /** 10 前哨：南侧正门，西侧缺口，角塔与带顶值班室。 */
     private static void outpost(Placer p, BlockPos origin, RandomSource rng, int lvl) {
+        pad(p, origin, 4, 4, Blocks.STONE_BRICKS.defaultBlockState());
         ruinedWalls(p, origin, 4, 4, 3, rng, lvl);
         for (int y = 0; y < 5; y++) { // 角塔
             for (int dx = 3; dx <= 4; dx++) {
@@ -567,9 +546,21 @@ public final class SixtySecondsRuins {
                 }
             }
         }
-        p.set(origin.offset(0, 0, 4), Blocks.IRON_BARS.defaultBlockState());
-        p.set(origin.offset(0, 1, 4), Blocks.IRON_BARS.defaultBlockState());
-        p.set(origin.offset(-2, 0, 0), Blocks.BARREL.defaultBlockState());
+        for (int y = 0; y < 3; y++) {
+            p.air(origin.offset(-4, y, 1));
+            p.air(origin.offset(-4, y, 2));
+            p.set(origin.offset(-3, y, -1), Blocks.SPRUCE_LOG.defaultBlockState());
+            p.set(origin.offset(0, y, -1), Blocks.SPRUCE_LOG.defaultBlockState());
+        }
+        for (int x = -3; x <= 0; x++) for (int z = -3; z <= -1; z++) {
+            p.set(origin.offset(x, 3, z), Blocks.SPRUCE_PLANKS.defaultBlockState());
+        }
+        p.set(origin.offset(-3, 0, -3), Blocks.BARREL.defaultBlockState());
+        p.set(origin.offset(0, 3, -1), Blocks.SEA_LANTERN.defaultBlockState());
+        for (int x : new int[]{-2, 2}) {
+            p.set(origin.offset(x, 1, 4), Blocks.YELLOW_CONCRETE.defaultBlockState());
+            p.set(origin.offset(x, 2, 4), Blocks.BLACK_CONCRETE.defaultBlockState());
+        }
     }
 
     /** 11 教堂残骸：8×13 石砖长厅，山墙 + 断拱 + 祭坛烛台。 */

@@ -300,16 +300,14 @@ public final class SixtySecondsIslandGenerator {
     public static final class PrimerPlacer extends Placer {
         final BulkSectionAccess bsa;
         final int minX, minZ, maxX, maxZ; // 本 chunk 世界坐标范围（含）
-        private final @Nullable BitSet landColumns;
+        private final BitSet landColumns;
+        private final BitSet reserved;
 
-        PrimerPlacer(BulkSectionAccess bsa, int minX, int minZ) {
-            this(bsa, minX, minZ, null);
-        }
-
-        PrimerPlacer(BulkSectionAccess bsa, int minX, int minZ, @Nullable BitSet landColumns) {
+        PrimerPlacer(BulkSectionAccess bsa, int minX, int minZ, BitSet landColumns, BitSet reserved) {
             super(new LinkedHashMap<>());
             this.bsa = bsa;
             this.landColumns = landColumns;
+            this.reserved = reserved;
             this.minX = minX;
             this.minZ = minZ;
             this.maxX = minX + 15;
@@ -326,7 +324,7 @@ public final class SixtySecondsIslandGenerator {
 
         @Override
         public void set(BlockPos pos, BlockState state) {
-            if (!inChunk(pos)) return; // 越界跳过：只写本 chunk 那一块
+            if (!inChunk(pos) || reserved.get((pos.getZ() - minZ) * PATCH + pos.getX() - minX)) return;
             setPrimer(bsa, pos.getX(), pos.getY(), pos.getZ(), state);
         }
 
@@ -353,22 +351,11 @@ public final class SixtySecondsIslandGenerator {
 
         @Override
         public boolean contains(int x, int z) {
-            // 只约束装饰选点，不沿两岛的交界线切断树冠或建筑。
-            return inChunk(x, z) && (landColumns == null || landColumns.get((z - minZ) * PATCH + x - minX));
+            if (!inChunk(x, z)) return false;
+            int index = (z - minZ) * PATCH + x - minX;
+            return landColumns.get(index) && !reserved.get(index);
         }
     }
-
-
-
-
-
-
-
-
-
-
-
-
 
     // ── 地形 ────────────────────────────────────────────────────────────
 
@@ -625,6 +612,14 @@ public final class SixtySecondsIslandGenerator {
         return floors;
     }
 
+    /** 选址与实际铺地共用同一条最终高度/归属查询，负坐标也按 16 格对齐。 */
+    static @Nullable TerrainColumn finalColumn(List<SixtySecondsIsland> islands, int[] floors, int x, int z) {
+        TerrainColumn raw = columnAt(islands, x, z);
+        if (raw == null || !raw.isLand()) return raw;
+        int floor = floors[(z & 15) * PATCH + (x & 15)];
+        return floor > raw.surface() ? new TerrainColumn(raw.island(), floor, raw.value()) : raw;
+    }
+
     /** 每列仅写一次，返回各岛露出的陆地列，供后续装饰和废墟选点。 */
     static Map<SixtySecondsIsland, BitSet> buildPatchPrimer(BulkSectionAccess bsa,
             List<SixtySecondsIsland> islands, int x0, int z0) {
@@ -634,7 +629,7 @@ public final class SixtySecondsIslandGenerator {
         int[] floors = joinFloors(islands, x0, z0);
         for (int x = x0; x < x0 + PATCH; x++) {
             for (int z = z0; z < z0 + PATCH; z++) {
-                TerrainColumn column = columnAt(islands, x, z);
+                TerrainColumn column = finalColumn(islands, floors, x, z);
                 if (column == null) continue;
                 SixtySecondsIsland island = column.island();
                 Palette pal = palettes.computeIfAbsent(island, SixtySecondsIslandGenerator::palette);
@@ -642,7 +637,6 @@ public final class SixtySecondsIslandGenerator {
                 int surface = column.surface();
                 if (column.isLand()) {
                     int index = (z - z0) * PATCH + x - x0;
-                    surface = Math.max(surface, floors[index]);
                     land.computeIfAbsent(island, key -> new BitSet(PATCH * PATCH)).set(index);
                     boolean beach = surface <= island.seaY;
                     float topNoise = fbm(island.seed ^ 31L, x * 0.11, z * 0.11, 2);
@@ -1202,18 +1196,6 @@ public final class SixtySecondsIslandGenerator {
         }
         return SixtySecondsMonsterEntity.Variant.SHAMBLER;
     }
-
-    /** 放一个物资箱并设类别。 */
-    static void placeSupplyBox(Placer p, BlockPos pos, Block block, String category) {
-        p.set(pos, block.defaultBlockState());
-        if (p.getBlockEntity(pos)
-                instanceof net.exmo.sixty_seconds.content.block_entity.SupplyBoxBlockEntity box) {
-            box.category = category;
-            box.setChanged();
-        }
-    }
-
-
 
     /**
      * 岛上随机找一个可放置的地表空气格（其下为实心陆地、非水）；distMin/Max 为相对半径比例。

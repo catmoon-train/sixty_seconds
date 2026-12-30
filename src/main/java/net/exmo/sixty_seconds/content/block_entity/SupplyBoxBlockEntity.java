@@ -204,6 +204,8 @@ public class SupplyBoxBlockEntity extends BlockEntity {
         tag.putInt("BonusRolls", bonusRolls);
         tag.putBoolean("OneShot", oneShot);
         tag.putBoolean("Unlocked", unlocked);
+        tag.putInt("LastRefreshDay", lastRefreshDay);
+        tag.putBoolean("ClaimedToday", claimedToday);
         // 仅保存非空物品；空 ItemStack 无法编码，会导致写存档抛 IllegalStateException
         net.minecraft.nbt.CompoundTag searchMap = new net.minecraft.nbt.CompoundTag();
         for (int i = 0; i < searchItems.size(); i++) {
@@ -241,9 +243,10 @@ public class SupplyBoxBlockEntity extends BlockEntity {
                 searchItems.set(i, ItemStack.parse(registries, searchSaved.getCompound(i)).orElse(ItemStack.EMPTY));
             }
         }
-        if (tag.contains("GeneratedDay")) {
-            generatedDay = tag.getInt("GeneratedDay");
-        }
+        generatedDay = tag.contains("GeneratedDay") ? tag.getInt("GeneratedDay") : -1;
+        // 旧容器箱在生成占位物时已调用 claim，重载同一天不能再掷一次，也不能清掉剩余物品。
+        lastRefreshDay = tag.contains("LastRefreshDay") ? tag.getInt("LastRefreshDay") : generatedDay;
+        claimedToday = tag.contains("ClaimedToday") ? tag.getBoolean("ClaimedToday") : generatedDay >= 0;
     }
 
     // ── 容器搜刮形式支持 ───────────────────────────────────────────────

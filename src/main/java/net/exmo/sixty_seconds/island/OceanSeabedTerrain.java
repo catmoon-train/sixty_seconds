@@ -126,10 +126,10 @@ public final class OceanSeabedTerrain {
     }
 
     public static void applyChunk(BulkSectionAccess bsa, int x0, int z0, int x1, int z1,
-            int seaY, long worldSeed) {
+            int seaY, long worldSeed, java.util.BitSet reserved) {
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
-                applyColumn(bsa, worldSeed, x, z, seaY);
+                applyColumn(bsa, worldSeed, x, z, seaY, !reserved.get((z - z0) * 16 + x - x0));
             }
         }
     }
@@ -147,7 +147,7 @@ public final class OceanSeabedTerrain {
         return topY;
     }
 
-    private static void applyColumn(BulkSectionAccess bsa, long worldSeed, int x, int z, int seaY) {
+    private static void applyColumn(BulkSectionAccess bsa, long worldSeed, int x, int z, int seaY, boolean decorate) {
         Sel sel = select(worldSeed, x, z);
         Cell dom = cell(sel.w < 0.5 ? sel.a : sel.b);
         int topY = columnTopY(worldSeed, x, z, seaY);
@@ -174,7 +174,7 @@ public final class OceanSeabedTerrain {
             setPrimer(bsa, x, y, z, state);
         }
 
-        decorateColumn(bsa, dom.deco, worldSeed, x, z, topY, seaY);
+        if (decorate) decorateColumn(bsa, dom.deco, worldSeed, x, z, topY, seaY);
     }
 
     private static void decorateColumn(BulkSectionAccess bsa, int deco, long worldSeed,

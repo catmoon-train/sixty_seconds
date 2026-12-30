@@ -1,20 +1,16 @@
 package net.exmo.sixty_seconds.island;
 
 import net.exmo.sixty_seconds.island.SixtySecondsIslandGenerator.Placer;
-import net.exmo.sixty_seconds.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.function.IntBinaryOperator;
 
 /**
- * 海洋维度<b>海床上的废墟城市</b>：20 种独特建筑模板。与海平面以上的 {@link SixtySecondsRuins}
- * （岛屿废墟）区分——这里所有建筑都坐落于海床（水下），且每栋放置 2~4 个物资箱，数量明显多于海岛（1 个），
- * 符合"物资箱比海岛多"的要求。
+ * 海床废墟：21 种建筑模板。按格规划，外壳与物资共用同一条通水走廊。
  *
  * <p>建筑以确定性网格散布于海床（每约 56 格一座，约 3% 留空形成间隔，高密度海底城市），每座由世界种子确定性决定类型与朝向抖动，
  * 保证同一世界稳定重现。
@@ -42,14 +38,11 @@ public final class OceanSeabedRuins {
     }
 
     private static final String[] CATS = {"food", "water", "medicine", "tool", "material", "weapon"};
-    private static final BlockState SAND = Blocks.SAND.defaultBlockState();
-    private static final BlockState STONE = Blocks.STONE.defaultBlockState();
+    private static final BlockState WATER = Blocks.WATER.defaultBlockState();
     private static final BlockState STONE_BRICK = Blocks.STONE_BRICKS.defaultBlockState();
     private static final BlockState MOSS = Blocks.MOSSY_STONE_BRICKS.defaultBlockState();
     private static final BlockState PRISM = Blocks.PRISMARINE.defaultBlockState();
     private static final BlockState DPRISM = Blocks.DARK_PRISMARINE.defaultBlockState();
-    private static final BlockState IRON = Blocks.IRON_BARS.defaultBlockState();
-    private static final BlockState GLASS = Blocks.GLASS.defaultBlockState();
 
     /** 按网格确定性规划一座建筑；返回 null 表示该格留空。 */
     public static Placement plan(int gx, int gz, long worldSeed) {
@@ -67,17 +60,14 @@ public final class OceanSeabedRuins {
         return new Placement(type, cx, cz, seed);
     }
 
-    /** 放置单座建筑（仅写入与 chunk 交叠的方块，由 Placer 负责裁剪）。floorY 为海床顶面 y。 */
-    public static void placeAll(Placer p, Placement b, int seaY, int floorY) {
-        RandomSource rng = RandomSource.create(b.seed);
-        // 建筑坐落在真实海床顶面之上（floorY 由地形噪声计算），随起伏自适应
-        BlockPos o = new BlockPos(b.centerX, floorY + 1, b.centerZ);
-        build(p, b.type, o, rng, seaY);
+    static RuinPlan fit(Placement b, Rotation rotation, int seaY, IntBinaryOperator height) {
+        RuinPlan.Layout layout = new RuinPlan.Layout();
+        build(layout, b.type, BlockPos.ZERO, RandomSource.create(b.seed));
+        openAndStock(layout, b.type, RandomSource.create(b.seed ^ 0xB0A5L));
+        return layout.fit(b.type, b.seed, rotation, b.centerX, b.centerZ, height, true, seaY);
     }
 
-    // ----------------------------------------------------------------- 建筑模板
-
-    private static void build(Placer p, int type, BlockPos o, RandomSource rng, int seaY) {
+    private static void build(Placer p, int type, BlockPos o, RandomSource rng) {
         switch (type) {
             case 0 -> domedHabitat(p, o, rng);
             case 1 -> pillarHall(p, o, rng);
@@ -109,27 +99,23 @@ public final class OceanSeabedRuins {
         int radius = 12;
         pad(p, o, radius, radius);
 
-        // 挖出城市内部的水体，形成可以游入的半开放城市空间。
-        box(p, o, -radius + 1, -radius + 1, radius - 1, radius - 1, 0, 4,
-                Blocks.AIR.defaultBlockState());
-
         // 外墙和四个入口。
         walls(p, o, radius, radius, 0, 2, PRISM);
         for (int y = 0; y <= 2; y++) {
-            set(p, o, 0, y, -radius, Blocks.AIR.defaultBlockState());
-            set(p, o, 0, y, radius, Blocks.AIR.defaultBlockState());
-            set(p, o, -radius, y, 0, Blocks.AIR.defaultBlockState());
-            set(p, o, radius, y, 0, Blocks.AIR.defaultBlockState());
+            set(p, o, 0, y, -radius, WATER);
+            set(p, o, 0, y, radius, WATER);
+            set(p, o, -radius, y, 0, WATER);
+            set(p, o, radius, y, 0, WATER);
         }
 
         // 中央广场、十字街道和城市中心灯塔。
         for (int dx = -8; dx <= 8; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
-                set(p, o, dx, 0, dz, STONE_BRICK);
-                set(p, o, dz, 0, dx, STONE_BRICK);
+                set(p, o, dx, -1, dz, STONE_BRICK);
+                set(p, o, dz, -1, dx, STONE_BRICK);
             }
         }
-        col(p, o, 0, 0, 1, 4, PRISM);
+        col(p, o, 0, 0, 0, 4, PRISM);
         set(p, o, 0, 5, 0, Blocks.SEA_LANTERN.defaultBlockState());
 
         // 四角残存塔楼，作为远距离可见的探索地标。
@@ -140,9 +126,6 @@ public final class OceanSeabedRuins {
                 set(p, o, dx, 6, dz, Blocks.SEA_LANTERN.defaultBlockState());
             }
         }
-
-        // 城市核心比普通遗迹提供更多物资，且保留随机类别/锁定/高级箱机制。
-        scatterBoxes(p, o, rng, 10, 12);
     }
 
     private static void domedHabitat(Placer p, BlockPos o, RandomSource rng) {
@@ -154,7 +137,6 @@ public final class OceanSeabedRuins {
             walls(p, o, r, r, 4 + i, 4 + i, DPRISM);
         }
         set(p, o, 0, 6, 0, Blocks.SEA_LANTERN.defaultBlockState());
-        scatterBoxes(p, o, rng, 3, 2);
     }
 
     private static void pillarHall(Placer p, BlockPos o, RandomSource rng) {
@@ -165,7 +147,6 @@ public final class OceanSeabedRuins {
             col(p, o, dx, 4, 0, 6, Blocks.QUARTZ_PILLAR.defaultBlockState());
         }
         set(p, o, 0, 6, 0, Blocks.SEA_LANTERN.defaultBlockState());
-        scatterBoxes(p, o, rng, 3, 3);
     }
 
     private static void brokenDome(Placer p, BlockPos o, RandomSource rng) {
@@ -175,17 +156,15 @@ public final class OceanSeabedRuins {
         walls(p, o, 6, 6, 4, 4, Blocks.CRACKED_STONE_BRICKS.defaultBlockState());
         set(p, o, -3, 5, -3, Blocks.CRACKED_STONE_BRICKS.defaultBlockState());
         set(p, o, 4, 5, 2, Blocks.CRACKED_STONE_BRICKS.defaultBlockState());
-        scatterBoxes(p, o, rng, 3, 2);
     }
 
     private static void sunkenTower(Placer p, BlockPos o, RandomSource rng) {
         pad(p, o, 3, 3);
         walls(p, o, 3, 3, 0, 14, STONE_BRICK);
         // 顶部倒塌缺口
-        set(p, o, 0, 14, 0, Blocks.AIR.defaultBlockState());
-        set(p, o, 2, 13, 2, Blocks.AIR.defaultBlockState());
+        set(p, o, 0, 14, 0, WATER);
+        set(p, o, 2, 13, 2, WATER);
         set(p, o, 0, 15, 0, Blocks.SEA_LANTERN.defaultBlockState());
-        scatterBoxes(p, o, rng, 2, 1);
     }
 
     private static void archGate(Placer p, BlockPos o, RandomSource rng) {
@@ -194,7 +173,6 @@ public final class OceanSeabedRuins {
         col(p, o, 6, 0, 0, 8, STONE_BRICK);
         for (int y = 6; y <= 8; y++) for (int dx = -6; dx <= 6; dx++) set(p, o, dx, y, 0, STONE_BRICK);
         set(p, o, 0, 9, 0, Blocks.SEA_LANTERN.defaultBlockState());
-        scatterBoxes(p, o, rng, 2, 2);
     }
 
     private static void amphitheater(Placer p, BlockPos o, RandomSource rng) {
@@ -204,30 +182,36 @@ public final class OceanSeabedRuins {
             walls(p, o, r, r, tier, tier, MOSS);
         }
         set(p, o, 0, 0, 0, Blocks.SEA_LANTERN.defaultBlockState());
-        scatterBoxes(p, o, rng, 3, 3);
     }
 
     private static void warehouseBlock(Placer p, BlockPos o, RandomSource rng) {
         pad(p, o, 6, 5);
-        box(p, o, -6, -5, 6, 5, 0, 5, Blocks.POLISHED_ANDESITE.defaultBlockState());
-        // 货架隔断
-        for (int dx = -4; dx <= 4; dx += 4) col(p, o, dx, 0, 0, 5, Blocks.OAK_PLANKS.defaultBlockState());
-        set(p, o, 0, 6, 0, Blocks.SEA_LANTERN.defaultBlockState());
-        scatterBoxes(p, o, rng, 3, 4); // 仓库物资最丰富
+        BlockState shell = Blocks.POLISHED_ANDESITE.defaultBlockState();
+        walls(p, o, 6, 5, 0, 4, shell);
+        box(p, o, -6, -5, 6, 5, 5, 5, shell);
+        // 两排货架靠外，中央留通道，侧壁破口通向货架后方。
+        for (int x : new int[]{-3, 3}) {
+            for (int z : new int[]{-3, 0, 3}) col(p, o, x, z, 0, 3, DPRISM);
+            for (int y : new int[]{1, 3}) box(p, o, x, -3, x, 3, y, y, Blocks.OAK_PLANKS.defaultBlockState());
+            set(p, o, x, 4, 0, Blocks.SEA_LANTERN.defaultBlockState());
+        }
+        box(p, o, -6, 1, -6, 3, 0, 2, WATER);
+        set(p, o, 0, 3, 5, Blocks.SEA_LANTERN.defaultBlockState());
+        set(p, o, 0, 5, -2, WATER);
     }
 
     private static void statuePlaza(Placer p, BlockPos o, RandomSource rng) {
         pad(p, o, 7, 7);
         col(p, o, 0, 0, 0, 7, Blocks.QUARTZ_BLOCK.defaultBlockState());
         set(p, o, 0, 8, 0, Blocks.SMOOTH_QUARTZ.defaultBlockState());
-        scatterBoxes(p, o, rng, 3, 2);
     }
 
     private static void streetBlock(Placer p, BlockPos o, RandomSource rng) {
         pad(p, o, 8, 8);
-        for (int dx = -8; dx <= 8; dx += 4) walls(p, o, 1, 8, 0, 4, STONE_BRICK);
-        for (int dz = -8; dz <= 8; dz += 4) walls(p, o, 8, 1, 0, 4, MOSS);
-        scatterBoxes(p, o, rng, 4, 3);
+        for (int x : new int[]{-5, 5}) for (int z : new int[]{-5, 5}) {
+            walls(p, o.offset(x, 0, z), 2, 2, 0, 3, MOSS);
+            col(p, o, x, z - 2, 0, 2, WATER);
+        }
     }
 
     private static void fountainSquare(Placer p, BlockPos o, RandomSource rng) {
@@ -236,14 +220,14 @@ public final class OceanSeabedRuins {
         col(p, o, 0, 0, 0, 1, Blocks.SMOOTH_STONE.defaultBlockState());
         set(p, o, 0, 2, 0, Blocks.WATER.defaultBlockState());
         set(p, o, 0, 3, 0, Blocks.SEA_LANTERN.defaultBlockState());
-        scatterBoxes(p, o, rng, 3, 2);
     }
 
     private static void barracks(Placer p, BlockPos o, RandomSource rng) {
         pad(p, o, 7, 4);
-        box(p, o, -7, -4, 7, 4, 0, 3, Blocks.BRICKS.defaultBlockState());
-        for (int dz = -4; dz <= 4; dz += 2) col(p, o, 0, dz, 0, 3, Blocks.BRICKS.defaultBlockState());
-        scatterBoxes(p, o, rng, 3, 2);
+        BlockState brick = Blocks.BRICKS.defaultBlockState();
+        walls(p, o, 7, 4, 0, 2, brick);
+        box(p, o, -7, -4, 7, 4, 3, 3, brick);
+        for (int x : new int[]{-4, 4}) for (int z : new int[]{-2, 0, 2}) col(p, o, x, z, 0, 2, brick);
     }
 
     private static void templeRuin(Placer p, BlockPos o, RandomSource rng) {
@@ -253,7 +237,6 @@ public final class OceanSeabedRuins {
         for (int dx = -5; dx <= 5; dx += 5) col(p, o, dx, 6, 0, 7, Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
         for (int y = 5; y <= 7; y++) { set(p, o, -5, y, -6, Blocks.CHISELED_STONE_BRICKS.defaultBlockState()); set(p, o, 5, y, 6, Blocks.CHISELED_STONE_BRICKS.defaultBlockState()); }
         set(p, o, 0, 8, 0, Blocks.SEA_LANTERN.defaultBlockState());
-        scatterBoxes(p, o, rng, 3, 3);
     }
 
     private static void lighthouseBase(Placer p, BlockPos o, RandomSource rng) {
@@ -261,7 +244,6 @@ public final class OceanSeabedRuins {
         walls(p, o, 3, 3, 0, 12, Blocks.WHITE_CONCRETE.defaultBlockState());
         for (int y = 0; y <= 12; y += 3) walls(p, o, 3, 3, y, y, Blocks.RED_CONCRETE.defaultBlockState());
         set(p, o, 0, 13, 0, Blocks.SEA_LANTERN.defaultBlockState());
-        scatterBoxes(p, o, rng, 2, 1);
     }
 
     private static void pipelineJunction(Placer p, BlockPos o, RandomSource rng) {
@@ -269,14 +251,16 @@ public final class OceanSeabedRuins {
         for (int dx = -6; dx <= 6; dx++) col(p, o, dx, 0, 0, 2, Blocks.COPPER_BLOCK.defaultBlockState());
         for (int dz = -6; dz <= 6; dz++) col(p, o, 0, dz, 0, 2, Blocks.COPPER_BLOCK.defaultBlockState());
         set(p, o, 0, 3, 0, Blocks.COPPER_BLOCK.defaultBlockState());
-        scatterBoxes(p, o, rng, 3, 2);
     }
 
     private static void cryoVault(Placer p, BlockPos o, RandomSource rng) {
         pad(p, o, 4, 4);
-        box(p, o, -4, -4, 4, 4, 0, 5, Blocks.PACKED_ICE.defaultBlockState());
-        set(p, o, 0, 6, 0, Blocks.BLUE_ICE.defaultBlockState());
-        scatterBoxes(p, o, rng, 2, 3);
+        BlockState ice = Blocks.PACKED_ICE.defaultBlockState();
+        walls(p, o, 4, 4, 0, 4, ice);
+        box(p, o, -4, -4, 4, 4, 5, 5, ice);
+        for (int x : new int[]{-3, 3}) box(p, o, x, -2, x, 2, 0, 1, Blocks.BLUE_ICE.defaultBlockState());
+        set(p, o, 0, 3, 4, Blocks.SEA_LANTERN.defaultBlockState());
+        set(p, o, 0, 5, 0, Blocks.BLUE_ICE.defaultBlockState());
     }
 
     private static void observatory(Placer p, BlockPos o, RandomSource rng) {
@@ -284,7 +268,6 @@ public final class OceanSeabedRuins {
         walls(p, o, 5, 5, 0, 4, Blocks.POLISHED_DEEPSLATE.defaultBlockState());
         for (int i = 1; i <= 3; i++) walls(p, o, 5 - i, 5 - i, 4 + i, 4 + i, Blocks.DEEPSLATE_TILES.defaultBlockState());
         set(p, o, 0, 8, 0, Blocks.AMETHYST_BLOCK.defaultBlockState());
-        scatterBoxes(p, o, rng, 2, 2);
     }
 
     private static void marketStalls(Placer p, BlockPos o, RandomSource rng) {
@@ -294,7 +277,6 @@ public final class OceanSeabedRuins {
             col(p, o, dx, 5, 0, 2, Blocks.OAK_FENCE.defaultBlockState());
             for (int dz = -5; dz <= 5; dz++) set(p, o, dx, 3, dz, Blocks.OAK_SLAB.defaultBlockState());
         }
-        scatterBoxes(p, o, rng, 4, 4);
     }
 
     private static void bridgeSpan(Placer p, BlockPos o, RandomSource rng) {
@@ -305,7 +287,6 @@ public final class OceanSeabedRuins {
             set(p, o, dx, 1, -2, Blocks.STONE_BRICKS.defaultBlockState());
             set(p, o, dx, 1, 2, Blocks.STONE_BRICKS.defaultBlockState());
         }
-        scatterBoxes(p, o, rng, 3, 2);
     }
 
     private static void cistern(Placer p, BlockPos o, RandomSource rng) {
@@ -313,7 +294,6 @@ public final class OceanSeabedRuins {
         walls(p, o, 5, 5, 0, 4, Blocks.MOSSY_COBBLESTONE.defaultBlockState());
         // 内部水窖
         for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) set(p, o, dx, 1, dz, Blocks.WATER.defaultBlockState());
-        scatterBoxes(p, o, rng, 2, 2);
     }
 
     private static void cathedral(Placer p, BlockPos o, RandomSource rng) {
@@ -322,7 +302,6 @@ public final class OceanSeabedRuins {
         walls(p, o, 3, 3, 9, 14, Blocks.COBBLESTONE.defaultBlockState());
         for (int y = 10; y <= 14; y += 2) set(p, o, 0, y, 3, Blocks.GLASS.defaultBlockState());
         set(p, o, 0, 15, 0, Blocks.SEA_LANTERN.defaultBlockState());
-        scatterBoxes(p, o, rng, 4, 3);
     }
 
     // ----------------------------------------------------------------- 通用工具
@@ -330,7 +309,7 @@ public final class OceanSeabedRuins {
     private static void pad(Placer p, BlockPos o, int hw, int hd) {
         for (int dx = -hw; dx <= hw; dx++)
             for (int dz = -hd; dz <= hd; dz++)
-                set(p, o, dx, -1, dz, SAND); // 加固海床底面（y=12）
+                set(p, o, dx, -1, dz, STONE_BRICK);
     }
 
     private static void col(Placer p, BlockPos o, int dx, int dz, int y0, int y1, BlockState s) {
@@ -361,35 +340,32 @@ public final class OceanSeabedRuins {
         p.set(o.offset(dx, dy, dz), s);
     }
 
-    /** 在占地内随机散布物资箱（每座 4~10 个，远多于海岛的 1 个）。 */
-    private static void scatterBoxes(Placer p, BlockPos o, RandomSource rng, int spread, int count) {
-        int n = count + 2 + rng.nextInt(3); // 比原先翻倍以上（至少 count+2，至多 count+4）
-        List<BlockPos> spots = new ArrayList<>();
-        int tries = 0;
-        while (spots.size() < n && tries < 60) {
-            tries++;
-            int dx = rng.nextInt(spread * 2 + 1) - spread;
-            int dz = rng.nextInt(spread * 2 + 1) - spread;
-            BlockPos c = o.offset(dx, 1, dz);
-            if (!spots.contains(c)) spots.add(c);
+    /** 南北贯通，保留中心雕像/灯塔；货位只在走廊两侧，永不覆盖墙、柱或其他箱子。 */
+    private static void openAndStock(RuinPlan.Layout layout, int type, RandomSource rng) {
+        int depth = layout.front();
+        for (int z = -depth; z <= depth; z++) {
+            for (int x = -1; x <= 1; x++) {
+                if (x == 0 && z == 0) continue;
+                col(layout, BlockPos.ZERO, x, z, 0, 2, WATER);
+            }
         }
-        for (BlockPos c : spots) {
-            Block block = randomBoxBlock(rng);
-            String cat = CATS[rng.nextInt(CATS.length)];
-            SixtySecondsIslandGenerator.placeSupplyBox(p, c, block, cat);
+        int count = switch (type) {
+            case 20 -> 6;
+            case 6, 16 -> 4;
+            case 1, 5, 8, 11, 14, 19 -> 3;
+            case 3, 12 -> 1;
+            default -> 2;
+        };
+        // 两侧交错，先选间隔较大的位置。中央一列永不摆箱。
+        int side = rng.nextBoolean() ? 2 : -2;
+        for (int z = 1 - depth; z < depth && count > 0; z += 2) {
+            for (int x : new int[]{side, -side}) {
+                boolean advanced = rng.nextFloat() < 0.55F;
+                boolean random = rng.nextFloat() < 0.2F;
+                boolean locked = !random && rng.nextFloat() < 0.3F;
+                var supply = new RuinPlan.Supply(advanced, !advanced && random, locked, CATS[rng.nextInt(CATS.length)]);
+                if (layout.stock(x, z, supply) && --count == 0) break;
+            }
         }
-    }
-
-    /** 海底废墟物资更丰富：更高概率高级箱、更低概率上锁。 */
-    private static Block randomBoxBlock(RandomSource rng) {
-        boolean advanced = rng.nextFloat() < 0.55F;
-        boolean asRandom = rng.nextFloat() < 0.2F;
-        boolean locked = !asRandom && rng.nextFloat() < 0.3F;
-        if (advanced) {
-            return locked ? ModBlocks.SIXTY_SECONDS_SUPPLY_BOX_ADVANCED_LOCKED
-                    : ModBlocks.SIXTY_SECONDS_SUPPLY_BOX_ADVANCED;
-        }
-        if (asRandom) return ModBlocks.SIXTY_SECONDS_LOW_TIER_RANDOM_SUPPLY_BOX;
-        return locked ? ModBlocks.SIXTY_SECONDS_SUPPLY_BOX_LOCKED : ModBlocks.SIXTY_SECONDS_SUPPLY_BOX;
     }
 }
