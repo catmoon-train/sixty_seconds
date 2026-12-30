@@ -1,5 +1,9 @@
 package net.exmo.sixty_seconds.entity;
 
+import net.exmo.sixty_seconds.island.IslandEncounters;
+import net.exmo.sixty_seconds.logic.SixtySecondsAreaLevels;
+import net.exmo.sixty_seconds.logic.EncounterState;
+import net.minecraft.core.BlockPos;
 import net.exmo.sixty_seconds.SixtySecondsBalance;
 import net.exmo.sixty_seconds.SixtySecondsMod;
 import net.exmo.sixty_seconds.component.SixtySecondsStatsComponent;
@@ -332,6 +336,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
         if (!(level() instanceof ServerLevel serverLevel) || isRemoved()) {
             return;
         }
+        tickMark(serverLevel);
         bossEvent.setProgress(getHealth() / getMaxHealth());
         // 仅在玩家攻击后的短时间内显示血条；长时间未受攻击则隐藏
         bossEvent.setVisible(serverLevel.getGameTime() - lastPlayerDamageTick < BOSS_BAR_HIDE_TICKS);
@@ -868,8 +873,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     private void specterBlink(ServerLevel sl, long now, LivingEntity target, int lvl, boolean apex) {
         nextShadowTick = now + (apex ? 20 * 6 : 20 * 10);
         playSound(SoundEvents.WARDEN_NEARBY_CLOSE, 0.6F, 1.6F);
-        Vec3 behind = target.position().add(target.getLookAngle().scale(-2.0));
-        teleportTo(behind.x, behind.y, behind.z);
+        if (!blinkBehind(sl, target)) return;
         clientParticle(ParticleTypes.PORTAL, getX(), getY() + 1.0, getZ(), 4);
         if (target instanceof ServerPlayer p && isValidPrey(p)) {
             int back = skillInjury((14 + lvl * 4) * (apex ? 2 : 1));
@@ -905,18 +909,47 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
             p.displayClientMessage(Component.translatable("message.sixty_seconds.sixty_seconds.boss_death_mark")
                     .withStyle(ChatFormatting.DARK_RED), true);
         }
-        for (int i = 0; i < 3; i++) {
-            sl.getServer().tell(new net.minecraft.server.TickTask(i * 6, () -> {
-                if (!isAlive() || target == null || !target.isAlive()) return;
-                Vec3 behind = target.position().add(target.getLookAngle().scale(-2.0));
-                teleportTo(behind.x, behind.y, behind.z);
-                if (target instanceof ServerPlayer p && isValidPrey(p)) {
-                    SixtySecondsHealthSystem.applyInjury(p, null, skillInjury(10 + lvl * 3));
-                }
-                clientParticle(ParticleTypes.PORTAL, getX(), getY() + 1.0, getZ(), 3);
-            }));
-        }
+        markedTarget = target;
+        strikesLeft = 3;
+        nextStrikeTick = now;
     }
+
+    private LivingEntity markedTarget;
+    private long nextStrikeTick;
+    private int strikesLeft;
+
+    private void tickMark(ServerLevel level) {
+        if (markedTarget == null || level.getGameTime() < nextStrikeTick) return;
+        var victim = markedTarget;
+        nextStrikeTick = level.getGameTime() + 6;
+        if (--strikesLeft == 0) markedTarget = null;
+        if (!blinkBehind(level, victim)) {
+            markedTarget = null;
+            return;
+        }
+        if (victim instanceof ServerPlayer player)
+            SixtySecondsHealthSystem.applyInjury(player, null, skillInjury(10 + bossLevel() * 3));
+        clientParticle(ParticleTypes.PORTAL, getX(), getY() + 1.0, getZ(), 3);
+    }
+
+    /** 闪现失败不补伤害。检查目标当前位置、真实碰撞箱和已加载地面。 */
+    private boolean blinkBehind(ServerLevel level, LivingEntity target) {
+        if (!isAlive() || !target.isAlive() || target.level() != level || distanceToSqr(target) > 32 * 32
+                || !canAttack(target) || !hasLineOfSight(target)) return false;
+        Vec3 facing = target.getLookAngle().multiply(1, 0, 1);
+        if (facing.lengthSqr() < 0.01) return false;
+        Vec3 behind = target.position().subtract(facing.normalize().scale(2 + getBbWidth() / 2));
+        BlockPos pos = BlockPos.containing(behind);
+        int pad = (int) Math.ceil(getBbWidth() / 2) + 1;
+        if (!level.hasChunksAt(pos.offset(-pad, 0, -pad), pos.offset(pad, 0, pad))
+                || !EncounterState.inPatrol(this, pos) || IslandEncounters.protectedWater(level, pos)
+                || SixtySecondsAreaLevels.isSafeZone(level, pos)
+                || !level.getBlockState(pos.below()).isSolidRender(level, pos.below())
+                || !level.noCollision(this, getBoundingBox().move(behind.subtract(position())))) return false;
+        teleportTo(behind.x, behind.y, behind.z);
+        return true;
+    }
+
     /** 鬼魅咆哮：范围恐惧。 */
     private void specterRoar(ServerLevel sl, long now, int lvl) {
         nextRoarTick = now + SixtySecondsBalance.BOSS_ROAR_COOLDOWN_TICKS;
@@ -1187,8 +1220,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     private void stormBlink(ServerLevel sl, long now, LivingEntity target, int lvl, boolean apex) {
         nextShadowTick = now + (apex ? 20 * 6 : 20 * 10);
         playSound(SoundEvents.WARDEN_NEARBY_CLOSE, 0.6F, 1.6F);
-        Vec3 behind = target.position().add(target.getLookAngle().scale(-2.0));
-        teleportTo(behind.x, behind.y, behind.z);
+        if (!blinkBehind(sl, target)) return;
         clientParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.0, getZ(), 4);
         if (target instanceof ServerPlayer p && isValidPrey(p)) {
             int back = skillInjury((14 + lvl * 4) * (apex ? 2 : 1));
@@ -1265,8 +1297,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     private void voidBlink(ServerLevel sl, long now, LivingEntity target, int lvl, boolean apex) {
         nextShadowTick = now + (apex ? 20 * 6 : 20 * 10);
         playSound(SoundEvents.WARDEN_NEARBY_CLOSE, 0.6F, 1.6F);
-        Vec3 behind = target.position().add(target.getLookAngle().scale(-2.0));
-        teleportTo(behind.x, behind.y, behind.z);
+        if (!blinkBehind(sl, target)) return;
         clientParticle(ParticleTypes.PORTAL, getX(), getY() + 1.0, getZ(), 4);
         if (target instanceof ServerPlayer p && isValidPrey(p)) {
             int back = skillInjury((14 + lvl * 4) * (apex ? 2 : 1));

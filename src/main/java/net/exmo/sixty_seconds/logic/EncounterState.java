@@ -1,5 +1,9 @@
 package net.exmo.sixty_seconds.logic;
 
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.core.BlockPos;
 import net.exmo.sixty_seconds.SixtySecondsDayCycle;
 import net.exmo.sixty_seconds.SixtySeconds;
 import net.exmo.sixty_seconds.SixtySecondsMod;
@@ -53,7 +57,11 @@ public final class EncounterState {
 
     public static boolean playing(ServerLevel level) {
         var game = data(level);
-        return active(level) && game.phase == SixtySecondsPhase.DAY && game.dayNumber > 0;
+        return playing(active(level), game.phase, game.dayNumber);
+    }
+
+    static boolean playing(boolean active, SixtySecondsPhase phase, int day) {
+        return active && phase == SixtySecondsPhase.DAY && day > 0;
     }
 
     public static CompoundTag book(ServerLevel level) { return data(level).encounters; }
@@ -107,13 +115,66 @@ public final class EncounterState {
         return tag;
     }
 
+    private static final String POST = "60sPatrolPost", RANGE = "60sPatrolRange";
+
+    /** 只给建筑守卫设置驻地。原版的活动范围不会随实体存档保留。 */
+    public static void station(Mob mob, BlockPos at, int radius) {
+        var tag = mob.getPersistentData();
+        tag.putLong(POST, at.asLong());
+        tag.putInt(RANGE, radius);
+        mob.restrictTo(at, radius);
+    }
+
+    static boolean inside(BlockPos center, int radius, BlockPos pos) {
+        return center.distSqr(pos) <= (double) radius * radius;
+    }
+
+    public static boolean inPatrol(Mob mob, BlockPos pos) {
+        var tag = mob.getPersistentData();
+        return !tag.contains(POST) || inside(BlockPos.of(tag.getLong(POST)), tag.getInt(RANGE), pos);
+    }
+
+    /** 每秒检查一次。脱离驻地时停止追杀，陆地回程最多三秒寻路一次，水中沿用直游。 */
+    public static boolean patrol(Mob mob, boolean water) {
+        var tag = mob.getPersistentData();
+        if (!tag.contains(POST)) return true;
+        BlockPos home = BlockPos.of(tag.getLong(POST));
+        int range = tag.getInt(RANGE);
+        if (!mob.hasRestriction()) mob.restrictTo(home, range);
+        var target = mob.getTarget();
+        if (target != null && !inside(home, range, target.blockPosition())) {
+            mob.setTarget(null);
+            mob.getNavigation().stop();
+        }
+        if (inside(home, range, mob.blockPosition())) return true;
+        mob.setTarget(null);
+        if (mob.level().hasChunkAt(home)) {
+            if (water) mob.getMoveControl().setWantedPosition(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 1);
+            else if (mob.getNavigation().isDone() && (mob.tickCount + mob.getId()) % 60 == 0)
+                mob.getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 1);
+        }
+        return false;
+    }
+
+    public static void warnNearby(ServerLevel level, Mob mob, String key, int radius) {
+        var message = Component.translatable("message.sixty_seconds.encounter." + key, mob.getDisplayName())
+                .withStyle(ChatFormatting.GOLD);
+        for (var player : level.players()) if (player.distanceToSqr(mob) <= radius * radius
+                && SixtySecondsMonsterEntity.isValidPrey(player)) player.displayClientMessage(message, true);
+    }
+
     /** 跳过无效近邻，避免旁观者或倒地者遮掉可攻击目标。 */
     public static ServerPlayer nearest(Entity mob, double radius) {
+        return nearest(mob, radius, false);
+    }
+
+    public static ServerPlayer nearest(Entity mob, double radius, boolean visible) {
         double best = radius * radius;
         ServerPlayer target = null;
         if (mob.level() instanceof ServerLevel level) for (ServerPlayer p : level.players()) {
             double distance = mob.distanceToSqr(p);
-            if (distance < best && SixtySecondsMonsterEntity.isValidPrey(p)) {
+            if (distance < best && SixtySecondsMonsterEntity.isValidPrey(p)
+                    && (!visible || mob instanceof Mob guard && inPatrol(guard, p.blockPosition()) && guard.hasLineOfSight(p))) {
                 best = distance;
                 target = p;
             }

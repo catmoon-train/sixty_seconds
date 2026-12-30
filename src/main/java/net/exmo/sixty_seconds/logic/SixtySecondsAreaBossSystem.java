@@ -30,9 +30,8 @@ import java.util.WeakHashMap;
 /**
  * 区域固定 Boss 系统（与 {@link SixtySecondsPveSystem} 夜晚「尸潮领主」并行，互不挤占名额）：
  * <ul>
- *   <li><b>4-5 星区域 / 4-5 星岛屿固定 Boss</b>：在白天相位周期性（每 5 秒）检查并<b>固定刷新</b>
- *       （不掷概率、与游戏天数无关）。每个 4/5 星区域或岛屿对应至多一只存活 Boss；缺位时立即补刷，
- *       确保玩家进入该区域时 Boss 必然存在。</li>
+ *   <li><b>4-5 星手工区域</b>：每五秒清理失活 Boss，白天有玩家靠近才尝试刷新。
+ *       岛屿驻军由 IslandEncounters 独立处理。</li>
  *   <li><b>世界上限</b>：同时存活的区域 Boss 总数受 {@link SixtySecondsBalance#AREA_BOSS_WORLD_CAP}
  *       限制。超出上限时暂停刷新；系统会<b>及时清理不活跃 Boss</b>（所在区块未加载，或长时间无玩家在附近且
  *       久未被攻击），释放名额，待玩家重入区域时重新刷新。</li>
@@ -145,7 +144,7 @@ public final class SixtySecondsAreaBossSystem {
         }
     }
 
-    /** 枚举所有需要固定 Boss 的 4/5 星区域与 4/5 星岛屿。 */
+    /** 枚举所有需要固定 Boss 的 4/5 星手工区域。 */
     private static List<RegionSpawn> collectRegions(ServerLevel level) {
         List<RegionSpawn> out = new ArrayList<>();
         SixtySecondsConfig config = EncounterState.rules(level).config();
@@ -314,8 +313,7 @@ public final class SixtySecondsAreaBossSystem {
         if (box == null) return false;
         AABB search = box.inflate(SixtySecondsBalance.AREA_BOSS_PLAYER_RADIUS);
         for (ServerPlayer player : level.players()) {
-            if (player.isSpectator() || player.isCreative()
-                    || !net.exmo.sixty_seconds.bridge.GameUtils.isPlayerAliveAndSurvival(player)) {
+            if (!net.exmo.sixty_seconds.entity.SixtySecondsMonsterEntity.isValidPrey(player)) {
                 continue;
             }
             if (search.contains(player.position())) return true;

@@ -265,7 +265,7 @@ final class CoastalSites {
             var plans = OceanRuinPlanner.sites(home, world);
             return plans.size() > 1 ? new Destination("cache", plans.getLast().entrance()) : new Destination("dock", home.dockPos());
         }
-        return nearby.stream().filter(i -> i.level >= 4 && defenseIsland(i) && !i.isEvacuation)
+        return nearby.stream().filter(world::largeSite)
                 .sorted(Comparator.comparingDouble(i -> i.distSqr(x, z))).limit(2)
                 .flatMap(i -> OceanRuinPlanner.sites(i, world).stream()).filter(p -> p.template() == POST)
                 .map(p -> new Destination("coast", p.entrance())).findFirst()

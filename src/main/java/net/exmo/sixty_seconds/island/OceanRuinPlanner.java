@@ -75,7 +75,7 @@ final class OceanRuinPlanner {
 
     static List<RuinPlan> planIsland(SixtySecondsIsland island, OceanGeneration world) {
         Map<Long, Patch> patches = new HashMap<>();
-        return SixtySecondsRuins.plan(island, world.landmarks(), (x, z) -> {
+        return SixtySecondsRuins.plan(island, world, (x, z) -> {
             Patch patch = patches.computeIfAbsent(ChunkPos.asLong(x >> 4, z >> 4), key -> {
                 int x0 = x & ~15, z0 = z & ~15;
                 var nearby = SixtySecondsOceanWorldGen.islandsForChunk(x0, z0, x0 + 15, z0 + 15, world);

@@ -641,7 +641,8 @@ public final class SixtySecondsNpcSpawner {
                     break; // 这名玩家周围没海面，直接放弃（不是海边就不该有海盗）
                 }
                 if (IslandEncounters.protectedWater(level, sea) || IslandEncounters.blocksExit(level, sea, 2) || SixtySecondsAreaLevels.isSafeZone(level, sea)
-                        || hasPlayerWithin(level, sea, 12)) continue;
+                        || hasPlayerWithin(level, sea, 12)
+                    || IslandEncounters.lowCoast(level, sea) && OceanPopulation.coastalThreat(level, sea)) continue;
                 if (spawnPirateOnBoat(level, sea, random) != null) {
                     spawned++;
                 }

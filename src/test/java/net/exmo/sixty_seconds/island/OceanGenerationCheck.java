@@ -17,6 +17,20 @@ public final class OceanGenerationCheck {
         Bootstrap.bootStrap();
         var config = new SixtySecondsConfig();
         checkSeeds(config);
+        var v2 = new OceanGeneration(1, 80, config.evacuationIslandChance, 2);
+        var oldPost = SixtySecondsOceanWorldGen.planRegion(-8, 0, v2).stream()
+                .flatMap(i -> OceanRuinPlanner.sites(i, v2).stream())
+                .filter(plan -> plan.template() == CoastalSites.POST && plan.entrance().equals(
+                        new net.minecraft.core.BlockPos(-29629, 82, 968))).findFirst().orElseThrow();
+        var oldHint = CoastalSites.destination(oldPost, v2);
+        require(oldHint.label().equals("tidal") && oldHint.pos().getX() == -30320 && oldHint.pos().getZ() == 860, "v2 route");
+        int[] targets = {0, 0, 0, 5, 30, 60};
+        for (int stars = 0; stars <= 5; stars++) {
+            int hit = 0;
+            for (long seed = 0; seed < 100000; seed++) if (OceanGeneration.rollsLarge(seed, stars)) hit++;
+            require(targets[stars] == 0 ? hit == 0 : Math.abs(hit - targets[stars] * 1000) < 600, "large rate " + stars);
+            System.out.println("Star " + stars + " large roll = " + hit + "/100000");
+        }
         int[] types = new int[OceanSeabedTerrain.Type.values().length];
         int[] levels = new int[6];
         int[] candidates = new int[4], retained = new int[4];
@@ -101,6 +115,8 @@ public final class OceanGenerationCheck {
         int total = Arrays.stream(levels).sum();
         System.out.println("Shore dock and settlement size passed=" + complete + "/" + total);
         System.out.println("Posts=" + posts + ", two-way among first 20=" + links);
+        System.out.println("Large eligible=" + Arrays.toString(eligible) + ", placed=" + Arrays.toString(built));
+        for (int stars = 3; stars <= 5; stars++) require(built[stars] > 0 && built[stars] >= 0.90 * eligible[stars], "large fit " + stars);
         require(posts > 0 && links > 0, "no linked coastal sites");
         require(complete >= total * 0.90, "island coverage below 90%");
         require(retained[3] > 0 && retained[2] > retained[3] && retained[1] > retained[2], "density");
@@ -133,12 +149,20 @@ public final class OceanGenerationCheck {
         System.out.println("First islands: outlines=" + shapes.size() + ", landmarks=" + themes + ", routes=" + paths.size());
     }
 
+    private static final int[] eligible = new int[6], built = new int[6];
     private static int posts, links;
 
     private static boolean checkSettlement(SixtySecondsIsland island, OceanGeneration world) {
         List<RuinPlan> plans = OceanRuinPlanner.planIsland(island, world);
         int n = plans.size();
         for (var plan : plans) if (plan.template() == CoastalSites.POST) {
+            require(world.largeSite(island) && island.level >= 3 && plan == plans.getFirst(), "large gate");
+            var exit = plan.origin().offset(new net.minecraft.core.BlockPos(14, 0, -9).rotate(plan.rotation()));
+            var near = SixtySecondsOceanWorldGen.islandsForChunk(exit.getX(), exit.getZ(), exit.getX(), exit.getZ(), world);
+            var col = SixtySecondsIslandGenerator.columnAt(near, exit.getX(), exit.getZ());
+            require(col != null && col.isLand() && col.island() == island
+                    && Math.abs(col.surface() + 1 - exit.getY()) <= 1, "retreat landing");
+            built[island.level]++;
             posts++;
             if (posts <= 20) {
                 var hint = CoastalSites.destination(plan, world);
@@ -157,6 +181,7 @@ public final class OceanGenerationCheck {
                 }
             }
         }
+        if (world.largeSite(island)) eligible[island.level]++;
         if (island.isEvacuation) {
             require(n == 0, "evacuation island has ruins");
             return true;

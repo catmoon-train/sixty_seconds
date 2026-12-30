@@ -286,7 +286,7 @@ public class SixtySecondsMonsterEntity extends Zombie implements SixtySecondsDoo
         if (target instanceof ServerPlayer player && !isValidPrey(player)) {
             return false;
         }
-        return super.canAttack(target);
+        return EncounterState.inPatrol(this, target.blockPosition()) && super.canAttack(target);
     }
 
     @Override
@@ -301,7 +301,7 @@ public class SixtySecondsMonsterEntity extends Zombie implements SixtySecondsDoo
             discard();
             return;
         }
-        if (pulse && !getPersistentData().contains("sixty_seconds_decoy_target")) {
+        if ((pulse || tickCount == 1) && EncounterState.patrol(this, false) && !getPersistentData().contains("sixty_seconds_decoy_target")) {
             acquirePlayerTarget(serverLevel);
         }
         // 诱饵弹吸引：标记未到期时持续导航到爆点并抑制重新锁定玩家
@@ -354,8 +354,8 @@ public class SixtySecondsMonsterEntity extends Zombie implements SixtySecondsDoo
             return;
         }
         if (current != null && !(current instanceof ServerPlayer) && current.isAlive()) return;
-        var nearest = EncounterState.nearest(this, 40);
-        if (nearest != null && hasLineOfSight(nearest)) setTarget(nearest);
+        var nearest = EncounterState.nearest(this, 40, true);
+        if (nearest != null) setTarget(nearest);
         else if (current != null) setTarget(null);
     }
 

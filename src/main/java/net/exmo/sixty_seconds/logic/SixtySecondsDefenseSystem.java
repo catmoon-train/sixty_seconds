@@ -1,5 +1,7 @@
 package net.exmo.sixty_seconds.logic;
 
+import net.exmo.sixty_seconds.entity.SixtySecondsNpcEntity;
+import net.exmo.sixty_seconds.entity.SixtySecondsMonsterEntity;
 import net.exmo.sixty_seconds.bridge.GameUtils;
 import net.exmo.sixty_seconds.SixtySecondsBalance;
 import net.exmo.sixty_seconds.SixtySecondsDayCycle;
@@ -959,9 +961,13 @@ public final class SixtySecondsDefenseSystem {
         BlockPos inside = owner == null ? null : owner.shelterSpawn;
         double doorDistSqr = door != null && inside != null ? door.distSqr(inside) : -1;
         for (Entity entity : level.getEntitiesOfClass(Entity.class, shelterBox)) {
-            if (!(entity instanceof Mob)) {
-                continue;
-            }
+            if (entity.getTags().contains(SixtySecondsMonsterEntity.ADMIN_SPAWN_TAG)) continue;
+            if (entity instanceof SixtySecondsNpcEntity npc) {
+                if (npc.isEditorPreview() || npc.isHired() || npc.isKeepAlive()
+                        || !npc.getTags().contains(ASSAULT_TAG) && npc.getVariant() != SixtySecondsNpcEntity.Variant.BANDIT
+                        && npc.getVariant() != SixtySecondsNpcEntity.Variant.PIRATE) continue;
+            } else if (!(entity instanceof net.minecraft.world.entity.monster.Enemy)
+                    && !entity.getTags().contains(ASSAULT_TAG)) continue;
             // 有门与出生点参照时：只清「屋内侧」（离出生点不比门远）的怪；无参照退回全清（旧行为）
             if (doorDistSqr >= 0
                     && entity.blockPosition().distSqr(inside) > doorDistSqr + 4) {

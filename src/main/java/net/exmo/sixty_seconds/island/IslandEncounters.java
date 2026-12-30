@@ -1,5 +1,10 @@
 package net.exmo.sixty_seconds.island;
 
+import java.util.function.Predicate;
+import net.exmo.sixty_seconds.entity.OceanFloorMonsterEntity;
+import net.minecraft.util.RandomSource;
+import net.minecraft.nbt.CompoundTag;
+import net.exmo.sixty_seconds.entity.SixtySecondsMonsterEntity.Variant;
 import net.exmo.sixty_seconds.SixtySeconds;
 import net.exmo.sixty_seconds.SixtySecondsBalance;
 import net.exmo.sixty_seconds.entity.SixtySecondsBossEntity;
@@ -29,6 +34,7 @@ public final class IslandEncounters {
         boolean danger = island.level >= SixtySecondsBalance.AREA_BOSS_MIN_AREA_LEVEL;
         int pack = 1 + island.level + (int) (OceanGeneration.mix(island.seed) & 1) + (danger ? 2 : 0)
                 + (island.hardcore ? SixtySecondsBalance.HARDCORE_GUARD_EXTRA : 0);
+        if (!island.hardcore && island.level <= 2) pack = (island.seed & 3) == 0 ? 1 : island.level;
         String slot = "garrison/" + key;
         var game = EncounterState.data(level);
         boolean wantBoss = (danger || island.hardcore && island.bossVariant != null)
@@ -38,8 +44,10 @@ public final class IslandEncounters {
         List<RuinPlan> sites = island.shaped && level.dimension() == SixtySeconds.OCEAN_DIMENSION ? OceanRuinPlanner.sites(island, OceanGeneration.of(level)) : List.of();
         // 玩家靠近实际院落时才布防，避免大岛边缘登岛后在远处提前消耗名额。
         BlockPos hub = sites.isEmpty() ? new BlockPos(island.centerX, island.seaY, island.centerZ) : sites.getFirst().origin();
-        if (wantBoss && nearby(level, hub, SixtySecondsBalance.HARDCORE_BOSS_SPAWN_DIST)) {
-            BlockPos spot = find(level, island, sites, player, data, true, 0);
+        boolean nearHub = nearby(level, hub, SixtySecondsBalance.HARDCORE_BOSS_SPAWN_DIST);
+        boolean bossSpawned = false;
+        if (wantBoss && nearHub) {
+            BlockPos spot = find(level, island, sites, hub, data, true, sites.isEmpty() ? null : sites.getFirst());
             if (spot != null) {
                 int tier = Math.clamp(island.level - 1 + (island.hardcore ? SixtySecondsBalance.HARDCORE_BOSS_LEVEL_BONUS : 0),
                         1, SixtySecondsBalance.AREA_BOSS_MAX_LEVEL);
@@ -51,46 +59,93 @@ public final class IslandEncounters {
                     boss.setHomeIslandId(island.id);
                     boss.getPersistentData().putLong(HOME, hub.asLong());
                     EncounterState.own(level, boss, slot);
+                    EncounterState.station(boss, hub, 48);
+                    EncounterState.warnNearby(level, boss, "garrison", 80);
+                    bossSpawned = true;
                 }
             }
         }
         double health = (1 + 0.15 * (island.level - 1)) * (danger ? 1.3 : 1)
                 * (island.hardcore ? SixtySecondsBalance.HARDCORE_GUARD_HEALTH_MULT : 1);
+        // 先保留主点名额。支点在玩家靠近后独立消费，不能在海滩用尽整岛预算。
         for (int i = 0; i < 2 && count < pack; i++) {
-            BlockPos spot = find(level, island, sites, player, data, false, count);
+            RuinPlan site = sites.isEmpty() ? null : choose(sites, book, pack, count, nearHub, s -> nearby(level, s.origin(), 48));
+            if (site == null && !sites.isEmpty()) break;
+            var anchor = site == null ? player.blockPosition() : site.origin();
+            BlockPos spot = find(level, island, sites, anchor, data, false, site);
             if (spot == null) break;
-            var pool = SixtySecondsBalance.HARDCORE_GUARD_VARIANTS;
-            var variant = danger || island.hardcore ? pool[Math.floorMod(OceanGeneration.mix(island.seed + count), pool.length)]
-                    : SixtySecondsIslandGenerator.rollVariant(level.random, island.level);
-            if (island.level <= 2 && !island.hardcore) variant = count == 0 && (island.seed & 3) == 0
-                    ? SixtySecondsMonsterEntity.Variant.RUNNER : SixtySecondsMonsterEntity.Variant.SHAMBLER;
-            if (island.level == 3 && island.type == SixtySecondsIsland.Type.JUNGLE && count == 0)
-                variant = SixtySecondsMonsterEntity.Variant.STALKER;
-            if (island.level == 3 && island.type == SixtySecondsIsland.Type.QUARANTINE && count == 0)
-                variant = SixtySecondsMonsterEntity.Variant.HOWLER;
-            if (danger && count == 0 && island.type == SixtySecondsIsland.Type.FROST) variant = SixtySecondsMonsterEntity.Variant.FROSTLING;
-            if (danger && count == 0 && island.type == SixtySecondsIsland.Type.VOLCANIC) variant = SixtySecondsMonsterEntity.Variant.CINDERLING;
-            if (SixtySecondsPveSystem.createMonster(level, spot, variant, health, 1) == null) break;
+            String local = site == null ? null : site.siteKey().storageKey();
+            int order = local == null ? count : book.getInt(local);
+            int template = site == null ? -1 : site.template();
+            Variant variant = guard(island, template, order);
+            var mob = SixtySecondsPveSystem.createMonster(level, spot, variant, health, 1);
+            if (mob == null) break;
+            if (site != null) {
+                book.putInt(local, order + 1);
+                EncounterState.station(mob, spot, template == CoastalSites.POST ? 30 : 20);
+                if (order == 0 && island.level >= 3 && !bossSpawned) EncounterState.warnNearby(level, mob, "guard", 64);
+            }
             book.putInt(key, ++count);
         }
     }
 
+    static int mainQuota(int pack, int sites) {
+        return Math.max((pack + 1) / 2, pack - (sites - 1));
+    }
+
+    static RuinPlan choose(List<RuinPlan> sites, CompoundTag book, int pack, int used,
+                           boolean nearHub, Predicate<RuinPlan> nearSide) {
+        if (sites.isEmpty() || used >= pack) return null;
+        var main = sites.getFirst();
+        int remaining = mainQuota(pack, sites.size()) - book.getInt(main.siteKey().storageKey());
+        if (nearHub && remaining > 0) return main;
+        if (pack - used <= remaining) return null;
+        for (int n = 1; n < sites.size(); n++) {
+            var site = sites.get(n);
+            if (!book.contains(site.siteKey().storageKey()) && nearSide.test(site)) return site;
+        }
+        return null;
+    }
+
+    /** 每处主威胁按用途选择，后续成员用普通守卫支援。 */
+    static Variant guard(SixtySecondsIsland island, int template, int order) {
+        if (island.level <= 2 && !island.hardcore)
+            return order == 0 && (island.seed & 3) == 0 ? Variant.RUNNER : Variant.SHAMBLER;
+        long seed = OceanGeneration.mix(island.seed ^ (template * 0x5EEDL) ^ order);
+        if (order == 0) {
+            if (island.type == SixtySecondsIsland.Type.FROST) return Variant.FROSTLING;
+            if (island.type == SixtySecondsIsland.Type.VOLCANIC || island.type == SixtySecondsIsland.Type.INFERNO) return Variant.CINDERLING;
+            if (island.type == SixtySecondsIsland.Type.JUNGLE) return Variant.STALKER;
+            if (island.type == SixtySecondsIsland.Type.QUARANTINE) return Variant.HOWLER;
+            return switch (template) {
+                case CoastalSites.POST, 10, 29 -> island.level >= 4 && (seed & 1) == 0 ? Variant.JUGGERNAUT : Variant.BRUTE;
+                case 1, 5, 13, 24, 28 -> Variant.SPITTER;
+                case 7, 11, 19, 20 -> Variant.HOWLER;
+                case 6, 9, 14, 17, 38, 39 -> Variant.STALKER;
+                default -> SixtySecondsIslandGenerator.rollVariant(RandomSource.create(seed), island.level);
+            };
+        }
+        if (template == CoastalSites.POST && order == 1) return (seed & 1) == 0 ? Variant.SPITTER : Variant.HOWLER;
+        if (island.hardcore) {
+            var pool = SixtySecondsBalance.HARDCORE_GUARD_VARIANTS;
+            return pool[Math.floorMod(seed, pool.length)];
+        }
+        return (seed & 3) == 0 ? Variant.RUNNER : Variant.SHAMBLER;
+    }
+
     private static BlockPos find(ServerLevel level, SixtySecondsIsland island, List<RuinPlan> sites,
-                                 ServerPlayer player, SixtySecondsIslands.Data data, boolean boss, int index) {
-        for (int i = 0; i < sites.size(); i++) {
-            var site = sites.get((i + index) % sites.size());
-            for (var pos : site.encounterPoints()) {
-                if (safe(level, island, pos, data, boss)) return pos;
-            }
-            if (boss) break;
+                                 BlockPos anchor, SixtySecondsIslands.Data data, boolean boss, RuinPlan site) {
+        if (site != null) for (var pos : site.encounterPoints()) {
+            if (site.entrance().distSqr(pos) < 16) continue;
+            if (safe(level, island, pos, data, boss)) return pos;
         }
         for (int n = 0; n < 8; n++) {
-            var anchor = boss && !sites.isEmpty() ? sites.getFirst().origin() : player.blockPosition();
-            int x = anchor.getX() + level.random.nextIntBetweenInclusive(-32, 32);
-            int z = anchor.getZ() + level.random.nextIntBetweenInclusive(-32, 32);
+            int radius = site == null || boss ? 32 : site.template() == CoastalSites.POST ? 24 : 15;
+            int x = anchor.getX() + level.random.nextIntBetweenInclusive(-radius, radius);
+            int z = anchor.getZ() + level.random.nextIntBetweenInclusive(-radius, radius);
             if (!level.hasChunk(x >> 4, z >> 4)) continue;
             var pos = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
-            if (sites.stream().anyMatch(site -> site.bounds().intersects(x, z, x, z))) continue;
+            if (sites.stream().anyMatch(other -> other.bounds().intersects(x, z, x, z) || other.entrance().distSqr(pos) < 36)) continue;
             if (safe(level, island, pos, data, boss)) return pos;
         }
         return null;
@@ -146,9 +201,11 @@ public final class IslandEncounters {
             var site = OceanSeabedRuins.plan(gx, gz, world.seed());
             if (site == null || !CoastalSites.researchSite(site)) continue;
             var station = OceanRuinPlanner.candidate(gx, gz, world);
-            if (station == null) continue;
+            if (station == null || !OceanRuinPlanner.wins(gx, gz, station.bounds(), world)) continue;
             var shaft = station.origin().offset(new BlockPos(13, 0, -9).rotate(station.rotation()));
-            if (shaft.atY(pos.getY()).distSqr(pos) < (radius + 4) * (radius + 4)
+            var buoy = station.origin().offset(new BlockPos(-4, 0, 17).rotate(station.rotation()));
+            if (buoy.atY(pos.getY()).distSqr(pos) < (radius + 5) * (radius + 5)
+                    || shaft.atY(pos.getY()).distSqr(pos) < (radius + 4) * (radius + 4)
                     || station.entrance().atY(pos.getY()).distSqr(pos) < (radius + 6) * (radius + 6)) return true;
         }
         return false;
@@ -167,7 +224,41 @@ public final class IslandEncounters {
         return false;
     }
 
-    public record Dive(BlockPos pos, OceanSeabedTerrain.Type habitat, String key) {}
+    /** 只有海洋维度且远离岸坡的深水区允许自然巨型乌贼，浅池和舱室均排除。 */
+    public static boolean offshore(ServerLevel level, BlockPos pos) {
+        if (level.dimension() != SixtySeconds.OCEAN_DIMENSION) return false;
+        var world = OceanGeneration.of(level);
+        int x = pos.getX(), z = pos.getZ();
+        if (!SixtySecondsOceanWorldGen.islandsForChunk(x - 24, z - 24, x + 24, z + 24, world).isEmpty()) return false;
+        if (pos.getY() - seabed(level, x, z) < 16 || pos.getY() < world.seaY() - 12) return false;
+        for (int i = 1; i <= 12; i++) if (!level.getFluidState(pos.below(i)).is(net.minecraft.tags.FluidTags.WATER)) return false;
+        return true;
+    }
+
+    public static boolean lowCoast(ServerLevel level, BlockPos pos) {
+        if (level.dimension() != SixtySeconds.OCEAN_DIMENSION) return false;
+        int x = pos.getX(), z = pos.getZ();
+        for (var island : SixtySecondsOceanWorldGen.islandsForChunk(x - 32, z - 32, x + 32, z + 32, OceanGeneration.of(level))) {
+            if (island.level <= 2) return true;
+        }
+        return false;
+    }
+
+    public record Dive(BlockPos pos, OceanSeabedTerrain.Type habitat, String key, int template) {
+        public OceanFloorMonsterEntity.Variant threat(boolean alternate) {
+            return switch (template) {
+                case CoastalSites.STATION, 13, 14 -> OceanFloorMonsterEntity.Variant.EEL;
+                case 6, 10 -> OceanFloorMonsterEntity.Variant.WRAITH;
+                case 20 -> OceanFloorMonsterEntity.Variant.GUARDIAN;
+                default -> switch (habitat) {
+                    case CORAL_FIELD, SPONGE_BED -> alternate ? OceanFloorMonsterEntity.Variant.URCHIN : OceanFloorMonsterEntity.Variant.HERMIT_CRAB;
+                    case WRECK_FIELD, SUNKEN_FOREST -> OceanFloorMonsterEntity.Variant.WRAITH;
+                    case TRENCH, SINKHOLE, SCULK_ABYSS -> OceanFloorMonsterEntity.Variant.LURKER;
+                    default -> OceanFloorMonsterEntity.Variant.EEL;
+                };
+            };
+        }
+    }
 
     public static Dive dive(ServerLevel level, BlockPos near) {
         if (level.dimension() != SixtySeconds.OCEAN_DIMENSION) return null;
@@ -175,6 +266,9 @@ public final class IslandEncounters {
         int grid = OceanSeabedRuins.SPACING;
         int cx = Math.floorDiv(near.getX(), grid), cz = Math.floorDiv(near.getZ(), grid);
         for (int gx = cx - 1; gx <= cx + 1; gx++) for (int gz = cz - 1; gz <= cz + 1; gz++) {
+            var candidate = world.modern() ? OceanSeabedRuins.plan(gx, gz, world.seed())
+                    : OceanSeabedRuins.legacyPlan(gx, gz, world.seed());
+            if (candidate == null || !level.hasChunk(candidate.centerX >> 4, candidate.centerZ >> 4)) continue;
             var plan = OceanRuinPlanner.candidate(gx, gz, world);
             if (plan == null || !OceanRuinPlanner.wins(gx, gz, plan.bounds(), world)) continue;
             String key = plan.siteKey().storageKey();
@@ -182,7 +276,7 @@ public final class IslandEncounters {
             for (var p : plan.encounterPoints()) {
                 if (p.distSqr(near) > 36 * 36 || p.distSqr(near) < 14 * 14 || p.distSqr(plan.entrance()) < 36
                         || !level.hasChunkAt(p)) continue;
-                return new Dive(p, OceanSeabedTerrain.pick(world.seed(), p.getX(), p.getZ()), key);
+                return new Dive(p, OceanSeabedTerrain.pick(world.seed(), p.getX(), p.getZ()), key, plan.template());
             }
         }
         return null;

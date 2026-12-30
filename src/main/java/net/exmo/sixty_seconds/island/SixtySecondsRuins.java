@@ -105,13 +105,9 @@ public final class SixtySecondsRuins {
      * <p>专属模板（见 {@link #EXCLUSIVE}）仅在该生态类型的岛上优先选址，
      * 不会混入其它类型的抽取池。
      */
-    static List<RuinPlan> plan(SixtySecondsIsland island, IntBinaryOperator terrain) {
-        return plan(island, false, terrain);
-    }
-
-    static List<RuinPlan> plan(SixtySecondsIsland island, boolean landmarks, IntBinaryOperator terrain) {
+    static List<RuinPlan> plan(SixtySecondsIsland island, OceanGeneration world, IntBinaryOperator terrain) {
         if (island.isEvacuation || island.type == SixtySecondsIsland.Type.EVACUATION) return List.of();
-        if (island.shaped) return settlement(island, terrain, landmarks);
+        if (island.shaped) return settlement(island, terrain, world);
         List<RuinPlan> plans = new ArrayList<>();
         RandomSource rng = RandomSource.create(island.seed ^ 0x521A5L);
         int count = Math.min(TEMPLATE_COUNT, 2 + island.level / 2 + rng.nextInt(2));
@@ -165,9 +161,11 @@ public final class SixtySecondsRuins {
     private static final int[] DETOURS = {21, 14, 28, 34, 8, 17};
 
     /** 第一处为地标，大岛末尾另设可放弃的支线。只在通过地形校验后占用名额。 */
-    private static List<RuinPlan> settlement(SixtySecondsIsland island, IntBinaryOperator terrain, boolean landmarks) {
+    private static List<RuinPlan> settlement(SixtySecondsIsland island, IntBinaryOperator terrain, OceanGeneration world) {
         List<RuinPlan> plans = new ArrayList<>();
         RandomSource layout = RandomSource.create(OceanGeneration.mix(island.seed ^ 0x521A5L));
+        // 大型建筑占主位，3×3 的幽匿祭坛仍有独立小结构位。旧版保留原先的选址顺序。
+        if (world.version() >= 3 && world.largeSite(island)) tryPlan(island, terrain, plans, CoastalSites.POST, false, true);
         for (int t : EXCLUSIVE.getOrDefault(island.type, new int[0])) tryPlan(island, terrain, plans, t);
         boolean small = island.size == SixtySecondsIsland.Size.SMALL;
         boolean large = island.size == SixtySecondsIsland.Size.LARGE;
@@ -175,8 +173,8 @@ public final class SixtySecondsRuins {
         // 低星岛用求救烽火、渔商晾晒架、搁浅船三种线索串起附近附属点。
         int theme = island.level <= 2 ? layout.nextInt(3) : -1;
         int count = small ? 1 : large ? 3 + layout.nextInt(3) : 2 + layout.nextInt(2);
-        if (landmarks && plans.isEmpty() && !small && CoastalSites.defenseIsland(island)) {
-            if (island.level >= 4) tryPlan(island, terrain, plans, CoastalSites.POST);
+        if (world.landmarks() && plans.isEmpty() && !small && CoastalSites.defenseIsland(island)) {
+            if (world.version() == 2 && world.largeSite(island)) tryPlan(island, terrain, plans, CoastalSites.POST);
             if (plans.isEmpty()) tryPlan(island, terrain, plans, 7);
             if (!plans.isEmpty()) tryPlan(island, terrain, plans, 4);
         }
@@ -215,6 +213,11 @@ public final class SixtySecondsRuins {
 
     private static void tryPlan(SixtySecondsIsland island, IntBinaryOperator terrain,
                                 List<RuinPlan> plans, int template, boolean detour) {
+        tryPlan(island, terrain, plans, template, detour, false);
+    }
+
+    private static void tryPlan(SixtySecondsIsland island, IntBinaryOperator terrain,
+                                List<RuinPlan> plans, int template, boolean detour, boolean fortified) {
         long seed = island.seed ^ (0x9E3779B97F4A7C15L * (template + 1));
         RandomSource rng = RandomSource.create(seed);
         Rotation initial = Rotation.getRandom(island.shaped ? RandomSource.create(OceanGeneration.mix(seed ^ 0xD1AEL)) : rng);
@@ -222,7 +225,7 @@ public final class SixtySecondsRuins {
         RuinPlan.Layout layout = layout(template, seed, island.level, island.shaped && (plans.isEmpty() || detour));
         boolean shore = template < SHORE.length && SHORE[template];
         // 幽匿神殿额外尝试低坡外圈，不为保底穿过邻岛或撤离点。
-        int attempts = template == 39 ? 128 : 64;
+        int attempts = fortified ? 224 : template == 39 ? 128 : 64;
         for (int attempt = 0; attempt < attempts; attempt++) {
             double angle = rng.nextDouble() * Math.PI * 2;
             double dist = island.radius * (shore || attempt >= 64 ? 0.55 + rng.nextDouble() * 0.4 : 0.1 + rng.nextDouble() * 0.7);
@@ -239,10 +242,20 @@ public final class SixtySecondsRuins {
             if (y < island.seaY || (shore && y > island.seaY + 3)) continue;
             Rotation rotation = template == CoastalSites.POST ? outward(island.dockX - x, island.dockZ - z).getRotated(Rotation.COUNTERCLOCKWISE_90)
                     : hasPier(template) ? outward(x - island.centerX, z - island.centerZ) : initial;
+            if (fortified && attempt >= 32) rotation = Rotation.values()[attempt % 4];
             RuinPlan.Bounds bounds = layout.bounds(x, z, rotation);
             if (bounds.intersects(island.dockX - 12, island.dockZ - 12, island.dockX + 12, island.dockZ + 12)
                     || plans.stream().anyMatch(p -> bounds.intersects(p.bounds()))) continue;
-            RuinPlan plan = layout.fit(site, template, seed, rotation, x, z, terrain, island.seaY);
+            // 新版哨站可用有限的挡土基座适应斜坡，先找平地，再尝试缓坡。
+            if (fortified) {
+                var exit = new BlockPos(14, 0, -9).rotate(rotation);
+                var entry = new BlockPos(0, 0, layout.front() + 1).rotate(rotation);
+                int entryHeight = terrain.applyAsInt(x + entry.getX(), z + entry.getZ());
+                int exitHeight = terrain.applyAsInt(x + exit.getX(), z + exit.getZ());
+                if (entryHeight < island.seaY || exitHeight < island.seaY || Math.abs(exitHeight - entryHeight) > 1) continue;
+            }
+            RuinPlan plan = layout.fit(site, template, seed, rotation, x, z, terrain, island.seaY,
+                    fortified && attempt >= 12 ? 8 : 3);
             if (plan != null) {
                 plans.add(plan);
                 return;

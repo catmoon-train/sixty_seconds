@@ -1,4 +1,7 @@
 {
+  "message.sixty_seconds.encounter.garrison": "发现驻军首领 %s，注意留好退路。",
+  "message.sixty_seconds.encounter.guard": "建筑附近有 %s，留意侧翼。",
+  "message.sixty_seconds.encounter.dive": "水下遗迹附近有 %s，留意上浮路线。",
   "sign.sixty_seconds.tidal": "潮汐站 B",
   "sign.sixty_seconds.coast": "海防哨站 A",
   "sign.sixty_seconds.cache": "补给支线",

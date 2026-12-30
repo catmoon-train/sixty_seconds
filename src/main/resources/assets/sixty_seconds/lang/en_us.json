@@ -1,4 +1,7 @@
 {
+  "message.sixty_seconds.encounter.garrison": "Garrison boss nearby — %s. Keep a retreat route open.",
+  "message.sixty_seconds.encounter.guard": "Guard nearby — %s. Watch your flank.",
+  "message.sixty_seconds.encounter.dive": "Underwater ruins — %s nearby. Keep your ascent clear.",
   "sign.sixty_seconds.tidal": "Tidal Lab B",
   "sign.sixty_seconds.coast": "Coast Post A",
   "sign.sixty_seconds.cache": "Cache",

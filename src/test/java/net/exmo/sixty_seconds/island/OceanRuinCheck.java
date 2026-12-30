@@ -1,5 +1,8 @@
 package net.exmo.sixty_seconds.island;
 
+import net.minecraft.nbt.CompoundTag;
+import net.exmo.sixty_seconds.entity.OceanFloorMonsterEntity;
+import net.exmo.sixty_seconds.entity.SixtySecondsMonsterEntity.Variant;
 import net.exmo.sixty_seconds.config.SixtySecondsConfig;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
@@ -47,8 +50,59 @@ public final class OceanRuinCheck {
             }
         }
         System.out.println("Rotated layouts=" + checked + ", reachable boxes=" + boxes);
+        checkGuardRules();
         checkWorldPlans();
         checkDistricts();
+    }
+
+    private static void checkGuardRules() {
+        var world = OceanGeneration.of(1, new SixtySecondsConfig(), true);
+        var first = SixtySecondsOceanWorldGen.planRegion(0, 0, world).getFirst();
+        var plans = OceanRuinPlanner.sites(first, world);
+        require(plans.size() >= 2, "guard fixture");
+        var main = plans.getFirst();
+        var book = new CompoundTag();
+        int pack = 8, used = 0;
+        require(IslandEncounters.choose(plans, book, pack, used, false, s -> false) == null, "beach");
+        var side = IslandEncounters.choose(plans, book, pack, used, false, s -> true);
+        require(side != null && side != main, "side encounter");
+        require(IslandEncounters.choose(plans, book, pack, used, false, s -> true) == side, "failed attempt");
+        while (side != null) {
+            require(side != main && !book.contains(side.siteKey().storageKey()), "duplicate guard");
+            book.putInt(side.siteKey().storageKey(), 1);
+            side = IslandEncounters.choose(plans, book, pack, ++used, false, s -> true);
+        }
+        require(pack - used >= pack / 2, "reserve");
+        book = book.copy();
+        for (int n = 0; used < pack; n++, used++) {
+            require(IslandEncounters.choose(plans, book, pack, used, true, s -> true) == main, "main guard");
+            book.putInt(main.siteKey().storageKey(), n + 1);
+        }
+        require(IslandEncounters.choose(plans, book, pack, used, true, s -> true) == null, "revisit");
+        var island = new SixtySecondsIsland();
+        for (var type : SixtySecondsIsland.Type.values()) {
+            island.type = type;
+            for (int level = 1; level <= 5; level++) {
+                island.level = level;
+                for (int t = 0; t <= CoastalSites.POST; t++) {
+                    var guard = IslandEncounters.guard(island, t, 0);
+                    require(guard == IslandEncounters.guard(island, t, 0), "unstable guard");
+                    if (level < 3) require(guard == Variant.RUNNER || guard == Variant.SHAMBLER, "early guard");
+                }
+            }
+        }
+        island.level = 3;
+        island.type = SixtySecondsIsland.Type.JUNGLE;
+        require(IslandEncounters.guard(island, 10, 0) == Variant.STALKER, "jungle");
+        island.type = SixtySecondsIsland.Type.QUARANTINE;
+        require(IslandEncounters.guard(island, 10, 0) == Variant.HOWLER, "quarantine");
+        for (var habitat : OceanSeabedTerrain.Type.values()) {
+            var dive = new IslandEncounters.Dive(BlockPos.ZERO, habitat, "test", CoastalSites.STATION);
+            require(dive.threat(true) == OceanFloorMonsterEntity.Variant.EEL, "station threat");
+            var core = new IslandEncounters.Dive(BlockPos.ZERO, habitat, "test", 20);
+            require(core.threat(false) == OceanFloorMonsterEntity.Variant.GUARDIAN, "core threat");
+        }
+        System.out.println("Guard reservation, partial retry, revisit, land and dive profiles passed");
     }
 
     private static void checkCoastalSites() {

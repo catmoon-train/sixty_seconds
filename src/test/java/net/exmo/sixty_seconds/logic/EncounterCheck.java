@@ -1,5 +1,7 @@
 package net.exmo.sixty_seconds.logic;
 
+import net.minecraft.core.BlockPos;
+import net.exmo.sixty_seconds.SixtySecondsPhase;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
@@ -16,6 +18,16 @@ public final class EncounterCheck {
     public static void main(String[] args) throws Exception {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        for (var phase : SixtySecondsPhase.values()) {
+            require(!EncounterState.playing(false, phase, 1), "stopped");
+            require(!EncounterState.playing(true, phase, 0), "day zero");
+            require(EncounterState.playing(true, phase, 1) == (phase == SixtySecondsPhase.DAY), "phase");
+        }
+        var home = new BlockPos(-125, 88, 204);
+        for (int range : new int[]{18, 20, 30, 48}) {
+            require(EncounterState.inside(home, range, home.east(range)), "patrol edge");
+            require(!EncounterState.inside(home, range, home.east(range).above()), "out of range");
+        }
         var book = EncounterState.fresh();
         String key = "water/sixty_seconds:ocean";
         require(OceanCreatureSpawner.usedToday(book, key, 1, 0) == 0, "first roll");
@@ -36,6 +48,15 @@ public final class EncounterCheck {
         var saved = NbtIo.read(new DataInputStream(new ByteArrayInputStream(bytes.toByteArray())));
         require(EncounterState.current(tag, id, saved), "resume");
         require(!EncounterState.current(tag, id, EncounterState.fresh()), "new game");
+        tag.putInt(EncounterState.DAY, 4);
+        var enabled = new EncounterState.Rules(0, true, true, 7, null);
+        require(OceanPopulation.eligible(enabled, tag, id, saved, 4), "active creature");
+        require(!OceanPopulation.eligible(enabled, tag, id, saved, 5), "stale creature");
+        require(!OceanPopulation.eligible(enabled, tag, id, EncounterState.fresh(), 4), "stale round");
+        for (var disabled : new EncounterState.Rules[]{new EncounterState.Rules(0, true, false, 7, null),
+                new EncounterState.Rules(0, false, true, 7, null)}) {
+            require(!OceanPopulation.eligible(disabled, tag, id, saved, 4), "disabled");
+        }
         saved.putUUID(slot, UUID.randomUUID());
         require(!EncounterState.current(tag, id, saved), "replaced boss");
         require(OceanCreatureSpawner.usedToday(saved, key, 4, 6100) < 0, "daily cap");
@@ -45,7 +66,7 @@ public final class EncounterCheck {
             require(OceanCreatureSpawner.leviathanDue(day, -1) == (day == 6 || day == 12 || day == 18), "period");
             require(!OceanCreatureSpawner.leviathanDue(day, day), "repeat leviathan");
         }
-        System.out.println("Encounter snapshot, slot ownership, dimensions, daily cap and event period passed");
+        System.out.println("Encounter phases, switches, patrol, NBT, ownership, dimensions, cap and event period passed");
     }
 
     private static void require(boolean ok, String message) {

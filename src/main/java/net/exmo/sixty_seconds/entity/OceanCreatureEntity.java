@@ -163,7 +163,7 @@ public abstract class OceanCreatureEntity extends PathfinderMob {
                 discard();
                 return;
             }
-            acquireOceanTarget(serverLevel);
+            if (EncounterState.patrol(this, true)) acquireOceanTarget(serverLevel);
         }
 
         // 陆地窒息
@@ -208,14 +208,14 @@ public abstract class OceanCreatureEntity extends PathfinderMob {
         }
 
         if (current != null && !(current instanceof ServerPlayer) && current.isAlive()) return;
-        var nearest = EncounterState.nearest(this, 48);
-        if (nearest != null && hasLineOfSight(nearest)) setTarget(nearest);
+        var nearest = EncounterState.nearest(this, 48, true);
+        if (nearest != null) setTarget(nearest);
         else if (current != null) setTarget(null);
     }
 
     @Override
     public boolean canAttack(LivingEntity target) {
-        return (!(target instanceof ServerPlayer p) || isValidOceanPrey(p)) && super.canAttack(target);
+        return (!(target instanceof ServerPlayer p) || isValidOceanPrey(p)) && EncounterState.inPatrol(this, target.blockPosition()) && super.canAttack(target);
     }
 
     @Override
@@ -255,11 +255,11 @@ public abstract class OceanCreatureEntity extends PathfinderMob {
     }
 
     // 普通海洋生物（鲨鱼等）允许原版「远离玩家后自然消失」：
-    // requiresCustomPersistence 返回 false、removeWhenFarAway 返回 true。
+    // 管理员召唤豁免原版远距消失。
     // 海洋 Boss（OceanSeaMonsterEntity）会覆写为永存，改由寿命机制统一回收。
     @Override
     public boolean requiresCustomPersistence() {
-        return false;
+        return getTags().contains(SixtySecondsMonsterEntity.ADMIN_SPAWN_TAG);
     }
 
     /** 海洋生物（fauna/titan/shark/sea_monster/floor_monster）一律不显示实体悬浮名称牌。 */
@@ -306,7 +306,7 @@ public abstract class OceanCreatureEntity extends PathfinderMob {
                     return;
                 }
                 dy /= dist;
-                float speed = (float) (creature.getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.8);
+                float speed = (float) (creature.getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.8 * this.speedModifier);
                 creature.setSpeed(Mth.lerp(0.125F, creature.getSpeed(), speed));
                 creature.setDeltaMovement(creature.getDeltaMovement().add(
                         (dx / dist) * 0.03 * creature.getSpeed(),
@@ -357,7 +357,7 @@ public abstract class OceanCreatureEntity extends PathfinderMob {
                         creature.getRandom().nextInt(16) - 8,
                         creature.getRandom().nextInt(8) - 4,
                         creature.getRandom().nextInt(16) - 8);
-                if (creature.level().hasChunkAt(target) && creature.level().getFluidState(target).is(FluidTags.WATER)) {
+                if (EncounterState.inPatrol(creature, target) && creature.level().hasChunkAt(target) && creature.level().getFluidState(target).is(FluidTags.WATER)) {
                     until = creature.tickCount + 60;
                     creature.getMoveControl().setWantedPosition(
                             target.getX() + 0.5, target.getY() + 0.5, target.getZ() + 0.5, speed);
@@ -416,7 +416,7 @@ public abstract class OceanCreatureEntity extends PathfinderMob {
         @Override
         public void tick() {
             LivingEntity t = target();
-            if (t == null || t instanceof ServerPlayer p && !isValidOceanPrey(p)) {
+            if (t == null || !mob.canAttack(t)) {
                 mob.setTarget(null);
                 return;
             }

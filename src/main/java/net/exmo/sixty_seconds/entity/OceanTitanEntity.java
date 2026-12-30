@@ -191,7 +191,7 @@ public class OceanTitanEntity extends OceanCreatureEntity {
             if (t != null) {
                 Vec3 dir = t.position().subtract(position()).normalize();
                 setDeltaMovement(dir.x * 0.55, getDeltaMovement().y * 0.5 + 0.02, dir.z * 0.55);
-                if (distanceToSqr(t) < 9.0) {
+                if (distanceToSqr(t) < 9.0 && canAttack(t) && hasLineOfSight(t)) {
                     variantRamImpact(t);
                     ramTicks = 0;
                 }
@@ -203,7 +203,7 @@ public class OceanTitanEntity extends OceanCreatureEntity {
 
         // 需要目标才释放大部分招式
         LivingEntity target = getTarget();
-        if (target == null || !target.isAlive()) {
+        if (target == null || !target.isAlive() || !canAttack(target) || !hasLineOfSight(target)) {
             moveCooldown = 20;
             return;
         }

@@ -1,5 +1,9 @@
 package net.exmo.sixty_seconds.logic;
 
+import net.minecraft.nbt.CompoundTag;
+import net.exmo.sixty_seconds.entity.OceanFaunaEntity;
+import net.exmo.sixty_seconds.entity.SixtySecondsNpcEntity;
+import net.exmo.sixty_seconds.entity.SixtySecondsBossEntity;
 import net.exmo.sixty_seconds.SixtySeconds;
 import net.exmo.sixty_seconds.Sixty_seconds;
 import net.exmo.sixty_seconds.entity.OceanCreatureEntity;
@@ -25,14 +29,24 @@ import java.util.WeakHashMap;
 /** 只记录已加载海洋实体的 UUID，不持有 ServerLevel 或强载区块。 */
 public final class OceanPopulation {
     private static final Map<ServerLevel, Set<UUID>> LOADED = new WeakHashMap<>();
+    private static final Map<ServerLevel, Set<UUID>> MAJOR = new WeakHashMap<>();
     private static final String OWNER = "60sSummoner";
     private OceanPopulation() {}
 
+    private static boolean major(Entity mob) {
+        return mob instanceof OceanTitanEntity || mob instanceof OceanSeaMonsterEntity || mob instanceof SixtySecondsBossEntity;
+    }
+
     public static void joined(ServerLevel level, Entity mob) {
+        if (major(mob)) MAJOR.computeIfAbsent(level, k -> new HashSet<>()).add(mob.getUUID());
         if (mob instanceof OceanCreatureEntity) LOADED.computeIfAbsent(level, k -> new HashSet<>()).add(mob.getUUID());
     }
 
     public static void left(ServerLevel level, Entity mob) {
+        if (major(mob)) {
+            var bosses = MAJOR.get(level);
+            if (bosses != null) bosses.remove(mob.getUUID());
+        }
         var ids = LOADED.get(level);
         if (ids != null && mob instanceof OceanCreatureEntity) ids.remove(mob.getUUID());
     }
@@ -59,12 +73,18 @@ public final class OceanPopulation {
         if (mob.getTags().contains(SixtySecondsMonsterEntity.ADMIN_SPAWN_TAG)) return false;
         var tag = mob.getPersistentData();
         if (!mob.getTags().contains(OceanCreatureSpawner.NATURAL_OCEAN_TAG) && !tag.hasUUID(OWNER)) return false;
-        if (!EncounterState.playing(level) || !EncounterState.rules(level).ocean()
-                || !EncounterState.rules(level).pve() || !EncounterState.current(mob, EncounterState.book(level))
-                || tag.getInt(EncounterState.DAY) != EncounterState.data(level).dayNumber) return true;
+        if (!EncounterState.playing(level)) return true;
+        var game = EncounterState.data(level);
+        if (!eligible(EncounterState.rules(level), tag, mob.getUUID(), game.encounters, game.dayNumber)) return true;
         if (!tag.hasUUID(OWNER)) return false;
         var owner = level.getEntity(tag.getUUID(OWNER));
         return owner == null || !owner.isAlive();
+    }
+
+    static boolean eligible(EncounterState.Rules rules, CompoundTag tag, UUID id,
+                            CompoundTag book, int day) {
+        return rules.ocean() && rules.pve() && tag.getInt(EncounterState.DAY) == day
+                && EncounterState.current(tag, id, book);
     }
 
     static boolean spawn(ServerLevel level, OceanCreatureEntity mob, boolean natural) {
@@ -89,8 +109,28 @@ public final class OceanPopulation {
         return true;
     }
 
+    /** 只在实际尝试生成时检查，避免每刻按玩家搜索 Boss。 */
+    public static boolean hasMajorThreat(ServerLevel level, BlockPos pos) {
+        for (var id : MAJOR.getOrDefault(level, Set.of())) {
+            var mob = level.getEntity(id);
+            if (mob != null && mob.isAlive() && pos.closerToCenterThan(mob.position(), 96)) return true;
+        }
+        return false;
+    }
+
+    static boolean coastalThreat(ServerLevel level, BlockPos pos) {
+        return !level.getEntities((Entity) null, new AABB(pos).inflate(56), entity -> entity.isAlive()
+                && (entity instanceof OceanSharkEntity || entity instanceof SixtySecondsNpcEntity npc
+                    && npc.getVariant() == SixtySecondsNpcEntity.Variant.PIRATE)).isEmpty();
+    }
+
     private static boolean safe(ServerLevel level, OceanCreatureEntity mob) {
         var pos = mob.blockPosition();
+        if (mob instanceof OceanFaunaEntity fauna && fauna.getVariant() == OceanFaunaEntity.Variant.GIANT_SQUID
+                && !IslandEncounters.offshore(level, pos)) return false;
+        boolean major = major(mob);
+        if (major && (hasMajorThreat(level, pos) || IslandEncounters.lowCoast(level, pos))) return false;
+        if (mob instanceof OceanSharkEntity && IslandEncounters.lowCoast(level, pos) && coastalThreat(level, pos)) return false;
         AABB box = mob.getBoundingBox().deflate(0.001);
         int radius = (int) Math.ceil(mob.getBbWidth() / 2) + 2;
         if (!level.hasChunksAt(pos.offset(-radius, 0, -radius), pos.offset(radius, 0, radius))
@@ -101,16 +141,17 @@ public final class OceanPopulation {
         for (var player : level.players()) {
             if (!player.isSpectator() && box.distanceToSqr(player.position()) < 64) return false;
         }
-        // 整体碰撞已排除实体方块。另测四角和中心上下层的水体，至少留一条游出路线。
+        // 整体碰撞已排除实体方块。另测四角和中心上下层的水体，普通生物至少一条游出路线，巨兽至少两条。
         for (double x : new double[]{box.minX, mob.getX(), box.maxX}) {
             for (double z : new double[]{box.minZ, mob.getZ(), box.maxZ}) {
                 if (!level.getFluidState(BlockPos.containing(x, box.minY, z)).is(FluidTags.WATER)
                         || !level.getFluidState(BlockPos.containing(x, box.maxY, z)).is(FluidTags.WATER)) return false;
             }
         }
+        int clear = 0;
         for (var d : Direction.Plane.HORIZONTAL) {
             if (level.getFluidState(pos.relative(d, radius)).is(FluidTags.WATER)
-                    && level.noCollision(mob, box.move(d.getStepX() * 2, 0, d.getStepZ() * 2))) return true;
+                    && level.noCollision(mob, box.move(d.getStepX() * 2, 0, d.getStepZ() * 2)) && ++clear >= (major ? 2 : 1)) return true;
         }
         return false;
     }
@@ -119,7 +160,7 @@ public final class OceanPopulation {
         if (!EncounterState.playing(level) || !EncounterState.rules(level).ocean() || !EncounterState.rules(level).pve()) return;
         int cap = sharks ? Sixty_seconds.SHARK_AREA_CAP : 5;
         int nearby = level.getEntitiesOfClass(OceanCreatureEntity.class, owner.getBoundingBox().inflate(sharks ? Sixty_seconds.SHARK_AREA_RADIUS : 64),
-                e -> e.isAlive() && (sharks ? e instanceof OceanSharkEntity : e instanceof net.exmo.sixty_seconds.entity.OceanFaunaEntity)).size();
+                e -> e.isAlive() && (sharks ? e instanceof OceanSharkEntity : e instanceof OceanFaunaEntity)).size();
         int room = Math.min(3, cap - nearby);
         if (sharks) room = Math.min(room, Sixty_seconds.SHARK_GLOBAL_CAP - count(level, OceanSharkEntity.class, false));
         for (int i = 0; i < room; i++) {

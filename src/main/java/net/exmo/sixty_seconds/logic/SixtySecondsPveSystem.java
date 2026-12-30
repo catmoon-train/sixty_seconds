@@ -1,5 +1,8 @@
 package net.exmo.sixty_seconds.logic;
 
+import net.exmo.sixty_seconds.island.IslandEncounters;
+import net.exmo.sixty_seconds.island.SixtySecondsIslands;
+import net.exmo.sixty_seconds.SixtySeconds;
 import net.exmo.sixty_seconds.bridge.GameUtils;
 import net.exmo.sixty_seconds.SixtySecondsBalance;
 import net.exmo.sixty_seconds.SixtySecondsDayCycle;
@@ -156,7 +159,10 @@ public final class SixtySecondsPveSystem {
             if (!SixtySecondsMonsterEntity.isValidPrey(player)) {
                 continue;
             }
-            if (net.exmo.sixty_seconds.island.IslandEncounters.protectedWater(level, player.blockPosition())) continue;
+            // 海洋主局与跨维度远征均只消费岛上守卫预算，避免主局再叠加每日保底怪。
+            if (level.dimension() == SixtySeconds.OCEAN_DIMENSION
+                    && (SixtySecondsIslands.levelAt(level, player.blockPosition()) > 0
+                    || IslandEncounters.protectedWater(level, player.blockPosition()))) continue;
             int areaLevel = SixtySecondsAreaLevels.levelAt(level, player.blockPosition());
             boolean inSearchZone = SixtySecondsSearchZones.isInSearchZone(player);
             if (!inSearchZone && areaLevel < 4) {
@@ -298,7 +304,8 @@ public final class SixtySecondsPveSystem {
             }
             // 检查落点附近（24 格）是否有其他非目标存活玩家——避免怪刷在别人脸上
             if (hasOtherPlayerNearby(level, spot, player, 24) || SixtySecondsAreaLevels.isSafeZone(level, spot)
-                    || net.exmo.sixty_seconds.island.IslandEncounters.protectedWater(level, spot)) {
+                    || IslandEncounters.protectedWater(level, spot)
+                    || level.dimension() == SixtySeconds.OCEAN_DIMENSION && SixtySecondsIslands.levelAt(level, spot) > 0) {
                 continue;
             }
             Variant variant = rollAmbientVariant(level, data.dayNumber, areaLevel);
@@ -414,9 +421,13 @@ public final class SixtySecondsPveSystem {
         }
         BlockPos spot = findSpawnSpot(level, around, 2, 5, 3, 12, null, null);
         if (spot == null || SixtySecondsAreaLevels.isSafeZone(level, spot)
+                || !EncounterState.inPatrol(owner, spot) || IslandEncounters.protectedWater(level, spot)
                 || !level.getEntitiesOfClass(SixtySecondsMonsterEntity.class, new AABB(spot).inflate(0.5)).isEmpty()) return;
         var minion = createMonster(level, spot, variant, 1.0, 1.0);
-        if (minion != null) minion.getPersistentData().putUUID("60sSummoner", owner.getUUID());
+        if (minion != null) {
+            minion.getPersistentData().putUUID("60sSummoner", owner.getUUID());
+            if (owner.isGarrisonBoss()) EncounterState.station(minion, owner.getRestrictCenter(), 48);
+        }
     }
 
     // ── Boss ─────────────────────────────────────────────────────────────
@@ -586,7 +597,10 @@ public final class SixtySecondsPveSystem {
         boss.setPos(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
         boss.applyBossLevel(bossLevel, apex, variant);
         boss.refreshDimensions();
-        if ((!announce || trackActive || apex) && (!level.hasChunksAt(boss.blockPosition().offset(-3, 0, -3), boss.blockPosition().offset(3, 0, 3))
+        boolean automatic = !announce || trackActive || apex;
+        if (automatic && level.dimension() == SixtySeconds.OCEAN_DIMENSION
+                && (IslandEncounters.protectedWater(level, pos) || OceanPopulation.hasMajorThreat(level, pos))) return null;
+        if (automatic && (!level.hasChunksAt(boss.blockPosition().offset(-3, 0, -3), boss.blockPosition().offset(3, 0, 3))
                 || !level.noCollision(boss, boss.getBoundingBox()))) return null;
         EncounterState.mark(level, boss);
         if (!level.addFreshEntity(boss)) return null;

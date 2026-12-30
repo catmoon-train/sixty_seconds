@@ -1,5 +1,7 @@
 package net.exmo.sixty_seconds.arena;
 
+import net.exmo.sixty_seconds.entity.SixtySecondsNpcEntity;
+import net.exmo.sixty_seconds.logic.EncounterState;
 import net.exmo.sixty_seconds.bridge.entity.PlayerBodyEntity;
 import net.exmo.sixty_seconds.bridge.BlockCopyUtils;
 import net.exmo.sixty_seconds.bridge.GameUtils;
@@ -80,11 +82,11 @@ public final class SixtySecondsArena {
                 CLEAR_ZONES.clear();
                 return;
             }
-            // NPC 也要清：其 removeWhenFarAway=false + requiresCustomPersistence=true 会让它在卸载区块里
-            // 长存，stopGame 的按类清扫只扫得到已加载实体——不放行这一类，上一局的 NPC 会在新局玩家
-            // 进场加载区块时冒出来
-            if (!(entity instanceof PlayerBodyEntity) && !(entity instanceof ItemEntity)
-                    && !(entity instanceof net.exmo.sixty_seconds.entity.SixtySecondsNpcEntity)) {
+            // 建图窗口只回收旧局 NPC。预览由编辑器管理，本局新生成、恢复的雇员仍归本局。
+            if (entity instanceof SixtySecondsNpcEntity npc) {
+                if (npc.isEditorPreview() || npc.getPersistentData().hasUUID(EncounterState.ROUND)
+                        && EncounterState.current(npc, EncounterState.book(world))) return;
+            } else if (!(entity instanceof PlayerBodyEntity) && !(entity instanceof ItemEntity)) {
                 return;
             }
             for (AABB zone : CLEAR_ZONES) {

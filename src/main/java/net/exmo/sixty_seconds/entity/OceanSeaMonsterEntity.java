@@ -352,7 +352,7 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
         }
 
         LivingEntity target = getTarget();
-        if (target == null || tickCount % 2 != 0) return;
+        if (target == null || (tickCount + getId()) % 5 != 0 || !canAttack(target) || !getSensing().hasLineOfSight(target)) return;
 
         double distSqr = distanceToSqr(target);
 

@@ -253,6 +253,11 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
         /** 只测候选建筑占地。陆地以入口标高削高垫低；海底取最高点，台基逐列接到海床。 */
         RuinPlan fit(SiteKey siteKey, int template, long seed, Rotation rotation, int x, int z,
                      IntBinaryOperator height, int seaY) {
+            return fit(siteKey, template, seed, rotation, x, z, height, seaY, 3);
+        }
+
+        RuinPlan fit(SiteKey siteKey, int template, long seed, Rotation rotation, int x, int z,
+                     IntBinaryOperator height, int seaY, int relief) {
             boolean submerged = siteKey.seabed();
             Bounds b = bounds(x, z, rotation);
             BlockPos localDoor = new BlockPos(0, 0, maxZ + 1);
@@ -280,7 +285,8 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
                     }
                     low = Math.min(low, y);
                     high = Math.max(high, y);
-                    if (high - low > (submerged ? 6 : 3)) return null;
+                    if (high - low > (submerged ? 6 : relief)) return null;
+                    if (!submerged && relief > 3 && Math.abs(y - entryY) > 5) return null;
                     tops[i++] = y;
                 }
             }
