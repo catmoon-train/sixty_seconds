@@ -64,7 +64,8 @@ public final class OceanSeabedRuins {
         RuinPlan.Layout layout = new RuinPlan.Layout();
         build(layout, b.type, BlockPos.ZERO, RandomSource.create(b.seed));
         openAndStock(layout, b.type, RandomSource.create(b.seed ^ 0xB0A5L));
-        return layout.fit(b.type, b.seed, rotation, b.centerX, b.centerZ, height, true, seaY);
+        return layout.fit(RuinPlan.SiteKey.seabed(b.centerX, b.centerZ), b.type, b.seed, rotation,
+                b.centerX, b.centerZ, height, seaY);
     }
 
     private static void build(Placer p, int type, BlockPos o, RandomSource rng) {

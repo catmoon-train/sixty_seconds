@@ -43,8 +43,15 @@ final class OceanRuinPlanner {
                 return new Patch(nearby, SixtySecondsIslandGenerator.joinFloors(nearby, x0, z0));
             });
             var column = SixtySecondsIslandGenerator.finalColumn(patch.islands, patch.floors, x, z);
-            // 每一列都必须属于本岛，两个重叠岛不会在同一列搭建两座建筑。
-            if (column == null || column.island() != island || !column.isLand()) return RuinPlan.UNSUITABLE;
+            // 外伸段可用本岛的浅水列，但不能占用邻岛、撤离点或其他码头的落点。
+            if (column == null || column.island() != island) return RuinPlan.UNSUITABLE;
+            if (Math.abs(x) <= 12 && Math.abs(z) <= 12) return RuinPlan.UNSUITABLE;
+            for (var other : patch.islands) {
+                if (other == island) continue;
+                if (Math.abs(x - other.dockX) <= 12 && Math.abs(z - other.dockZ) <= 12) return RuinPlan.UNSUITABLE;
+                if ((other.isEvacuation || other.type == SixtySecondsIsland.Type.EVACUATION)
+                        && other.distSqr(x + 0.5, z + 0.5) <= (double) other.radius * other.radius) return RuinPlan.UNSUITABLE;
+            }
             return column.surface();
         });
     }

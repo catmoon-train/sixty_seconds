@@ -1,8 +1,10 @@
 package net.exmo.sixty_seconds.island;
 
+import net.exmo.sixty_seconds.SixtySeconds;
 import net.exmo.sixty_seconds.content.block_entity.SupplyBoxBlockEntity;
 import net.exmo.sixty_seconds.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -12,17 +14,43 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.BitSet;
-import java.util.HashMap;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.IntBinaryOperator;
 
 /** 海洋维度单座废墟的最终写入清单。只在输出时裁剪，不读取已加载区块。 */
-record RuinPlan(int template, long seed, Rotation rotation, BlockPos origin, BlockPos entrance,
-                Bounds bounds, Map<BlockPos, BlockState> blocks, Map<BlockPos, Supply> boxes) {
+record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, BlockPos origin, BlockPos entrance,
+                Bounds bounds, Map<BlockPos, BlockState> blocks, Map<BlockPos, Supply> boxes,
+                List<BlockPos> encounterPoints) {
     static final int UNSUITABLE = Integer.MIN_VALUE;
+    static final String SITE_TAG = "sixty_seconds:ruin_site";
+
+    /** 在存档内按维度、区格和本地槽位区分。岛种子随岛保存，模板在岛内唯一，不能用旧算术 ID。 */
+    record SiteKey(boolean seabed, int gridX, int gridZ, long islandSeed, int slot) {
+        static SiteKey land(SixtySecondsIsland island, int template) {
+            int size = SixtySecondsOceanWorldGen.REGION_BLOCKS;
+            return new SiteKey(false, Math.floorDiv(island.centerX, size), Math.floorDiv(island.centerZ, size),
+                    island.seed, template);
+        }
+
+        static SiteKey seabed(int x, int z) {
+            int size = OceanSeabedRuins.SPACING;
+            return new SiteKey(true, Math.floorDiv(x, size), Math.floorDiv(z, size), 0L, 0);
+        }
+
+        String storageKey() {
+            return SixtySeconds.OCEAN_DIMENSION.location() + (seabed ? "/seabed/" : "/land/")
+                    + gridX + "/" + gridZ + "/" + Long.toUnsignedString(islandSeed, 16) + "/" + slot;
+        }
+    }
 
     record Bounds(int x0, int z0, int x1, int z1) {
         boolean intersects(int left, int north, int right, int south) {
@@ -34,6 +62,7 @@ record RuinPlan(int template, long seed, Rotation rotation, BlockPos origin, Blo
         }
 
         void reserve(BitSet mask, int x, int z) {
+            if (!intersects(x, z, x + 15, z + 15)) return;
             for (int row = Math.max(z0, z); row <= Math.min(z1, z + 15); row++) {
                 int start = (row - z) * 16;
                 mask.set(start + Math.max(x0 - x, 0), start + Math.min(x1 - x, 15) + 1);
@@ -57,14 +86,17 @@ record RuinPlan(int template, long seed, Rotation rotation, BlockPos origin, Blo
     }
 
     /** ProtoChunk 会保存实体的完整 NBT 并交给 LevelChunk；由方块工厂区分普通箱和随机箱。 */
-    private static void place(ChunkAccess chunk, BlockPos pos, BlockState state, String category) {
+    private void place(ChunkAccess chunk, BlockPos pos, BlockState state, String category) {
         if (chunk.isOutsideBuildHeight(pos) || chunk.getBlockState(pos).hasBlockEntity()) return;
         chunk.setBlockState(pos, state, false);
         if (!(state.getBlock() instanceof EntityBlock factory) || chunk.getBlockState(pos) != state
                 || chunk.getBlockEntity(pos) != null || chunk.getBlockEntityNbt(pos) != null) return;
         BlockEntity entity = factory.newBlockEntity(pos, state);
         if (entity == null) return;
-        if (entity instanceof SupplyBoxBlockEntity box && category != null) box.category = category;
+        if (entity instanceof SupplyBoxBlockEntity box && category != null) {
+            box.category = category;
+            box.getPersistentData().putString(SITE_TAG, siteKey.storageKey());
+        }
         chunk.setBlockEntity(entity);
     }
 
@@ -85,8 +117,9 @@ record RuinPlan(int template, long seed, Rotation rotation, BlockPos origin, Blo
 
     /** 复用旧模板，先在局部坐标中完整搭建。未写过的位置为空，地基在选址后统一补齐。 */
     static final class Layout extends SixtySecondsIslandGenerator.Placer {
-        private final Map<BlockPos, BlockState> blocks = new HashMap<>();
-        private final Map<BlockPos, Supply> boxes = new HashMap<>();
+        private final Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
+        private final Map<BlockPos, Supply> boxes = new LinkedHashMap<>();
+        private boolean pier;
         private int minX, minZ, maxX, maxZ, maxY;
 
         Layout() { super(new LinkedHashMap<>()); }
@@ -109,6 +142,9 @@ record RuinPlan(int template, long seed, Rotation rotation, BlockPos origin, Blo
 
         int front() { return maxZ; }
 
+        /** 仅局部 +X 方向从第三格起可伸入浅水，岸端、箱位和门外不允许悬空。 */
+        void allowPier() { pier = true; }
+
         private boolean clear(BlockPos pos) {
             BlockState state = getBlockState(pos);
             return !boxes.containsKey(pos) && (state.isAir() || state.is(Blocks.WATER));
@@ -124,6 +160,51 @@ record RuinPlan(int template, long seed, Rotation rotation, BlockPos origin, Blo
             return true;
         }
 
+        /** 仅在完整局部模板中寻路。没有显式地板的陆地列由 fit 找平；不把陷坑和水上栈桥当平地。 */
+        private Set<BlockPos> reachable(BlockPos door, boolean submerged) {
+            Set<BlockPos> seen = new HashSet<>();
+            var queue = new ArrayDeque<BlockPos>();
+            queue.add(door);
+            while (!queue.isEmpty()) {
+                BlockPos pos = queue.removeFirst();
+                if (pos.getX() < minX - 1 || pos.getX() > maxX + 1 || pos.getZ() < minZ - 1
+                        || pos.getZ() > maxZ + 1 || (pier && pos.getX() >= 3) || seen.contains(pos)) continue;
+                if (!passable(pos, submerged) || !passable(pos.above(), submerged)) continue;
+                BlockPos below = pos.below();
+                if (!submerged && blocks.containsKey(below) && !blocks.get(below).isSolidRender(null, below)) continue;
+                seen.add(pos);
+                for (Direction dir : Direction.Plane.HORIZONTAL) queue.addLast(pos.relative(dir));
+            }
+            return seen;
+        }
+
+        private boolean passable(BlockPos pos, boolean submerged) {
+            BlockState state = blocks.get(pos);
+            return !boxes.containsKey(pos) && (state == null || (submerged ? state.is(Blocks.WATER) : state.isAir()));
+        }
+
+        private static boolean adjacent(Set<BlockPos> positions, BlockPos pos) {
+            for (Direction dir : Direction.Plane.HORIZONTAL) if (positions.contains(pos.relative(dir))) return true;
+            return false;
+        }
+
+        /** 每侧至多一个可达候选，避开中轴、门口和箱子交互面。窄小废墟允许为空，不在这里刷怪。 */
+        private List<BlockPos> encounters(Set<BlockPos> reachable, BlockPos origin, Rotation rotation) {
+            List<BlockPos> points = new ArrayList<>(2);
+            for (int side : new int[]{-1, 1}) {
+                int limit = side < 0 ? -minX : maxX;
+                search: for (int x = limit - 1; x >= 2; x--) {
+                    for (int z = minZ + 1; z <= maxZ - 2; z++) {
+                        BlockPos pos = new BlockPos(side * x, 0, z);
+                        if (!reachable.contains(pos) || adjacent(boxes.keySet(), pos)) continue;
+                        points.add(origin.offset(pos.rotate(rotation)));
+                        break search;
+                    }
+                }
+            }
+            return List.copyOf(points);
+        }
+
         Bounds bounds(int x, int z, Rotation rotation) {
             // 一格净空包含入口外沿，随非对称模板一起旋转。
             BlockPos a = new BlockPos(minX - 1, 0, minZ - 1).rotate(rotation);
@@ -133,12 +214,20 @@ record RuinPlan(int template, long seed, Rotation rotation, BlockPos origin, Blo
         }
 
         /** 只测候选建筑占地。陆地以入口标高削高垫低；海底取最高点，台基逐列接到海床。 */
-        RuinPlan fit(int template, long seed, Rotation rotation, int x, int z, IntBinaryOperator height,
-                     boolean submerged, int seaY) {
+        RuinPlan fit(SiteKey siteKey, int template, long seed, Rotation rotation, int x, int z,
+                     IntBinaryOperator height, int seaY) {
+            boolean submerged = siteKey.seabed();
             Bounds b = bounds(x, z, rotation);
-            BlockPos door = new BlockPos(0, 0, maxZ + 1).rotate(rotation);
+            BlockPos localDoor = new BlockPos(0, 0, maxZ + 1);
+            BlockPos door = localDoor.rotate(rotation);
+            BlockPos extension = new BlockPos(1, 0, 0).rotate(rotation);
             int entryY = height.applyAsInt(x + door.getX(), z + door.getZ());
-            if (entryY == UNSUITABLE) return null;
+            if (entryY == UNSUITABLE || (!submerged && entryY < seaY)) return null;
+            if (!submerged) {
+                BlockPos outside = localDoor.south().rotate(rotation);
+                int approach = height.applyAsInt(x + outside.getX(), z + outside.getZ());
+                if (approach == UNSUITABLE || Math.abs(approach - entryY) > 1) return null;
+            }
             int low = entryY, high = entryY;
             int[] tops = new int[(b.x1 - b.x0 + 1) * (b.z1 - b.z0 + 1)];
             int i = 0;
@@ -146,6 +235,12 @@ record RuinPlan(int template, long seed, Rotation rotation, BlockPos origin, Blo
                 for (int wz = b.z0; wz <= b.z1; wz++) {
                     int y = height.applyAsInt(wx, wz);
                     if (y == UNSUITABLE) return null;
+                    if (!submerged && y < seaY) {
+                        int along = (wx - x) * extension.getX() + (wz - z) * extension.getZ();
+                        if (!pier || along < 3 || entryY > seaY + 1 || y < seaY - 4) return null;
+                        tops[i++] = y;
+                        continue;
+                    }
                     low = Math.min(low, y);
                     high = Math.max(high, y);
                     if (high - low > (submerged ? 6 : 3)) return null;
@@ -155,11 +250,25 @@ record RuinPlan(int template, long seed, Rotation rotation, BlockPos origin, Blo
             int floor = submerged ? high : entryY;
             if (submerged && floor + 1 + maxY >= seaY - SixtySecondsIslandGenerator.DEPTH_BELOW_SEA) return null;
             BlockPos origin = new BlockPos(x, floor + 1, z);
-            Map<BlockPos, BlockState> world = new HashMap<>();
+            Set<BlockPos> access = reachable(localDoor, submerged);
+            if (!access.contains(localDoor)) return null;
+            for (BlockPos box : boxes.keySet()) if (!adjacent(access, box)) return null;
+            Map<BlockPos, BlockState> world = new LinkedHashMap<>();
             i = 0;
             for (int wx = b.x0; wx <= b.x1; wx++) {
                 for (int wz = b.z0; wz <= b.z1; wz++) {
                     int top = tops[i++];
+                    if (!submerged && top < seaY) {
+                        // 只延长已有桩柱，不把整片海面铺成实心平台。
+                        int dx = wx - x, dz = wz - z;
+                        BlockPos base = new BlockPos(dx * extension.getX() + dz * extension.getZ(), -1,
+                                dz * extension.getX() - dx * extension.getZ());
+                        BlockState pile = blocks.get(base);
+                        if (pile != null && (pile.is(Blocks.OAK_LOG) || pile.is(Blocks.OAK_FENCE) || pile.is(Blocks.IRON_BLOCK))) {
+                            for (int y = top + 1; y <= floor; y++) world.put(new BlockPos(wx, y, wz), pile);
+                        }
+                        continue;
+                    }
                     for (int y = top + 1; y <= floor; y++) {
                         world.put(new BlockPos(wx, y, wz), Blocks.COBBLESTONE.defaultBlockState());
                     }
@@ -169,14 +278,15 @@ record RuinPlan(int template, long seed, Rotation rotation, BlockPos origin, Blo
                 }
             }
             blocks.forEach((pos, state) -> world.put(origin.offset(pos.rotate(rotation)), state.rotate(rotation)));
-            Map<BlockPos, Supply> supplies = new HashMap<>();
+            Map<BlockPos, Supply> supplies = new LinkedHashMap<>();
             boxes.forEach((pos, supply) -> {
                 BlockPos at = origin.offset(pos.rotate(rotation));
                 world.remove(at);
                 supplies.put(at, supply);
             });
-            return new RuinPlan(template, seed, rotation, origin, origin.offset(door), b,
-                    Map.copyOf(world), Map.copyOf(supplies));
+            return new RuinPlan(siteKey, template, seed, rotation, origin, origin.offset(door), b,
+                    Collections.unmodifiableMap(world), Collections.unmodifiableMap(supplies),
+                    encounters(access, origin, rotation));
         }
     }
 }

@@ -99,10 +99,10 @@ public final class SixtySecondsRuins {
     }
 
     /**
-     * 每岛放置废墟：数量随等级（2..4 处），模板不重复抽取，滩涂系模板落在岸边。
+     * 每岛规划废墟：数量随等级（2..5 处），模板不重复抽取，滩涂系模板落在岸边。
      * <p>生态联动：70% 概率从本岛 {@link SixtySecondsIsland.Type} 偏好池抽取（见 {@link #PREFERRED}），
      * 30% 概率从全池抽取以保证多样性；偏好池用尽后自动回退到全池。
-     * <p>专属模板（见 {@link #EXCLUSIVE}）仅在该生态类型的岛上生成，且保证至少出现一次，
+     * <p>专属模板（见 {@link #EXCLUSIVE}）仅在该生态类型的岛上优先选址，
      * 不会混入其它类型的抽取池。
      */
     static List<RuinPlan> plan(SixtySecondsIsland island, IntBinaryOperator terrain) {
@@ -129,7 +129,7 @@ public final class SixtySecondsRuins {
         java.util.Set<Integer> used = new java.util.HashSet<>();
         int guard = 0;
 
-        // 先强制放置本类型专属模板（保证至少出现一次）
+        // 专属模板先选址，不因其他建筑占位而丢失。
         for (int t : EXCLUSIVE.getOrDefault(island.type, new int[0])) {
             if (used.add(t)) tryPlan(island, terrain, plans, t);
         }
@@ -158,20 +158,24 @@ public final class SixtySecondsRuins {
                                 List<RuinPlan> plans, int template) {
         long seed = island.seed ^ (0x9E3779B97F4A7C15L * (template + 1));
         RandomSource rng = RandomSource.create(seed);
-        Rotation rotation = Rotation.getRandom(rng);
+        Rotation initial = Rotation.getRandom(rng);
+        var site = RuinPlan.SiteKey.land(island, template);
         RuinPlan.Layout layout = layout(template, seed, island.level);
         boolean shore = SHORE[template];
-        for (int attempt = 0; attempt < 64; attempt++) {
+        // 幽匿神殿额外尝试低坡外圈，不为保底穿过邻岛或撤离点。
+        int attempts = template == 39 ? 128 : 64;
+        for (int attempt = 0; attempt < attempts; attempt++) {
             double angle = rng.nextDouble() * Math.PI * 2;
-            double dist = island.radius * (shore ? 0.55 + rng.nextDouble() * 0.4 : 0.1 + rng.nextDouble() * 0.7);
+            double dist = island.radius * (shore || attempt >= 64 ? 0.55 + rng.nextDouble() * 0.4 : 0.1 + rng.nextDouble() * 0.7);
             int x = island.centerX + (int) Math.round(Math.cos(angle) * dist);
             int z = island.centerZ + (int) Math.round(Math.sin(angle) * dist);
             int y = terrain.applyAsInt(x, z);
-            if (y == RuinPlan.UNSUITABLE || (shore && y > island.seaY + 3)) continue;
+            if (y < island.seaY || (shore && y > island.seaY + 3)) continue;
+            Rotation rotation = hasPier(template) ? outward(x - island.centerX, z - island.centerZ) : initial;
             RuinPlan.Bounds bounds = layout.bounds(x, z, rotation);
             if (bounds.intersects(island.dockX - 12, island.dockZ - 12, island.dockX + 12, island.dockZ + 12)
                     || plans.stream().anyMatch(p -> bounds.intersects(p.bounds()))) continue;
-            RuinPlan plan = layout.fit(template, seed, rotation, x, z, terrain, false, island.seaY);
+            RuinPlan plan = layout.fit(site, template, seed, rotation, x, z, terrain, island.seaY);
             if (plan != null) {
                 plans.add(plan);
                 return;
@@ -179,8 +183,18 @@ public final class SixtySecondsRuins {
         }
     }
 
+    private static boolean hasPier(int template) {
+        return template == 4 || template == 18 || template == 29;
+    }
+
+    private static Rotation outward(int dx, int dz) {
+        if (Math.abs(dx) >= Math.abs(dz)) return dx >= 0 ? Rotation.NONE : Rotation.CLOCKWISE_180;
+        return dz >= 0 ? Rotation.CLOCKWISE_90 : Rotation.COUNTERCLOCKWISE_90;
+    }
+
     static RuinPlan.Layout layout(int template, long seed, int level) {
         RuinPlan.Layout layout = new RuinPlan.Layout();
+        if (hasPier(template)) layout.allowPier();
         build(layout, template, BlockPos.ZERO, RandomSource.create(seed ^ 0xB01DL), level);
         RandomSource loot = RandomSource.create(seed ^ 0xB0A5L);
         if (template == 10) {
@@ -389,10 +403,10 @@ public final class SixtySecondsRuins {
 
     /** 4 废弃码头：栈桥伸向海面，木桩 + 缺板。 */
     private static void dock(Placer p, BlockPos origin, RandomSource rng) {
-        // 栈桥朝离岛心方向延伸会更自然，这里固定 +X 方向（岛面选点已贴岸）
+        // 局部 +X 由选址阶段转向岛外；只破损侧板，不切断中央通路。
         for (int dx = 0; dx <= 12; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                if (rng.nextFloat() < 0.18F) {
+                if (rng.nextFloat() < 0.18F && dz != 0 && dx % 3 != 0) {
                     continue; // 缺板
                 }
                 p.set(origin.offset(dx, 0, dz), Blocks.OAK_PLANKS.defaultBlockState());
@@ -403,7 +417,7 @@ public final class SixtySecondsRuins {
                     if (p.getBlockState(pile).isSolidRender(null, pile)) {
                         break;
                     }
-                    p.set(pile, Blocks.OAK_FENCE.defaultBlockState());
+                    p.set(pile, Blocks.OAK_LOG.defaultBlockState());
                 }
                 p.set(origin.offset(dx, 1, 1), Blocks.OAK_FENCE.defaultBlockState());
             }
@@ -743,13 +757,15 @@ public final class SixtySecondsRuins {
         // 桥面向 +X 延伸
         for (int dx = 0; dx <= 8; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                if (dx >= 5 && rng.nextFloat() < 0.3F) continue; // 后半更破
-                if (rng.nextFloat() < 0.12F) continue; // 随机缺板
+                if (dx >= 5 && rng.nextFloat() < 0.3F && dz != 0) continue;
+                if (rng.nextFloat() < 0.12F && dz != 0) continue;
                 p.set(origin.offset(dx, 0, dz), Blocks.OAK_PLANKS.defaultBlockState());
             }
             // 护栏残桩
-            p.set(origin.offset(dx, 1, -2), Blocks.OAK_FENCE.defaultBlockState());
-            p.set(origin.offset(dx, 1, 2), Blocks.OAK_FENCE.defaultBlockState());
+            for (int side : new int[]{-2, 2}) {
+                p.set(origin.offset(dx, 0, side), Blocks.OAK_PLANKS.defaultBlockState());
+                p.set(origin.offset(dx, 1, side), Blocks.OAK_FENCE.defaultBlockState());
+            }
             // 桥墩（入水）
             if (dx % 2 == 0) {
                 for (int dy = -1; dy >= -4; dy--)
@@ -1049,10 +1065,8 @@ public final class SixtySecondsRuins {
         }
         // 伸出海面的栈桥
         for (int dx = 2; dx <= 7; dx++) {
-            if (rng.nextFloat() < 0.25F) {
-                continue;
-            }
             p.set(origin.offset(dx, 0, 0), Blocks.IRON_BLOCK.defaultBlockState());
+            if (dx == 4 || dx == 7) p.set(origin.offset(dx, -1, 0), Blocks.IRON_BLOCK.defaultBlockState());
         }
         p.set(origin.offset(1, h, 0), Blocks.LANTERN.defaultBlockState());
         p.set(origin.offset(-1, 0, -1), Blocks.BARREL.defaultBlockState());

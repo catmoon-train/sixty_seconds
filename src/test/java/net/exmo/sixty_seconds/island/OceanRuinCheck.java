@@ -22,12 +22,14 @@ public final class OceanRuinCheck {
     public static void main(String[] args) {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        checkConstraints();
         int checked = 0, boxes = 0;
         for (Rotation rotation : Rotation.values()) {
             for (int type = 0; type < SixtySecondsRuins.TEMPLATE_COUNT; type++) {
                 RuinPlan plan = SixtySecondsRuins.layout(type, 26, 3)
-                        .fit(type, 26, rotation, 0, 0, (x, z) -> 80, false, 80);
-                if (type == 10) require(plan.boxes().size() == 1, "outpost supplies");
+                        .fit(new RuinPlan.SiteKey(false, 0, 0, 26, type), type, 26, rotation, 0, 0, (x, z) -> 80, 80);
+                require(plan != null, "flat land rejected " + type);
+                if (type == 10) require(plan.boxes().size() == 1 && !plan.encounterPoints().isEmpty(), "outpost");
                 check(plan, false);
                 checked++;
                 boxes += plan.boxes().size();
@@ -35,9 +37,9 @@ public final class OceanRuinCheck {
             for (int type = 0; type < OceanSeabedRuins.TEMPLATE_COUNT; type++) {
                 var site = new OceanSeabedRuins.Placement(type, -4096, -4096, 73);
                 RuinPlan plan = OceanSeabedRuins.fit(site, rotation, 80, (x, z) -> 12);
-                require(!plan.boxes().isEmpty(), "empty seabed template " + type);
+                require(plan != null && !plan.boxes().isEmpty(), "empty seabed template " + type);
                 require(plan.blocks().values().stream().noneMatch(BlockState::isAir), "air pocket");
-                if (type == 6) require(plan.boxes().size() == 4, "warehouse supplies");
+                if (type == 6) require(plan.boxes().size() == 4 && !plan.encounterPoints().isEmpty(), "warehouse");
                 check(plan, true);
                 checked++;
                 boxes += plan.boxes().size();
@@ -45,6 +47,39 @@ public final class OceanRuinCheck {
         }
         System.out.println("Rotated layouts=" + checked + ", reachable boxes=" + boxes);
         checkWorldPlans();
+    }
+
+    private static void checkConstraints() {
+        var island = new SixtySecondsIsland();
+        island.seed = 26;
+        island.centerX = -1;
+        var key = RuinPlan.SiteKey.land(island, 10);
+        island.centerX = 4096;
+        require(!key.storageKey().equals(RuinPlan.SiteKey.land(island, 10).storageKey()), "same legacy id");
+        require(RuinPlan.SiteKey.seabed(-56, -1).equals(RuinPlan.SiteKey.seabed(-1, -56)), "negative cell");
+        require(!RuinPlan.SiteKey.seabed(-57, -1).equals(RuinPlan.SiteKey.seabed(-56, -1)), "cell boundary");
+
+        // 箱前有两格净空，但整间房与入口隔断：不能仅凭箱前的局部检查放行。
+        var sealed = new RuinPlan.Layout();
+        sealed.set(new BlockPos(2, -1, 0), Blocks.STONE.defaultBlockState());
+        for (int x = 0; x <= 4; x++) for (int z = -2; z <= 2; z++) {
+            if (x == 0 || x == 4 || Math.abs(z) == 2) sealed.set(new BlockPos(x, 0, z), Blocks.STONE.defaultBlockState());
+        }
+        require(sealed.stock(2, 0, new RuinPlan.Supply(false, false, false, "tool")), "fixture slot");
+        require(sealed.fit(key, 10, 26, Rotation.NONE, 0, 0, (x, z) -> 80, 80) == null, "sealed room");
+
+        var outpost = SixtySecondsRuins.layout(10, 26, 3);
+        require(outpost.fit(key, 10, 26, Rotation.NONE, 0, 0, (x, z) -> z == 6 ? 83 : 80, 80) == null, "cliff at door");
+        require(outpost.fit(key, 10, 26, Rotation.NONE, 0, 0, (x, z) -> x >= 3 ? 77 : 80, 80) == null, "wet outpost");
+        // 栈桥原点在左块，右块只有浅水。桥板与桩柱要写入，桥下水体不应被台基填平。
+        RuinPlan pier = SixtySecondsRuins.layout(4, 26, 1).fit(RuinPlan.SiteKey.land(island, 4), 4, 26,
+                Rotation.NONE, 13, 8, (x, z) -> x < 16 ? 80 : 77, 80);
+        require(pier != null, "pier rejected");
+        Map<BlockPos, BlockState> waterChunk = new HashMap<>();
+        pier.writeChunk(16, 0, waterChunk::put, (pos, supply) -> { throw new AssertionError("box over water"); });
+        require(waterChunk.get(new BlockPos(25, 81, 8)) == Blocks.OAK_PLANKS.defaultBlockState(), "missing deck");
+        require(waterChunk.get(new BlockPos(19, 78, 7)) == Blocks.OAK_LOG.defaultBlockState(), "missing pile");
+        require(!waterChunk.containsKey(new BlockPos(19, 79, 8)), "water filled");
     }
 
     private static void check(RuinPlan plan, boolean sea) {
@@ -77,6 +112,13 @@ public final class OceanRuinCheck {
                     || !clear(plan, pos, sea) || !clear(plan, pos.above(), sea) || !seen.add(pos)) continue;
             for (Direction d : Direction.Plane.HORIZONTAL) queue.add(pos.relative(d));
         }
+        require(!seen.isEmpty(), "blocked entrance");
+        for (var point : plan.encounterPoints()) {
+            require(seen.contains(point) && !point.equals(plan.entrance()), "invalid encounter point");
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                require(!plan.boxes().containsKey(point.relative(d)), "encounter blocks supply");
+            }
+        }
         for (BlockPos pos : plan.boxes().keySet()) {
             require(plan.blocks().get(pos.below()).isSolidRender(null, pos.below()), "floating box");
             boolean reachable = false;
@@ -100,6 +142,7 @@ public final class OceanRuinCheck {
         var config = new SixtySecondsConfig();
         int land = 0, sea = 0;
         for (long seed : new long[]{1, 73, 1337, 2026}) {
+            Set<String> keys = new HashSet<>();
             for (var island : SixtySecondsOceanWorldGen.planRegion(-1, 0, config, seed)) {
                 List<RuinPlan> plans = OceanRuinPlanner.planIsland(island, config, seed);
                 require(plans.equals(OceanRuinPlanner.planIsland(island, config, seed)), "unstable island");
@@ -107,6 +150,7 @@ public final class OceanRuinCheck {
                 Set<Integer> used = new HashSet<>();
                 for (var plan : plans) {
                     require(!island.isEvacuation && used.add(plan.template()), "evacuation or duplicate");
+                    require(keys.add(plan.siteKey().storageKey()), "duplicate land key");
                     var b = plan.bounds();
                     require(!b.intersects(island.dockX - 12, island.dockZ - 12, island.dockX + 12, island.dockZ + 12), "dock");
                     for (int x = b.x0() & ~15; x <= b.x1(); x += 16) {
@@ -125,6 +169,7 @@ public final class OceanRuinCheck {
                     for (var plan : plans) {
                         var b = plan.bounds();
                         if ((b.x0() & ~15) != x || (b.z0() & ~15) != z) continue;
+                        require(keys.add(plan.siteKey().storageKey()), "duplicate seabed key");
                         for (int cx = x; cx <= b.x1(); cx += 16) for (int cz = z; cz <= b.z1(); cz += 16) {
                             require(OceanRuinPlanner.seabed(cx, cz, config, seed).contains(plan), "missing sea fragment");
                         }
