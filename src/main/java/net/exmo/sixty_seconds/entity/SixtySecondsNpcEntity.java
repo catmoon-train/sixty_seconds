@@ -1,7 +1,7 @@
 package net.exmo.sixty_seconds.entity;
 
+import net.exmo.sixty_seconds.logic.EncounterState;
 import net.exmo.sixty_seconds.SixtySecondsBalance;
-import net.exmo.sixty_seconds.SixtySecondsMod;
 import net.exmo.sixty_seconds.logic.SixtySecondsHealthSystem;
 import net.exmo.sixty_seconds.logic.SixtySecondsNpcSpawner;
 import net.exmo.sixty_seconds.logic.SixtySecondsWeapons;
@@ -336,7 +336,7 @@ public class SixtySecondsNpcEntity extends PathfinderMob implements SixtySeconds
     /** 近战命中：绕过原版伤害链（和平难度清零），直接结算健康值。 */
     @Override
     public boolean doHurtTarget(Entity target) {
-        if (level() instanceof ServerLevel serverLevel && SixtySecondsMod.isActive(serverLevel)
+        if (level() instanceof ServerLevel serverLevel && EncounterState.active(serverLevel)
                 && target instanceof ServerPlayer player) {
             if (!SixtySecondsMonsterEntity.isValidPrey(player)) {
                 setTarget(null);
@@ -475,7 +475,10 @@ public class SixtySecondsNpcEntity extends PathfinderMob implements SixtySeconds
             return;
         }
         // 模式已结束：全部自毁（免游戏外残留；reset 的按 tag 清扫是二重兜底）
-        if (!SixtySecondsMod.isActive(serverLevel)) {
+        if ((tickCount == 1 || (tickCount + getId()) % 20 == 0) && (!EncounterState.active(serverLevel)
+                || !EncounterState.current(this, EncounterState.book(serverLevel))
+                || (getVariant() == Variant.PIRATE || getTags().contains(net.exmo.sixty_seconds.logic.SixtySecondsDefenseSystem.ASSAULT_TAG))
+                    && EncounterState.expiredLand(serverLevel, this))) {
             discard();
             return;
         }
@@ -544,15 +547,17 @@ public class SixtySecondsNpcEntity extends PathfinderMob implements SixtySeconds
         if (!(getVehicle() instanceof Boat boat)) {
             return;
         }
-        Player nearest = level.getNearestPlayer(this, SixtySecondsBalance.PIRATE_SIGHT);
-        if (!(nearest instanceof ServerPlayer target) || !SixtySecondsMonsterEntity.isValidPrey(target)) {
-            setTarget(null);
-            return;
+        ServerPlayer target = getTarget() instanceof ServerPlayer p ? p : null;
+        if (target == null || !SixtySecondsMonsterEntity.isValidPrey(target)
+                || distanceToSqr(target) > SixtySecondsBalance.PIRATE_SIGHT * SixtySecondsBalance.PIRATE_SIGHT) {
+            if ((tickCount + getId()) % 10 != 0) return;
+            target = EncounterState.nearest(this, SixtySecondsBalance.PIRATE_SIGHT);
+            if (target == null) { setTarget(null); return; }
         }
         // The pirate is mounted while approaching, so MeleeAttackGoal cannot
         // reliably acquire a target on its own. Keep the target authoritative
         // and let the normal melee goal take over immediately after dismount.
-        setTarget(target);
+        if (target != getTarget()) setTarget(target);
         double dx = target.getX() - boat.getX();
         double dz = target.getZ() - boat.getZ();
         double dist = Math.sqrt(dx * dx + dz * dz);

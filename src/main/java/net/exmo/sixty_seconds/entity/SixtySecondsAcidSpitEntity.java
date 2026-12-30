@@ -1,7 +1,6 @@
 package net.exmo.sixty_seconds.entity;
 
 import net.exmo.sixty_seconds.SixtySecondsBalance;
-import net.exmo.sixty_seconds.SixtySecondsMod;
 import net.exmo.sixty_seconds.component.SixtySecondsStatsComponent;
 import net.exmo.sixty_seconds.logic.SixtySecondsHealthSystem;
 import net.minecraft.core.particles.ParticleTypes;
@@ -50,7 +49,7 @@ public class SixtySecondsAcidSpitEntity extends ThrowableItemProjectile {
     @Override
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
-        if (!(level() instanceof ServerLevel serverLevel) || !SixtySecondsMod.isActive(serverLevel)) {
+        if (!(level() instanceof ServerLevel serverLevel) || !net.exmo.sixty_seconds.logic.EncounterState.active(serverLevel)) {
             return;
         }
         if (result.getEntity() instanceof ServerPlayer player && SixtySecondsMonsterEntity.isValidPrey(player)) {

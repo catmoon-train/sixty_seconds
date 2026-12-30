@@ -27,7 +27,7 @@ import java.util.List;
  * 生物生成（鲨鱼/海怪/海洋 Boss）已统一到 /60s spawn（见 SixtySecondsStartCommand）。
  *
  * <pre>{@code
- * /60s ocean toggle on|off                 — 开关海洋生物自然刷新（默认开）
+ * /60s ocean toggle true|false                 — 开关海洋生物自然刷新（默认开）
  * /60s ocean status                        — 查看当前开关状态
  * /60s ocean tp [player]                   — 传送到海洋（海岛）维度
  * }</pre>
@@ -43,7 +43,7 @@ public final class OceanCreatureCommand {
             // 生物生成已统一到 /60s spawn（见 SixtySecondsStartCommand），此处仅保留开关/状态/传送。
             root.then(Commands.literal("ocean")
                 .requires(src -> src.hasPermission(2))
-                // /60s ocean toggle on|off
+                // /60s ocean toggle true|false
                 .then(Commands.literal("toggle")
                         .then(Commands.argument("enabled", BoolArgumentType.bool())
                                 .executes(OceanCreatureCommand::toggleOceanCreatures)))
@@ -62,7 +62,7 @@ public final class OceanCreatureCommand {
 
     private static int toggleOceanCreatures(CommandContext<CommandSourceStack> ctx) {
         boolean enabled = BoolArgumentType.getBool(ctx, "enabled");
-        ServerLevel level = ctx.getSource().getLevel();
+        ServerLevel level = net.exmo.sixty_seconds.logic.EncounterState.source(ctx.getSource().getLevel());
         var configOpt = SixtySecondsConfigStore.current(level);
         if (configOpt.isEmpty()) {
             ctx.getSource().sendFailure(Component.translatable("command.sixty_seconds.ocean.no_config"));
@@ -77,7 +77,7 @@ public final class OceanCreatureCommand {
     }
 
     private static int showStatus(CommandContext<CommandSourceStack> ctx) {
-        ServerLevel level = ctx.getSource().getLevel();
+        ServerLevel level = net.exmo.sixty_seconds.logic.EncounterState.source(ctx.getSource().getLevel());
         var configOpt = SixtySecondsConfigStore.current(level);
         boolean enabled = configOpt.map(c -> c.oceanCreaturesEnabled).orElse(false);
         ctx.getSource().sendSuccess(() -> Component.translatable(

@@ -167,15 +167,8 @@ public final class SixtySecondsDefenseSystem {
                 // 清晨：自动刷的夜袭者消散；手动召唤（召唤哨）的保留，白天继续冲门
                 despawnAutoMobs(level, mobs);
             }
-            if (mobs.isEmpty()) {
-                if (now % 20 == 0) {
-                    // 白天兜底（每秒一次）：清掉脱离 UUID 追踪的遗留夜袭者——夜里怪晃进未加载区块会被
-                    // tickAssault 移出追踪表、跨存档重启/重连也会丢失 ASSAULT_MOBS。这些怪在和平难度下被
-                    // SixtySecondsMobPeacefulMixin 豁免、永不自然消失（「白天僵尸/突袭者不消失」根因）。
-                    discardTaggedMobs(level);
-                }
-                return;
-            }
+            // 未加载的旧波次由实体重新激活时按对局和日期清理，白天不再每秒扫全维度。
+            if (mobs.isEmpty()) return;
         } else {
             // 夜晚开始的第一个 tick：刷夜袭（受开关控制，默认关；关闭时仅手动召唤）
             long elapsed = SixtySecondsDayCycle.elapsed(data, now);

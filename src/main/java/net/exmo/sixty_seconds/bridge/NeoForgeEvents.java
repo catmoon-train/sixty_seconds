@@ -1,7 +1,9 @@
 package net.exmo.sixty_seconds.bridge;
 
+import net.exmo.sixty_seconds.logic.SixtySecondsWhisperSystem;
+import net.exmo.sixty_seconds.logic.OceanPopulation;
 import net.exmo.sixty_seconds.SixtySeconds;
-import net.exmo.sixty_seconds.entity.OceanSharkEntity;
+
 import net.exmo.sixty_seconds.bridge.event.AllowPlayerDeathWithKiller;
 import net.exmo.sixty_seconds.bridge.fabric.AttackEntityCallback;
 import net.exmo.sixty_seconds.bridge.fabric.CommandRegistrationCallback;
@@ -80,15 +82,15 @@ public final class NeoForgeEvents {
             }
             net.exmo.sixty_seconds.lostcities.SixtySecondsBuildingTitles.tick(level);
             SixtySecGameWorldComponent.KEY.get(level).serverTick();
+            // 停局后 DAY 调度停止，仍需回收已加载但不再模拟的自然海怪。
+            if (level.getGameTime() % 100 == 0) OceanPopulation.sweep(level);
             // Boss 轮廓只在 64 格内开启，并且每 10 tick 检查一次，避免全实体高频扫描。
             net.exmo.sixty_seconds.logic.SixtySecondsBossOutlineSystem.tick(level);
             // 海洋（海岛）维度：独立于主世界对局，自行驱动海洋生物刷新、海盗 NPC 与海岛登岛检测
             if (level.dimension() == SixtySeconds.OCEAN_DIMENSION) {
                 net.exmo.sixty_seconds.island.SixtySecondsIslands.ensureOceanStarted(level);
                 net.exmo.sixty_seconds.island.SixtySecondsIslands.tick(level);
-                // 对局未开始时不刷新海洋生物与海盗 NPC，避免无意义生成
-                if (SixtySecondsMod.RUNNING) {
-                }
+                net.exmo.sixty_seconds.logic.SixtySecondsNpcSystem.tickWater(level);
             }
             // 迭代前做快照，避免事件列表在别处被并发注册/注销导致 ConcurrentModificationException
             for (ServerTickEvents.EndWorldTick listener : new java.util.ArrayList<>(ServerTickEvents.END_WORLD_TICK.invokers())) {
@@ -169,13 +171,17 @@ public final class NeoForgeEvents {
     @SubscribeEvent
     public static void onEntityJoin(EntityJoinLevelEvent event) {
         if (event.getLevel() instanceof ServerLevel level) {
+            if (event.loadedFromDisk() && event.getEntity() instanceof net.minecraft.world.entity.monster.Vex vex
+                    && vex.getTags().contains(SixtySecondsWhisperSystem.WHISPER_TAG)
+                    && !SixtySecondsWhisperSystem.restore(level, vex)) {
+                event.setCanceled(true);
+                return;
+            }
             // 难度：怪物加入世界时按当前难度缩放攻击/血量（幂等）
             if (event.getEntity() instanceof LivingEntity mob) {
                 net.exmo.sixty_seconds.logic.SixtySecondsDifficulty.applyToMob(mob);
             }
-            if (event.getEntity() instanceof OceanSharkEntity) {
-                net.exmo.sixty_seconds.logic.OceanCreatureSpawner.onSharkJoined(level);
-            }
+            OceanPopulation.joined(level, event.getEntity());
             for (ServerEntityEvents.Load listener : ServerEntityEvents.ENTITY_LOAD.invokers()) {
                 listener.onLoad(event.getEntity(), level);
             }
@@ -184,10 +190,7 @@ public final class NeoForgeEvents {
 
     @SubscribeEvent
     public static void onEntityLeave(EntityLeaveLevelEvent event) {
-        if (event.getLevel() instanceof ServerLevel level
-                && event.getEntity() instanceof OceanSharkEntity) {
-            net.exmo.sixty_seconds.logic.OceanCreatureSpawner.onSharkLeft(level);
-        }
+        if (event.getLevel() instanceof ServerLevel level) OceanPopulation.left(level, event.getEntity());
     }
 
     @SubscribeEvent

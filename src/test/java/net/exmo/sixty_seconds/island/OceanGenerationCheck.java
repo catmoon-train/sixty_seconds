@@ -100,6 +100,8 @@ public final class OceanGenerationCheck {
         require(Arrays.equals(levels, new int[]{56, 4038, 2997, 400, 359, 365}), "island counts");
         int total = Arrays.stream(levels).sum();
         System.out.println("Shore dock and settlement size passed=" + complete + "/" + total);
+        System.out.println("Posts=" + posts + ", two-way among first 20=" + links);
+        require(posts > 0 && links > 0, "no linked coastal sites");
         require(complete >= total * 0.90, "island coverage below 90%");
         require(retained[3] > 0 && retained[2] > retained[3] && retained[1] > retained[2], "density");
     }
@@ -131,9 +133,30 @@ public final class OceanGenerationCheck {
         System.out.println("First islands: outlines=" + shapes.size() + ", landmarks=" + themes + ", routes=" + paths.size());
     }
 
+    private static int posts, links;
+
     private static boolean checkSettlement(SixtySecondsIsland island, OceanGeneration world) {
         List<RuinPlan> plans = OceanRuinPlanner.planIsland(island, world);
         int n = plans.size();
+        for (var plan : plans) if (plan.template() == CoastalSites.POST) {
+            posts++;
+            if (posts <= 20) {
+                var hint = CoastalSites.destination(plan, world);
+                if (hint.label().equals("tidal")) {
+                    int gx = Math.floorDiv(hint.pos().getX(), OceanSeabedRuins.SPACING);
+                    int gz = Math.floorDiv(hint.pos().getZ(), OceanSeabedRuins.SPACING);
+                    var station = OceanRuinPlanner.candidate(gx, gz, world);
+                    require(station != null && station.template() == CoastalSites.STATION
+                            && OceanRuinPlanner.wins(gx, gz, station.bounds(), world), "false buoy");
+                    var back = CoastalSites.destination(station, world);
+                    if (back.pos().equals(plan.entrance())) {
+                        if (links == 0) System.out.println("Two-way sample seed=" + world.seed() + " entrance=" + plan.entrance()
+                                + " buoy=" + hint.pos().atY(world.seaY() + 2));
+                        links++;
+                    }
+                }
+            }
+        }
         if (island.isEvacuation) {
             require(n == 0, "evacuation island has ruins");
             return true;

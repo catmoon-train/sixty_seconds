@@ -1,5 +1,6 @@
 package net.exmo.sixty_seconds.logic;
 
+import net.exmo.sixty_seconds.island.IslandEncounters;
 import net.exmo.sixty_seconds.SixtySeconds;
 import net.exmo.sixty_seconds.SixtySecondsBalance;
 import net.exmo.sixty_seconds.config.SixtySecondsConfig;
@@ -69,13 +70,13 @@ public final class SixtySecondsNpcSpawner {
         BATCH_COUNT.remove();
     }
 
-    /** 批量中返回本地计数并自增 1；不在批量中返回 -1。 */
+    /** 批量中返回本地计数，成功加入才递增；不在批量中返回 -1。 */
     private static int takeBatchSlot() {
         int[] c = BATCH_COUNT.get();
         if (c == null) {
             return -1;
         }
-        return c[0]++;
+        return c[0];
     }
 
     /** 普通生成入口：在 pos 造一只 NPC 并装配变体/朝向/驻守/归属队；受世界数量上限约束。 */
@@ -121,7 +122,9 @@ public final class SixtySecondsNpcSpawner {
         if (variant == SixtySecondsNpcEntity.Variant.TRAVELER) {
             fillCarry(level, npc);
         }
-        level.addFreshEntity(npc);
+        EncounterState.mark(level, npc);
+        if (!level.addFreshEntity(npc)) return null;
+        if (slot >= 0) BATCH_COUNT.get()[0]++;
         // 强盗刷在了某队的避难所/住宅内 → 提醒该队成员
         if (variant == SixtySecondsNpcEntity.Variant.BANDIT) {
             shelterBanditAlert(level, pos);
@@ -614,9 +617,9 @@ public final class SixtySecondsNpcSpawner {
             if (!net.exmo.sixty_seconds.arena.SixtySecondsSearchZones.isInSearchZone(player) && !ocean) {
                 continue;
             }
-            if (random.nextDouble() >= chance) {
-                continue;
-            }
+            if (!net.exmo.sixty_seconds.entity.SixtySecondsMonsterEntity.isValidPrey(player)
+                    || IslandEncounters.protectedWater(level, player.blockPosition())
+                    || SixtySecondsAreaLevels.isSafeZone(level, player.blockPosition()) || random.nextDouble() >= chance) continue;
             // 附近海盗已够多就不再刷（防海盗海）
             AABB near = player.getBoundingBox().inflate(SixtySecondsBalance.PIRATE_NEARBY_RADIUS);
             int existing = 0;
@@ -637,6 +640,8 @@ public final class SixtySecondsNpcSpawner {
                 if (sea == null) {
                     break; // 这名玩家周围没海面，直接放弃（不是海边就不该有海盗）
                 }
+                if (IslandEncounters.protectedWater(level, sea) || IslandEncounters.blocksExit(level, sea, 2) || SixtySecondsAreaLevels.isSafeZone(level, sea)
+                        || hasPlayerWithin(level, sea, 12)) continue;
                 if (spawnPirateOnBoat(level, sea, random) != null) {
                     spawned++;
                 }
@@ -661,7 +666,8 @@ public final class SixtySecondsNpcSpawner {
         boat.setPos(waterPos.getX() + 0.5, waterPos.getY() + 0.5, waterPos.getZ() + 0.5);
         boat.setYRot(random.nextFloat() * 360.0F);
         boat.addTag(SixtySecondsNpcEntity.PIRATE_BOAT_TAG);
-        if (!level.addFreshEntity(boat)) {
+        if (!level.hasChunksAt(waterPos.offset(-2, 0, -2), waterPos.offset(2, 0, 2))
+                || !level.noCollision(boat) || !level.addFreshEntity(boat)) {
             return null;
         }
         SixtySecondsNpcEntity pirate = spawnAt(level, waterPos, SixtySecondsNpcEntity.Variant.PIRATE,
@@ -671,7 +677,11 @@ public final class SixtySecondsNpcSpawner {
             return null;
         }
         fillCarry(level, pirate); // 海盗身上也有货：打赢了有得捞
-        pirate.startRiding(boat, true);
+        if (!pirate.startRiding(boat, true)) {
+            pirate.discard();
+            boat.discard();
+            return null;
+        }
         return pirate;
     }
 

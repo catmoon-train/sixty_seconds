@@ -1,9 +1,10 @@
 package net.exmo.sixty_seconds.logic;
 
+import net.exmo.sixty_seconds.island.OceanGeneration;
+import net.exmo.sixty_seconds.entity.SixtySecondsMonsterEntity;
+import net.exmo.sixty_seconds.island.IslandEncounters;
 import net.exmo.sixty_seconds.Sixty_seconds;
 import net.exmo.sixty_seconds.SixtySeconds;
-import net.exmo.sixty_seconds.config.SixtySecondsConfig;
-import net.exmo.sixty_seconds.config.SixtySecondsConfigStore;
 import net.exmo.sixty_seconds.entity.OceanSeaMonsterEntity;
 import net.exmo.sixty_seconds.entity.OceanSharkEntity;
 import net.exmo.sixty_seconds.entity.OceanFloorMonsterEntity;
@@ -12,12 +13,10 @@ import net.exmo.sixty_seconds.entity.OceanTitanEntity;
 import net.exmo.sixty_seconds.init.ModOceanEntities;
 import net.exmo.sixty_seconds.registry.ModEntities;
 import net.exmo.sixty_seconds.state.SixtySecondsState;
-import net.exmo.sixty_seconds.SixtySecondsPhase;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -29,10 +28,6 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.exmo.sixty_seconds.registry.ModEffects;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Map;
-import java.util.WeakHashMap;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * 海洋生物刷新系统。
@@ -53,7 +48,7 @@ import java.util.List;
  *
  * <h3>难度按天数比例递增</h3>
  * <p>基础概率 × dayRatio = 当前概率。dayRatio = currentDay / totalDays。
- * 前四天有额外压降（dayRatio × 0.3），保证前几天几乎不刷强怪。
+ * 前三天有额外压降（dayRatio × 0.3），保证前几天几乎不刷强怪。
  *
  * <h3>海怪出场特效</h3>
  * <ul>
@@ -84,71 +79,49 @@ public final class OceanCreatureSpawner {
 
     private OceanCreatureSpawner() {}
 
-    /**
-     * 各维度当前存活鲨鱼数（受控刷新上限用）。通过在鲨鱼加入/离开维度时增减维护，
-     * 避免 {@code tick} 每 14 秒用全世界巨型 AABB 全量扫描实体（O(全部实体)，实体多时极卡）。
-     * 维度卸载后随 WeakHashMap 的 key 被 GC 自然回收。
-     */
-    private static final Map<ServerLevel, Integer> SHARK_COUNT = new WeakHashMap<>();
-    /** Both the level tick hook and the NPC system call tick(); only one roll
-     * is allowed per interval, otherwise bosses become common by accident. */
-    private static final Map<ServerLevel, Long> LAST_SPAWN_CHECK = new WeakHashMap<>();
-    private static final Map<ServerLevel, SpawnDayState> NATURAL_SPAWN_STATE = new WeakHashMap<>();
-    private static final int MAX_NATURAL_REFRESHES_PER_DAY = 3;
+    static final int MAX_NATURAL_REFRESHES_PER_DAY = 3;
     public static final String NATURAL_OCEAN_TAG = "sixty_seconds_natural_ocean";
 
-    private static final class SpawnDayState {
-        int day = -1;
-        int refreshes;
+    static int usedToday(net.minecraft.nbt.CompoundTag book, String key, int day, long now) {
+        if (book.contains(key + "/last") && now - book.getLong(key + "/last") < CHECK_INTERVAL) return -1;
+        int used = book.getInt(key + "/day") == day ? book.getInt(key) : 0;
+        return used >= MAX_NATURAL_REFRESHES_PER_DAY ? -1 : used;
     }
 
-    /**
-     * 对所有在线存活探索中玩家做海洋生物刷新判定。
-     * 刷新概率 = 基础概率 × dayRatio（前四天额外 ×0.3）。
-     */
+    static boolean leviathanDue(int today, int lastSpawn) {
+        return today >= LEVIATHAN_PERIOD_DAYS && today % LEVIATHAN_PERIOD_DAYS == 0 && lastSpawn != today;
+    }
+
+    private static boolean eligible(ServerPlayer player, boolean ocean) {
+        return SixtySecondsMonsterEntity.isValidPrey(player)
+                && (ocean || net.exmo.sixty_seconds.arena.SixtySecondsSearchZones.isInSearchZone(player))
+                && !SixtySecondsAreaLevels.isSafeZone(player.serverLevel(), player.blockPosition())
+                && !IslandEncounters.protectedWater(player.serverLevel(), player.blockPosition());
+    }
+
     public static void tick(ServerLevel level) {
-        SixtySecondsConfig config = SixtySecondsConfigStore.current(level).orElse(null);
-        if (config == null || !config.oceanCreaturesEnabled) return;
-
-        long now = level.getGameTime();
+        if (level.players().isEmpty() || !EncounterState.playing(level)) return;
+        var rules = EncounterState.rules(level);
+        if (!rules.ocean() || !rules.pve()) return;
+        var game = EncounterState.data(level);
         boolean inOcean = level.dimension() == SixtySeconds.OCEAN_DIMENSION;
-        int dayNumber = resolveGameDay(level, config);
-        SpawnDayState spawnState = dayNumber > 0
-                ? NATURAL_SPAWN_STATE.computeIfAbsent(level, ignored -> new SpawnDayState())
-                : null;
-        // Observe day changes before the long spawn cooldown so old creatures
-        // are removed as soon as the new day begins, not up to five minutes
-        // later when the next natural roll happens.
-        if (spawnState != null && spawnState.day != dayNumber) {
-            if (spawnState.day > 0) {
-                clearPreviousDayCreatures(level);
-            }
-            spawnState.day = dayNumber;
-            spawnState.refreshes = 0;
-        }
-        long last = LAST_SPAWN_CHECK.getOrDefault(level, Long.MIN_VALUE);
-        if (last != Long.MIN_VALUE && now - last < CHECK_INTERVAL) return;
-        LAST_SPAWN_CHECK.put(level, now);
-
-        // PREPARATION is the house-search/protection phase.  Use the phase,
-        // not merely dayNumber, because a loaded dimension can retain an old
-        // day counter while the round itself has not started.
-        if (!isRoundDay(level)) return;
-
-        // 游戏天数以主对局（主世界）为准：海洋维度自身不推进天数，故取主世界的日数，
-        // 使海洋模式刷怪强度随主对局天数正常变化，不受所在维度影响。
-        // The state is zero before the 60 Seconds round has actually started.
-        // Do not use totalDays as a fallback here: that made a fresh world look
-        // like the final day and allowed a deep-sea boss to roll immediately.
-        if (dayNumber <= 0) return;
-
-        if (spawnState.refreshes >= MAX_NATURAL_REFRESHES_PER_DAY) return;
-
-        // ── 天数比例：dayRatio = currentDay / totalDays ─────────────
-        double dayRatio = (double) dayNumber / Math.max(1, config.totalDays);
+        int dayNumber = game.dayNumber;
+        var book = game.encounters;
+        String key = "water/" + level.dimension().location();
+        long now = level.getGameTime();
+        // 固定事件有自己的判定周期，不能被普通刷新次数或五分钟冷却阻塞。
+        boolean event = inOcean && now % 200 == 0 && tickLeviathan(level, dayNumber, true);
+        if (event) return;
+        int used = usedToday(book, key, dayNumber, now);
+        if (used < 0) return;
+        var players = level.players().stream().filter(p -> eligible(p, inOcean)).toList();
+        if (players.isEmpty()) return;
+        book.putLong(key + "/last", now);
+        book.putInt(key + "/day", dayNumber);
+        double dayRatio = Math.min(1, (double) dayNumber / Math.max(1, rules.days()));
         boolean night = level.isNight();
 
-        // 前四天额外压降 ×0.3（保证前几天几乎不刷强怪）
+        // 前三天额外压降 ×0.3（保证前几天几乎不刷强怪）
         double earlyDayMult = dayNumber <= 3 ? 0.3 : 1.0;
         // 海怪基础概率
         double monsterBase = (night ? 0.012 : 0.002) * dayRatio * earlyDayMult;
@@ -156,28 +129,17 @@ public final class OceanCreatureSpawner {
         RandomSource random = level.getRandom();
         double spawnMult = net.exmo.sixty_seconds.traits.SixtySecondsTraitSystem.spawnMultiplier(level);
 
-        // 利维坦定时刷新（与鲨鱼/海怪独立，可共存；仅海洋维度 + 第6天/倍数天）
-        // Leviathan 使用独立的周期，不占用普通海洋生态的每日三次预算。
-        tickLeviathan(level, dayNumber, inOcean);
         int successfulRefreshes = 0;
         boolean spawnedSeaMonster = false;
         boolean spawnedShark = false;
-        boolean spawnedDeepBoss = false;
+
         boolean spawnedFloorMonster = false;
         boolean spawnedFauna = false;
-        boolean spawnedTitan = false;
 
-        // 世界范围内鲨鱼总数（受 SHARK_GLOBAL_CAP 约束）—— 由计数器维护，不再全图扫描
-        int globalSharks = getSharkCount(level);
+        // 仅在自然抽签时遍历已加载海洋生物 UUID。
+        int globalSharks = OceanPopulation.count(level, OceanSharkEntity.class, false);
 
-        for (ServerPlayer player : level.players()) {
-            if (player.isSpectator() || player.isCreative()
-                    || !net.exmo.sixty_seconds.bridge.GameUtils.isPlayerAliveAndSurvival(player)) {
-                continue;
-            }
-            if (!net.exmo.sixty_seconds.arena.SixtySecondsSearchZones.isInSearchZone(player) && !inOcean) {
-                continue;
-            }
+        for (ServerPlayer player : players) {
             if (!isNearOpenWater(level, player.blockPosition())) {
                 continue;
             }
@@ -185,7 +147,7 @@ public final class OceanCreatureSpawner {
             int nearbyMonsters = countNearby(level, player, OceanSeaMonsterEntity.class, NEARBY_RADIUS);
 
             // ── 海怪刷新（KRAKEN / SERPENT，含出场特效）───────────────────
-            if (!spawnedSeaMonster && successfulRefreshes + spawnState.refreshes < MAX_NATURAL_REFRESHES_PER_DAY
+            if (!spawnedSeaMonster && successfulRefreshes + used < MAX_NATURAL_REFRESHES_PER_DAY
                     && dayNumber > 3 && nearbyMonsters < MAX_NEARBY_MONSTERS
                     && random.nextDouble() < monsterBase * spawnMult) {
                 BlockPos spot = findBossWaterSpot(level, player.blockPosition(),
@@ -193,9 +155,8 @@ public final class OceanCreatureSpawner {
                 if (spot != null) {
                     OceanSeaMonsterEntity monster = spawnSeaMonster(level, spot, random, dayRatio,
                             net.minecraft.util.Mth.clamp(1 + (int) (dayRatio * 4), 1,
-                                    net.exmo.sixty_seconds.SixtySecondsBalance.BOSS_MAX_LEVEL), null);
+                                    net.exmo.sixty_seconds.SixtySecondsBalance.BOSS_MAX_LEVEL), null, true);
                     if (monster != null) {
-                        markNatural(monster);
                         spawnedSeaMonster = true;
                         successfulRefreshes++;
                         announceSeaMonster(level, monster, player);
@@ -208,16 +169,15 @@ public final class OceanCreatureSpawner {
             // 阶段会把鲨鱼刷在虚空 Y 并瞬间“掉出世界”死亡，且每区块都刷 → 洪流。
             // 改为这里可控刷新：Y 由 findWaterSpot 保证落在真实水面，受总数/局部/天数约束。
             int areaSharks = countNearby(level, player, OceanSharkEntity.class, Sixty_seconds.SHARK_AREA_RADIUS);
-            if (!spawnedShark && successfulRefreshes + spawnState.refreshes < MAX_NATURAL_REFRESHES_PER_DAY
+            if (!spawnedShark && successfulRefreshes + used < MAX_NATURAL_REFRESHES_PER_DAY
                     && globalSharks < Sixty_seconds.SHARK_GLOBAL_CAP
                     && areaSharks < Sixty_seconds.SHARK_AREA_CAP
                     && random.nextDouble() < 0.35 * dayRatio * earlyDayMult * spawnMult) {
                 BlockPos spot = findWaterSpot(level, player.blockPosition(),
                         SPAWN_MIN_DIST, SPAWN_MAX_DIST, random);
                 if (spot != null) {
-                    OceanSharkEntity shark = spawnShark(level, spot, random, dayRatio);
+                    OceanSharkEntity shark = spawnShark(level, spot, random, dayRatio, true);
                     if (shark != null) {
-                        markNatural(shark);
                         spawnedShark = true;
                         successfulRefreshes++;
                     }
@@ -229,18 +189,14 @@ public final class OceanCreatureSpawner {
         // 规则：全局仅存在一个（所有深海 Boss 共享位置）；前三天不刷；一天至多尝试刷新一次；
         // 有概率（随难度/天数浮动，非必刷）；仅在玩家真正处于海里、贴海底时刷新（房子/庇护所内不刷）。
         if (inOcean) {
-            SixtySecondsState.Data data = SixtySecondsState.get(level);
+            SixtySecondsState.Data data = EncounterState.data(level);
             if (dayNumber > 3) {
-                int deepSeaCount = countDeepSeaBosses(level);
+                int deepSeaCount = OceanPopulation.count(level, OceanSeaMonsterEntity.class, true);
                 boolean attemptedToday = data.deepSeaBossLastAttemptDay == dayNumber;
-                if (!spawnedDeepBoss && successfulRefreshes + spawnState.refreshes < MAX_NATURAL_REFRESHES_PER_DAY
+                if (successfulRefreshes + used < MAX_NATURAL_REFRESHES_PER_DAY
                         && deepSeaCount < 1 && !attemptedToday) {
                     ServerPlayer trigger = null;
-                    for (ServerPlayer player : level.players()) {
-                        if (player.isSpectator() || player.isCreative()
-                                || !net.exmo.sixty_seconds.bridge.GameUtils.isPlayerAliveAndSurvival(player)) {
-                            continue;
-                        }
+                    for (ServerPlayer player : players) {
                         if (!player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER)) continue; // 必须在水里，排除房子/庇护所
                         if (!isNearSeafloor(level, player.blockPosition())) continue;
                         trigger = player;
@@ -248,15 +204,13 @@ public final class OceanCreatureSpawner {
                     }
                     if (trigger != null) {
                         // 概率随天数（dayRatio）与难度/特质（spawnMult）浮动；非必刷
+                        data.deepSeaBossLastAttemptDay = dayNumber;
                         double prob = 0.06 * dayRatio * earlyDayMult * spawnMult;
                         if (random.nextDouble() < prob) {
                             OceanSeaMonsterEntity boss = spawnSeafloorBoss(level, trigger.blockPosition(), random);
                             if (boss != null) {
-                                markNatural(boss);
-                                spawnedDeepBoss = true;
                                 successfulRefreshes++;
                                 announceSeaMonster(level, boss, trigger);
-                                data.deepSeaBossLastAttemptDay = dayNumber;
                             }
                         }
                     }
@@ -265,21 +219,29 @@ public final class OceanCreatureSpawner {
         }
 
         // ── 海底小怪刷新（仅贴近海底的玩家附近触发，远离海底由实体自行消失）──
-        for (ServerPlayer player : level.players()) {
-            if (player.isSpectator() || player.isCreative()
-                    || !net.exmo.sixty_seconds.bridge.GameUtils.isPlayerAliveAndSurvival(player)) {
-                continue;
-            }
+        for (ServerPlayer player : players) {
             if (!isNearSeafloor(level, player.blockPosition())) continue;
             int nearbyFloor = countNearby(level, player, OceanFloorMonsterEntity.class, NEARBY_RADIUS);
-            if (!spawnedFloorMonster && successfulRefreshes + spawnState.refreshes < MAX_NATURAL_REFRESHES_PER_DAY
+            if (!spawnedFloorMonster && successfulRefreshes + used < MAX_NATURAL_REFRESHES_PER_DAY
                     && nearbyFloor < FLOOR_MONSTER_AREA_CAP
                     && random.nextDouble() < 0.06 * dayRatio * earlyDayMult * spawnMult) {
-                BlockPos spot = findSeafloorSpot(level, player.blockPosition(),
-                        SPAWN_MIN_DIST, SPAWN_MAX_DIST, random);
-                OceanFloorMonsterEntity floorMonster = spot == null ? null : spawnFloorMonster(level, spot, random);
+                var dive = IslandEncounters.dive(level, player.blockPosition());
+                OceanFloorMonsterEntity floorMonster = null;
+                if (dive != null) {
+                    var variant = switch (dive.habitat()) {
+                        case CORAL_FIELD, SPONGE_BED -> OceanFloorMonsterEntity.Variant.HERMIT_CRAB;
+                        case WRECK_FIELD -> OceanFloorMonsterEntity.Variant.WRAITH;
+                        case TRENCH, SINKHOLE -> OceanFloorMonsterEntity.Variant.LURKER;
+                        default -> OceanFloorMonsterEntity.Variant.EEL;
+                    };
+                    floorMonster = spawnFloorMonster(level, dive.pos(), random, true, variant);
+                    if (floorMonster != null) book.putInt(dive.key(), dayNumber);
+                }
+                if (floorMonster == null) {
+                    BlockPos spot = findSeafloorSpot(level, player.blockPosition(), SPAWN_MIN_DIST, SPAWN_MAX_DIST, random);
+                    if (spot != null) floorMonster = spawnFloorMonster(level, spot, random, true, null);
+                }
                 if (floorMonster != null) {
-                    markNatural(floorMonster);
                     spawnedFloorMonster = true;
                     successfulRefreshes++;
                 }
@@ -287,20 +249,23 @@ public final class OceanCreatureSpawner {
         }
 
         // ── 海洋生物群系（第二批次 10 变体）：水中自然刷新，与海底小怪共用上限口径 ──
-        for (ServerPlayer player : level.players()) {
-            if (player.isSpectator() || player.isCreative()
-                    || !net.exmo.sixty_seconds.bridge.GameUtils.isPlayerAliveAndSurvival(player)) {
-                continue;
-            }
+        for (ServerPlayer player : players) {
             int nearbyFauna = countNearby(level, player, OceanFaunaEntity.class, NEARBY_RADIUS);
-            if (!spawnedFauna && successfulRefreshes + spawnState.refreshes < MAX_NATURAL_REFRESHES_PER_DAY
+            if (!spawnedFauna && successfulRefreshes + used < MAX_NATURAL_REFRESHES_PER_DAY
                     && nearbyFauna < FAUNA_AREA_CAP
                     && random.nextDouble() < 0.05 * dayRatio * earlyDayMult * spawnMult) {
-                BlockPos spot = findWaterSpot(level, player.blockPosition(),
-                        SPAWN_MIN_DIST, SPAWN_MAX_DIST, random);
-                OceanFaunaEntity fauna = spot == null ? null : spawnOceanFauna(level, spot, random);
+                var dive = isNearSeafloor(level, player.blockPosition()) ? IslandEncounters.dive(level, player.blockPosition()) : null;
+                OceanFaunaEntity fauna = null;
+                if (dive != null) {
+                    fauna = spawnOceanFauna(level, dive.pos(), random, true,
+                            random.nextBoolean() ? OceanFaunaEntity.Variant.JELLYFISH : OceanFaunaEntity.Variant.BARRACUDA);
+                    if (fauna != null) book.putInt(dive.key(), dayNumber);
+                }
+                if (fauna == null) {
+                    BlockPos spot = findWaterSpot(level, player.blockPosition(), SPAWN_MIN_DIST, SPAWN_MAX_DIST, random);
+                    if (spot != null) fauna = spawnOceanFauna(level, spot, random, true, null);
+                }
                 if (fauna != null) {
-                    markNatural(fauna);
                     spawnedFauna = true;
                     successfulRefreshes++;
                 }
@@ -308,91 +273,24 @@ public final class OceanCreatureSpawner {
         }
 
         // ── 海洋霸主（10 个独立建模 Boss）：低概率、全局限 1 只 ──
-        if (!spawnedTitan && successfulRefreshes + spawnState.refreshes < MAX_NATURAL_REFRESHES_PER_DAY
-                && dayNumber > 3 && countNearbyTitans(level) < TITAN_CAP
+        if (successfulRefreshes + used < MAX_NATURAL_REFRESHES_PER_DAY
+                && dayNumber > 3 && OceanPopulation.count(level, OceanTitanEntity.class, false) < TITAN_CAP
                 && random.nextDouble() < 0.0008 * dayRatio * earlyDayMult * spawnMult) {
-            for (ServerPlayer player : level.players()) {
-                if (player.isSpectator() || player.isCreative()
-                        || !net.exmo.sixty_seconds.bridge.GameUtils.isPlayerAliveAndSurvival(player)) {
-                    continue;
-                }
+            for (ServerPlayer player : players) {
                 BlockPos spot = findBossWaterSpot(level, player.blockPosition(),
                         SPAWN_MIN_DIST + 8, SPAWN_MAX_DIST + 8, random);
                 if (spot == null) continue;
                 OceanTitanEntity.Variant[] vs = OceanTitanEntity.Variant.values();
                 int lv = net.minecraft.util.Mth.clamp(1 + (int) (dayRatio * 4), 1,
                         net.exmo.sixty_seconds.SixtySecondsBalance.BOSS_MAX_LEVEL);
-                OceanTitanEntity titan = spawnTitan(level, spot, vs[random.nextInt(vs.length)], lv);
+                OceanTitanEntity titan = spawnTitan(level, spot, vs[random.nextInt(vs.length)], lv, true);
                 if (titan != null) {
-                    markNatural(titan);
-                    spawnedTitan = true;
                     successfulRefreshes++;
                 }
                 break;
             }
         }
-        spawnState.refreshes = Math.min(MAX_NATURAL_REFRESHES_PER_DAY,
-                spawnState.refreshes + successfulRefreshes);
-    }
-
-    private static void markNatural(Entity entity) {
-        entity.addTag(NATURAL_OCEAN_TAG);
-    }
-
-    /** 统计当前维度的海洋霸主数量。 */
-    private static int countNearbyTitans(ServerLevel level) {
-        int n = 0;
-        for (net.minecraft.world.entity.Entity e : level.getAllEntities()) {
-            if (e instanceof OceanTitanEntity && e.isAlive()) n++;
-        }
-        return n;
-    }
-
-    /** Removes natural and manual ocean creatures left in the old day before
-     * the new day's ecosystem starts.  Collect first so discarding entities
-     * never mutates the live entity iterator. */
-    private static void clearPreviousDayCreatures(ServerLevel level) {
-        List<Entity> stale = new ArrayList<>();
-        for (Entity entity : level.getEntities().getAll()) {
-            if (entity instanceof net.exmo.sixty_seconds.entity.OceanCreatureEntity
-                    && entity.getTags().contains(NATURAL_OCEAN_TAG)) {
-                stale.add(entity);
-            }
-        }
-        for (Entity entity : stale) {
-            entity.discard();
-        }
-        SHARK_COUNT.remove(level);
-    }
-
-    /**
-     * 解析当前应使用的“游戏天数”：
-     * 海洋模式启动时，海洋维度即是对局主维度（所有玩家都在海洋维度，与主世界无关，
-     * 天数在海洋维度自身推进），故优先取“当前维度”的日数；
-     * 普通模式对局在主世界、玩家赴海洋远征时，再回退取主世界日数。
-     * 两者均无有效日数时回退 totalDays。
-     */
-    private static int resolveGameDay(ServerLevel level, @Nullable SixtySecondsConfig config) {
-        int totalDays = config != null ? config.totalDays : 7;
-        // 1) 优先当前维度（海洋模式：海洋即主维度，自身推进天数）
-        int here = SixtySecondsState.get(level).dayNumber;
-        if (here > 0) return here;
-        // 2) 回退主世界（普通模式：对局在主世界，海洋维度只是远征附加维度）
-        ServerLevel overworld = level.getServer().getLevel(Level.OVERWORLD);
-        if (overworld != null) {
-            int d = SixtySecondsState.get(overworld).dayNumber;
-            if (d > 0) return d;
-        }
-        return 0;
-    }
-
-    private static boolean isRoundDay(ServerLevel level) {
-        if (SixtySecondsState.get(level).phase == SixtySecondsPhase.DAY) {
-            return true;
-        }
-        ServerLevel overworld = level.getServer().getLevel(Level.OVERWORLD);
-        return overworld != null
-                && SixtySecondsState.get(overworld).phase == SixtySecondsPhase.DAY;
+        book.putInt(key, Math.min(MAX_NATURAL_REFRESHES_PER_DAY, used + successfulRefreshes));
     }
 
     /**
@@ -409,24 +307,17 @@ public final class OceanCreatureSpawner {
      * @param inOcean   当前维度是否为海洋维度（只有海洋维度才允许利维坦固定刷新）
      */
     private static boolean tickLeviathan(ServerLevel level, int dayNumber, boolean inOcean) {
-        SixtySecondsState.Data data = SixtySecondsState.get(level);
+        SixtySecondsState.Data data = EncounterState.data(level);
         if (data == null) return false;
         // ① 仅当玩家处于海洋维度时才允许利维坦固定刷新
         if (!inOcean) return false;
-        // ② 仅在第 LEVIATHAN_PERIOD_DAYS（6）天及其倍数天刷新（此前不刷，杜绝游戏开始首日即刷）
-        if (dayNumber < LEVIATHAN_PERIOD_DAYS) return false;
-        if (dayNumber % LEVIATHAN_PERIOD_DAYS != 0) return false;
-        // ③ 当天已刷新过则跳过，避免一日内重复刷新
-        if (data.leviathanLastSpawnDay == dayNumber) return false;
+        if (!leviathanDue(dayNumber, data.leviathanLastSpawnDay)) return false;
 
         // 选最近存活玩家作为刷新锚点；无人则本轮跳过（等下次 tick）
         ServerPlayer target = null;
         double best = Double.MAX_VALUE;
         for (ServerPlayer player : level.players()) {
-            if (player.isSpectator() || player.isCreative()
-                    || !net.exmo.sixty_seconds.bridge.GameUtils.isPlayerAliveAndSurvival(player)) {
-                continue;
-            }
+            if (!eligible(player, true)) continue;
             BlockPos anchor = level.getSharedSpawnPos();
             double d = player.distanceToSqr(anchor.getX() + 0.5D, anchor.getY(), anchor.getZ() + 0.5D);
             if (d < best) {
@@ -436,7 +327,7 @@ public final class OceanCreatureSpawner {
         }
         if (target == null) return false;
         BlockPos spot = findBossWaterSpot(level, target.blockPosition(),
-                SPAWN_MIN_DIST, SPAWN_MAX_DIST, level.getRandom());
+                36, 52, level.getRandom());
         if (spot == null) return false;
         OceanSeaMonsterEntity monster = ModOceanEntities.OCEAN_SEA_MONSTER.create(level);
         if (monster == null) return false;
@@ -444,7 +335,7 @@ public final class OceanCreatureSpawner {
                 level.getRandom().nextFloat() * 360.0F, 0.0F);
         monster.applyVariant(OceanSeaMonsterEntity.Variant.LEVIATHAN);
         monster.finalizeSpawn(level, level.getCurrentDifficultyAt(spot), MobSpawnType.COMMAND, null);
-        level.addFreshEntity(monster);
+        if (!OceanPopulation.spawn(level, monster, true)) return false;
         data.leviathanLastSpawnDay = dayNumber;
         announceSeaMonster(level, monster, target);
         return true;
@@ -457,6 +348,11 @@ public final class OceanCreatureSpawner {
     @Nullable
     public static OceanSharkEntity spawnShark(ServerLevel level, BlockPos waterPos,
             RandomSource random, double dayRatio) {
+        return spawnShark(level, waterPos, random, dayRatio, false);
+    }
+
+    static OceanSharkEntity spawnShark(ServerLevel level, BlockPos waterPos,
+            RandomSource random, double dayRatio, boolean natural) {
         OceanSharkEntity shark = ModOceanEntities.OCEAN_SHARK.create(level);
         if (shark == null) {
             return null;
@@ -482,7 +378,7 @@ public final class OceanCreatureSpawner {
         // 手动/指令来源用 COMMAND：直接完成 finalizeSpawn，保证指令必定生效
         shark.finalizeSpawn(level, level.getCurrentDifficultyAt(waterPos),
                 MobSpawnType.COMMAND, null);
-        level.addFreshEntity(shark);
+        if (!OceanPopulation.spawn(level, shark, natural)) return null;
         return shark;
     }
 
@@ -494,6 +390,12 @@ public final class OceanCreatureSpawner {
     public static OceanSeaMonsterEntity spawnSeaMonster(ServerLevel level, BlockPos waterPos,
             RandomSource random, double dayRatio, int bossLevel,
             @Nullable OceanSeaMonsterEntity.Variant forced) {
+        return spawnSeaMonster(level, waterPos, random, dayRatio, bossLevel, forced, false);
+    }
+
+    static OceanSeaMonsterEntity spawnSeaMonster(ServerLevel level, BlockPos waterPos,
+            RandomSource random, double dayRatio, int bossLevel,
+            @Nullable OceanSeaMonsterEntity.Variant forced, boolean natural) {
         OceanSeaMonsterEntity monster = ModOceanEntities.OCEAN_SEA_MONSTER.create(level);
         if (monster == null) return null;
         monster.moveTo(waterPos.getX() + 0.5, waterPos.getY(), waterPos.getZ() + 0.5,
@@ -510,8 +412,8 @@ public final class OceanCreatureSpawner {
         }
         monster.applyVariant(variant, bossLevel);
         monster.finalizeSpawn(level, level.getCurrentDifficultyAt(waterPos),
-                MobSpawnType.NATURAL, null);
-        level.addFreshEntity(monster);
+                MobSpawnType.EVENT, null);
+        if (!OceanPopulation.spawn(level, monster, natural)) return null;
         return monster;
     }
 
@@ -577,56 +479,20 @@ public final class OceanCreatureSpawner {
 
     // ── 海底 Boss 相关工具 ──────────────────────────────────────────────
 
-    /** 玩家是否贴近海底（其 XZ 列上距最近实心方块 ≤ 18 格）。 */
-    private static boolean isNearSeafloor(ServerLevel level, BlockPos center) {
-        int min = level.getMinBuildHeight();
-        int floor = min;
-        for (int y = center.getY(); y > min; y--) {
-            if (level.getBlockState(new BlockPos(center.getX(), y, center.getZ())).isSolid()) { floor = y; break; }
+    public static boolean isNearSeafloor(ServerLevel level, BlockPos center) {
+        if (!level.hasChunkAt(center) || !level.getFluidState(center).is(FluidTags.WATER)) return false;
+        if (level.dimension() == SixtySeconds.OCEAN_DIMENSION) {
+            int depth = center.getY() - IslandEncounters.seabed(level, center.getX(), center.getZ());
+            return depth >= 1 && depth <= 18;
         }
-        return Math.abs(center.getY() - floor) <= 18;
+        for (int d = 1; d <= 18; d++) if (level.getBlockState(center.below(d)).isSolid()) return true;
+        return false;
     }
 
-    /** 海底 Boss 同时存活上限：随天数升高（1→3）。 */
-    private static int seafloorBossCap(int dayNumber) {
-        return Math.min(3, 1 + dayNumber / 5);
-    }
-
-    /** 当前存活的深海 Boss 数量（ABYSS_KRAKEN / TRENCH_SERPENT / SUNKEN_LEVIATHAN），
-     *  用于全局唯一限制；利维坦（LEVIATHAN）不计入。 */
-    private static int countDeepSeaBosses(ServerLevel level) {
-        int n = 0;
-        for (var e : level.getEntities().getAll()) {
-            if (e instanceof OceanSeaMonsterEntity m) {
-                OceanSeaMonsterEntity.Variant v = m.getVariant();
-                if (v == OceanSeaMonsterEntity.Variant.ABYSS_KRAKEN
-                        || v == OceanSeaMonsterEntity.Variant.TRENCH_SERPENT
-                        || v == OceanSeaMonsterEntity.Variant.SUNKEN_LEVIATHAN) {
-                    n++;
-                }
-            }
-        }
-        return n;
-    }
-
-    /** 当前维度存活的海洋 Boss（含海底 Boss）总数。 */
-    private static int oceanBossCount(ServerLevel level) {
-        int n = 0;
-        for (Entity e : level.getEntities().getAll()) {
-            if (e instanceof OceanSeaMonsterEntity) n++;
-        }
-        return n;
-    }
-
-    /** 在玩家脚下的海底附近生成一只随机海底 Boss。 */
     @Nullable
     private static OceanSeaMonsterEntity spawnSeafloorBoss(ServerLevel level, BlockPos anchor, RandomSource random) {
-        int min = level.getMinBuildHeight();
-        int floor = min;
-        for (int y = anchor.getY(); y > min; y--) {
-            if (level.getBlockState(new BlockPos(anchor.getX(), y, anchor.getZ())).isSolid()) { floor = y; break; }
-        }
-        BlockPos spawn = new BlockPos(anchor.getX(), floor + 3, anchor.getZ());
+        BlockPos spawn = findSeafloorSpot(level, anchor, 32, 52, random);
+        if (spawn == null) return null;
         OceanSeaMonsterEntity monster = ModOceanEntities.OCEAN_SEA_MONSTER.create(level);
         if (monster == null) return null;
         OceanSeaMonsterEntity.Variant[] seafloor = {
@@ -637,21 +503,24 @@ public final class OceanCreatureSpawner {
         monster.moveTo(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5,
                 random.nextFloat() * 360.0F, 0.0F);
         monster.finalizeSpawn(level, level.getCurrentDifficultyAt(spawn), MobSpawnType.EVENT, null);
-        level.addFreshEntity(monster);
-        return monster;
+        return OceanPopulation.spawn(level, monster, true) ? monster : null;
     }
 
     /** 在玩家脚下的海底附近生成一只随机海底小怪。 */
     @Nullable
     public static OceanFloorMonsterEntity spawnFloorMonster(ServerLevel level, BlockPos waterPos, RandomSource random) {
+        return spawnFloorMonster(level, waterPos, random, false, null);
+    }
+
+    static OceanFloorMonsterEntity spawnFloorMonster(ServerLevel level, BlockPos waterPos, RandomSource random, boolean natural, OceanFloorMonsterEntity.Variant forced) {
         OceanFloorMonsterEntity monster = ModEntities.OCEAN_FLOOR_MONSTER.create(level);
         if (monster == null) return null;
         OceanFloorMonsterEntity.Variant[] variants = OceanFloorMonsterEntity.Variant.values();
-        monster.applyVariant(variants[random.nextInt(variants.length)]);
+        monster.applyVariant(forced != null ? forced : variants[random.nextInt(variants.length)]);
         monster.moveTo(waterPos.getX() + 0.5, waterPos.getY(), waterPos.getZ() + 0.5,
                 random.nextFloat() * 360.0F, 0.0F);
-        monster.finalizeSpawn(level, level.getCurrentDifficultyAt(waterPos), MobSpawnType.NATURAL, null);
-        level.addFreshEntity(monster);
+        monster.finalizeSpawn(level, level.getCurrentDifficultyAt(waterPos), MobSpawnType.EVENT, null);
+        if (!OceanPopulation.spawn(level, monster, natural)) return null;
         return monster;
     }
 
@@ -662,11 +531,16 @@ public final class OceanCreatureSpawner {
     @Nullable
     public static OceanTitanEntity spawnTitan(ServerLevel level, BlockPos pos,
                                               OceanTitanEntity.Variant variant, int bossLevel) {
+        return spawnTitan(level, pos, variant, bossLevel, false);
+    }
+
+    static OceanTitanEntity spawnTitan(ServerLevel level, BlockPos pos,
+                                              OceanTitanEntity.Variant variant, int bossLevel, boolean natural) {
         OceanTitanEntity titan = ModEntities.OCEAN_TITAN.create(level);
         if (titan == null) return null;
         titan.setPos(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
         titan.applyVariant(variant, bossLevel);
-        level.addFreshEntity(titan);
+        if (!OceanPopulation.spawn(level, titan, natural)) return null;
 
         // 血条由各实体自管理（见 OceanTitanEntity.bossEvent），此处只做世界播报
         net.minecraft.network.chat.Component message = net.minecraft.network.chat.Component
@@ -689,14 +563,18 @@ public final class OceanCreatureSpawner {
      */
     @Nullable
     public static OceanFaunaEntity spawnOceanFauna(ServerLevel level, BlockPos waterPos, RandomSource random) {
+        return spawnOceanFauna(level, waterPos, random, false, null);
+    }
+
+    static OceanFaunaEntity spawnOceanFauna(ServerLevel level, BlockPos waterPos, RandomSource random, boolean natural, OceanFaunaEntity.Variant forced) {
         OceanFaunaEntity mob = ModEntities.OCEAN_FAUNA.create(level);
         if (mob == null) return null;
         OceanFaunaEntity.Variant[] variants = OceanFaunaEntity.Variant.values();
-        mob.applyVariant(variants[random.nextInt(variants.length)]);
+        mob.applyVariant(forced != null ? forced : variants[random.nextInt(variants.length)]);
         mob.moveTo(waterPos.getX() + 0.5, waterPos.getY(), waterPos.getZ() + 0.5,
                 random.nextFloat() * 360.0F, 0.0F);
-        mob.finalizeSpawn(level, level.getCurrentDifficultyAt(waterPos), MobSpawnType.NATURAL, null);
-        level.addFreshEntity(mob);
+        mob.finalizeSpawn(level, level.getCurrentDifficultyAt(waterPos), MobSpawnType.EVENT, null);
+        if (!OceanPopulation.spawn(level, mob, natural)) return null;
         return mob;
     }
 
@@ -709,13 +587,14 @@ public final class OceanCreatureSpawner {
             double dist = minDist + random.nextDouble() * (maxDist - minDist);
             int x = anchor.getX() + (int) (Math.cos(angle) * dist);
             int z = anchor.getZ() + (int) (Math.sin(angle) * dist);
-            int min = level.getMinBuildHeight();
-            int floor = min;
-            for (int y = anchor.getY(); y > min; y--) {
-                if (level.getBlockState(new BlockPos(x, y, z)).isSolid()) {
-                    floor = y;
-                    break;
-                }
+            if (!level.hasChunk(x >> 4, z >> 4)) continue;
+            int floor;
+            if (level.dimension() == SixtySeconds.OCEAN_DIMENSION) {
+                floor = IslandEncounters.seabed(level, x, z);
+            } else {
+                floor = anchor.getY();
+                while (floor > anchor.getY() - 20 && !level.getBlockState(new BlockPos(x, floor, z)).isSolid()) floor--;
+                if (floor <= anchor.getY() - 20) continue;
             }
             BlockPos pos = new BlockPos(x, floor + 2, z);
             if (level.getFluidState(pos).is(FluidTags.WATER)
@@ -774,8 +653,9 @@ public final class OceanCreatureSpawner {
 
     @Nullable
     private static BlockPos findWaterSurface(ServerLevel level, BlockPos column) {
-        int startY = column.getY() + 6;
-        int endY = column.getY() - 8;
+        int surfaceY = level.dimension() == SixtySeconds.OCEAN_DIMENSION ? OceanGeneration.of(level).seaY() : column.getY();
+        int startY = surfaceY + 6;
+        int endY = surfaceY - 8;
         for (int y = startY; y >= endY; y--) {
             BlockPos pos = new BlockPos(column.getX(), y, column.getZ());
             if (!level.getFluidState(pos).is(FluidTags.WATER)) continue;
@@ -795,24 +675,9 @@ public final class OceanCreatureSpawner {
             ServerLevel level, ServerPlayer player, Class<T> clazz, double radius) {
         int count = 0;
         for (T e : level.getEntitiesOfClass(clazz, player.getBoundingBox().inflate(radius))) {
-            count++;
+            if (e.isAlive()) count++;
         }
         return count;
     }
 
-    /** 当前维度存活鲨鱼数（由 onSharkJoined / onSharkLeft 维护，O(1)）。 */
-    private static int getSharkCount(ServerLevel level) {
-        return SHARK_COUNT.getOrDefault(level, 0);
-    }
-
-    /** 鲨鱼加入维度（刷出 / 从存档加载 / 指令召唤）时 +1。由 NeoForgeEvents 在实体加入时调用。 */
-    public static void onSharkJoined(ServerLevel level) {
-        SHARK_COUNT.merge(level, 1, Integer::sum);
-    }
-
-    /** 鲨鱼离开维度（死亡 / 失活 / 卸载）时 -1。由 NeoForgeEvents 在实体离开时调用。 */
-    public static void onSharkLeft(ServerLevel level) {
-        int v = SHARK_COUNT.getOrDefault(level, 0) - 1;
-        SHARK_COUNT.put(level, Math.max(0, v));
-    }
 }

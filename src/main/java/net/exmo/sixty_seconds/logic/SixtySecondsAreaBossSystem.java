@@ -5,9 +5,7 @@ import net.exmo.sixty_seconds.SixtySecondsDayCycle;
 import net.exmo.sixty_seconds.SixtySecondsPhase;
 import net.exmo.sixty_seconds.state.SixtySecondsState;
 import net.exmo.sixty_seconds.config.SixtySecondsConfig;
-import net.exmo.sixty_seconds.config.SixtySecondsConfigStore;
 import net.exmo.sixty_seconds.entity.SixtySecondsBossEntity;
-import net.exmo.sixty_seconds.island.SixtySecondsIsland;
 import net.exmo.sixty_seconds.island.SixtySecondsIslands;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -78,10 +76,6 @@ public final class SixtySecondsAreaBossSystem {
             return;
         }
         long now = level.getGameTime();
-        // 夜晚子相位有尸潮领主，区域 Boss 不抢占节奏；仅在白天子相位运行
-        if (SixtySecondsDayCycle.isNight(data, now)) {
-            return;
-        }
         // 限频：每 AREA_BOSS_CHECK_INTERVAL tick 才执行一次刷新/清理
         long last = LAST_CHECK.getOrDefault(level, -1L);
         if (now - last < SixtySecondsBalance.AREA_BOSS_CHECK_INTERVAL) {
@@ -90,6 +84,7 @@ public final class SixtySecondsAreaBossSystem {
         LAST_CHECK.put(level, now);
 
         cleanupInactiveBosses(level, now);
+        if (SixtySecondsDayCycle.isNight(data, now) || !EncounterState.rules(level).pve()) return;
         tryAreaBosses(level, data, now);
         // 伤害 Boss（每局一只，自带 once-only 保护；白天相位下到对应天数即刷）
         tryDamageBoss(level, data);
@@ -127,7 +122,7 @@ public final class SixtySecondsAreaBossSystem {
                 continue;
             }
             BlockPos spot = resolveRegionSpot(level, r);
-            if (spot == null) {
+            if (spot == null || SixtySecondsAreaLevels.isSafeZone(level, spot)) {
                 continue;
             }
             int bossLevel = Mth.clamp(r.level - 1, 1, SixtySecondsBalance.AREA_BOSS_MAX_LEVEL);
@@ -138,6 +133,7 @@ public final class SixtySecondsAreaBossSystem {
             if (boss == null) {
                 continue;
             }
+            EncounterState.own(level, boss, "area/" + level.dimension().location() + "/" + r.key);
             boss.addTag(AREA_BOSS_TAG);
             boss.addTag(AREA_BOSS_REGION_TAG_PREFIX + r.key);
             index.put(r.key, boss.getUUID());
@@ -152,7 +148,7 @@ public final class SixtySecondsAreaBossSystem {
     /** 枚举所有需要固定 Boss 的 4/5 星区域与 4/5 星岛屿。 */
     private static List<RegionSpawn> collectRegions(ServerLevel level) {
         List<RegionSpawn> out = new ArrayList<>();
-        SixtySecondsConfig config = SixtySecondsConfigStore.current(level).orElse(null);
+        SixtySecondsConfig config = EncounterState.rules(level).config();
         if (config != null && config.areaLevelOverrides != null) {
             for (int i = 0; i < config.areaLevelOverrides.size(); i++) {
                 SixtySecondsConfig.LevelRegion region = config.areaLevelOverrides.get(i);
@@ -185,7 +181,15 @@ public final class SixtySecondsAreaBossSystem {
                     || !boss.getTags().contains(AREA_BOSS_TAG);
         });
         for (RegionSpawn region : regions) {
-            if (index.containsKey(region.key)) {
+            if (index.containsKey(region.key)) continue;
+            var book = EncounterState.book(level);
+            String slot = "area/" + level.dimension().location() + "/" + region.key;
+            if (book.hasUUID(slot) && level.getEntity(book.getUUID(slot)) instanceof SixtySecondsBossEntity boss && boss.isAlive()) {
+                index.put(region.key, boss.getUUID());
+                LAST_PLAYER_NEARBY_TICK.putIfAbsent(boss.getUUID(), level.getGameTime());
+                continue;
+            }
+            if (!hasPlayerNear(level, region.box)) {
                 continue;
             }
             List<SixtySecondsBossEntity> found = level.getEntitiesOfClass(
@@ -226,7 +230,7 @@ public final class SixtySecondsAreaBossSystem {
 
     /** Boss 受玩家攻击时由实体回调：刷新受击时间戳（避免被不活跃回收）。 */
     public static void noteBossAttacked(SixtySecondsBossEntity boss) {
-        if (boss.level() instanceof ServerLevel sl) {
+        if (boss.level() instanceof ServerLevel sl && boss.getTags().contains(AREA_BOSS_TAG)) {
             LAST_ATTACK_TICK.put(boss.getUUID(), sl.getGameTime());
         }
     }
@@ -258,6 +262,8 @@ public final class SixtySecondsAreaBossSystem {
             if (!(e instanceof SixtySecondsBossEntity boss)
                     || !boss.isAlive() || boss.isRemoved()
                     || !boss.getTags().contains(AREA_BOSS_TAG)) {
+                LAST_ATTACK_TICK.remove(entry.getValue());
+                LAST_PLAYER_NEARBY_TICK.remove(entry.getValue());
                 index.remove(entry.getKey());
                 continue;
             }
@@ -274,7 +280,7 @@ public final class SixtySecondsAreaBossSystem {
             // 更新「玩家在附近」时间戳
             boolean near = false;
             for (ServerPlayer p : level.players()) {
-                if (p.distanceToSqr(boss) < r2) {
+                if (p.distanceToSqr(boss) < r2 && net.exmo.sixty_seconds.entity.SixtySecondsMonsterEntity.isValidPrey(p)) {
                     near = true;
                     break;
                 }
@@ -319,37 +325,6 @@ public final class SixtySecondsAreaBossSystem {
 
     /** 区域落点：优先取落在该区域盒内的已登记 Boss 刷新点；否则在盒内随机选可站立落点。 */
     private static BlockPos resolveRegionSpot(ServerLevel level, RegionSpawn region) {
-        // 岛屿的 cellBox 同时包含海水和海床，不能用包围盒中线随机落点；
-        // 优先沿岛屿陆地找站立点，否则 Boss 可能生成在水里/空中，玩家自然看不到。
-        if (region.key.startsWith("island_")) {
-            try {
-                int id = Integer.parseInt(region.key.substring("island_".length()));
-                for (SixtySecondsIsland island : SixtySecondsIslands.islandList(level)) {
-                    if (island.id != id) {
-                        continue;
-                    }
-                    int radius = Math.max(2, island.radius);
-                    for (int attempt = 0; attempt < 24; attempt++) {
-                        double angle = level.random.nextDouble() * Math.PI * 2.0;
-                        double dist = radius * (0.1 + level.random.nextDouble() * 0.65);
-                        int x = island.centerX + (int) Math.round(Math.cos(angle) * dist);
-                        int z = island.centerZ + (int) Math.round(Math.sin(angle) * dist);
-                        for (int y = island.seaY + 12; y >= island.seaY - 2; y--) {
-                            BlockPos pos = new BlockPos(x, y, z);
-                            if (level.getBlockState(pos).isAir()
-                                    && level.getBlockState(pos.above()).isAir()
-                                    && level.getBlockState(pos.below()).isSolidRender(level, pos.below())
-                                    && level.getBlockState(pos.below()).getFluidState().isEmpty()) {
-                                return pos;
-                            }
-                        }
-                    }
-                    break;
-                }
-            } catch (NumberFormatException ignored) {
-                // 旧存档/损坏标识回退到通用区域落点逻辑。
-            }
-        }
         AABB box = region.box;
         BlockPos bound = findBoundSpawnPoint(level, box);
         if (bound != null) {
@@ -361,6 +336,7 @@ public final class SixtySecondsAreaBossSystem {
         for (int attempt = 0; attempt < 16; attempt++) {
             int x = (int) Math.round(box.minX + level.getRandom().nextDouble() * (box.maxX - box.minX));
             int z = (int) Math.round(box.minZ + level.getRandom().nextDouble() * (box.maxZ - box.minZ));
+            if (!level.hasChunk(x >> 4, z >> 4)) continue;
             int midY = (int) Math.round((box.minY + box.maxY) / 2.0);
             for (int dy = 16; dy >= -16; dy--) {
                 BlockPos pos = new BlockPos(x, midY + dy, z);
@@ -375,16 +351,14 @@ public final class SixtySecondsAreaBossSystem {
 
     // ── 1-5 星「伤害 Boss」（每局一只）──────────────────────────────────
     private static void tryDamageBoss(ServerLevel level, SixtySecondsState.Data data) {
-        if (DAMAGE_BOSS_SPAWNED.contains(level)) {
+        if (DAMAGE_BOSS_SPAWNED.contains(level) || data.encounters.hasUUID("damageBoss")) {
             return;
         }
         if (data.dayNumber < SixtySecondsBalance.DAMAGE_BOSS_SPAWN_DAY - SixtySecondsDifficulty.bossEarlyDayShift(SixtySecondsDifficulty.get(level))) {
             return;
         }
         BlockPos spot = resolveDamageSpot(level, data);
-        if (spot == null) {
-            return;
-        }
+        if (spot == null || SixtySecondsAreaLevels.isSafeZone(level, spot)) return;
         // 伤害 Boss：破坏者变体 + 终焉级数值，但等级取当前天数（封顶 5），近战固定伤害由 tag 兜底
         int bossLevel = Mth.clamp(data.dayNumber, 1, SixtySecondsBalance.BOSS_MAX_LEVEL);
         SixtySecondsBossEntity boss = SixtySecondsPveSystem.spawnBoss(
@@ -398,6 +372,7 @@ public final class SixtySecondsAreaBossSystem {
                 .withStyle(ChatFormatting.DARK_PURPLE);
         boss.setCustomName(name);
         boss.setCustomNameVisible(false);
+        EncounterState.own(level, boss, "damageBoss");
         DAMAGE_BOSS_SPAWNED.add(level);
         // 全服播报
         Component message = Component.translatable(
@@ -436,7 +411,7 @@ public final class SixtySecondsAreaBossSystem {
     // ── 工具 ────────────────────────────────────────────────────────────
     /** 在 config.bossSpawnPoints 中找一个落在指定盒内的刷新点；box=null 时取第一个刷新点。 */
     private static BlockPos findBoundSpawnPoint(ServerLevel level, AABB box) {
-        SixtySecondsConfig config = SixtySecondsConfigStore.current(level).orElse(null);
+        SixtySecondsConfig config = EncounterState.rules(level).config();
         if (config == null || config.bossSpawnPoints == null || config.bossSpawnPoints.isEmpty()) {
             return null;
         }
@@ -445,6 +420,7 @@ public final class SixtySecondsAreaBossSystem {
                 continue;
             }
             BlockPos pos = v.toBlockPos();
+            if (!level.hasChunkAt(pos)) continue;
             if (box == null || box.contains(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5)) {
                 // 校验落点可站立（否则就近找地面）
                 return sanitizeSpot(level, pos);
@@ -453,7 +429,7 @@ public final class SixtySecondsAreaBossSystem {
         return null;
     }
 
-    /** 落点不可站立时，就近垂直扫描找可站立格；仍不可站立则原样返回（spawnBoss 内部 setPos 兜底）。 */
+    /** 落点不可站立时，就近垂直扫描找可站立格；仍不可站立则放弃。 */
     private static BlockPos sanitizeSpot(ServerLevel level, BlockPos pos) {
         if (level.getBlockState(pos).isAir() && level.getBlockState(pos.above()).isAir()
                 && level.getBlockState(pos.below()).isSolidRender(level, pos.below())) {
@@ -466,7 +442,7 @@ public final class SixtySecondsAreaBossSystem {
                 return p;
             }
         }
-        return pos;
+        return null;
     }
 
     /** LevelRegion 两角取正序得到 AABB；任一角缺失返回 null。 */

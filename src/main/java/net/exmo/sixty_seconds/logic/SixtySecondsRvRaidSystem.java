@@ -4,7 +4,6 @@ import net.exmo.sixty_seconds.bridge.GameUtils;
 import net.exmo.sixty_seconds.SixtySecondsBalance;
 import net.exmo.sixty_seconds.SixtySecondsDayCycle;
 import net.exmo.sixty_seconds.config.SixtySecondsConfig;
-import net.exmo.sixty_seconds.config.SixtySecondsConfigStore;
 import net.exmo.sixty_seconds.content.entity.SixtySecondsRvEntity;
 import net.exmo.sixty_seconds.entity.SixtySecondsDoorBreaker;
 import net.exmo.sixty_seconds.entity.SixtySecondsMonsterEntity;
@@ -58,8 +57,11 @@ public final class SixtySecondsRvRaidSystem {
     }
 
     public static void tick(ServerLevel level) {
-        SixtySecondsConfig config = SixtySecondsConfigStore.current(level).orElse(null);
-        if (config == null || !config.rvEnabled) {
+        SixtySecondsConfig config = EncounterState.rules(level).config();
+        if (config == null || !config.rvEnabled || !EncounterState.rules(level).pve()) {
+            PENDING.remove(level);
+            List<UUID> active = RV_RAID_MOBS.remove(level);
+            if (active != null) despawnAll(level, active);
             return;
         }
         SixtySecondsState.Data data = SixtySecondsState.get(level);
@@ -67,6 +69,7 @@ public final class SixtySecondsRvRaidSystem {
         boolean night = SixtySecondsDayCycle.isNight(data, now);
 
         if (!night) {
+            PENDING.remove(level);
             // 白天：消散所有 RV 突袭者（DefenseSystem.discardTaggedMobs 也会兜底，这里主动清保证即时）
             List<UUID> mobs = RV_RAID_MOBS.get(level);
             if (mobs != null && !mobs.isEmpty()) {

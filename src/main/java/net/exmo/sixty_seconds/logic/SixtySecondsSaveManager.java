@@ -380,6 +380,7 @@ public final class SixtySecondsSaveManager {
         pendingWorldId = null;
         try {
             freshData.dayNumber = snap.dayNumber;
+        freshData.encounters = snap.encounters.copy();
             freshData.daytimeTicks = snap.daytimeTicks;
             freshData.oceanRvSpots.clear();
             freshData.oceanRvSpots.putAll(snap.oceanRvSpots);
@@ -568,6 +569,7 @@ public final class SixtySecondsSaveManager {
         g.dimension = level.dimension().location().toString();
         g.minutes = SixtySecGameTimeComponent.KEY.get(level).getResetTime();
         g.dayNumber = data.dayNumber;
+        g.encounters = data.encounters.copy();
         g.daytimeTicks = data.daytimeTicks;
         g.oceanRvSpots = new HashMap<>(data.oceanRvSpots);
         g.phase = data.phase;
@@ -654,6 +656,7 @@ public final class SixtySecondsSaveManager {
         root.putString("dimension", g.dimension == null ? Level.OVERWORLD.location().toString() : g.dimension);
         root.putInt("minutes", g.minutes);
         root.putInt("dayNumber", g.dayNumber);
+        root.put("encounters", g.encounters);
         root.putInt("daytimeTicks", g.daytimeTicks);
         ListTag rvSpots = new ListTag();
         for (Map.Entry<Integer, BlockPos> entry : g.oceanRvSpots.entrySet()) {
@@ -726,6 +729,7 @@ public final class SixtySecondsSaveManager {
                     ? root.getString("dimension") : Level.OVERWORLD.location().toString();
             g.minutes = root.getInt("minutes");
             g.dayNumber = root.getInt("dayNumber");
+        if (root.getCompound("encounters").hasUUID(EncounterState.ROUND)) g.encounters = root.getCompound("encounters");
             g.daytimeTicks = root.contains("daytimeTicks") ? root.getInt("daytimeTicks")
                     : net.exmo.sixty_seconds.SixtySecondsDayCycle.DAYTIME_TICKS;
             g.oceanRvSpots = new HashMap<>();
@@ -1047,6 +1051,7 @@ public final class SixtySecondsSaveManager {
         int lastNpcRvSpawnDay;
         boolean helicopterArrived;
         List<UUID> helicopterEvacuated;
+        CompoundTag encounters = EncounterState.fresh();
         int leviathanLastSpawnDay;
         int deepSeaBossLastAttemptDay;
         Map<String, Integer> areaBossKillCooldownDay = new HashMap<>();

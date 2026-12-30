@@ -94,6 +94,8 @@ public final class SixtySecondsManager {
     public static void begin(ServerLevel level, SixtySecGameWorldComponent gameWorldComponent, List<ServerPlayer> players) {
         SixtySecondsState.Data data = SixtySecondsState.get(level);
         data.teams.clear();
+        data.encounters = EncounterState.fresh();
+        EncounterState.invalidate(level);
         net.exmo.sixty_seconds.SixtySecondsMod.RUNNING = true;
         // 末日生存允许跳跃：覆盖地图默认的禁跳（startGame 按 AreasSettings.canJump 设，60s 地图多为 false）。
         // setJumpAvailable 会 sync——客户端 KeyBindingMixin 按键抑制与服务端 NRGameStateEvents 拉回都自动放行。
@@ -474,7 +476,8 @@ public final class SixtySecondsManager {
                 SixtySecondsAreaBossSystem.tick(level);  // 4-5星区域固定Boss + 1-5星伤害Boss（每局一只）
                 SixtySecondsRvRaidSystem.tick(level);    // 房车夜袭：突袭者/尸潮冲房车门（rvEnabled 时）
                 SixtySecondsNpcSystem.tick(level);       // NPC：搜刮区每日刷新 + 偷窃会话推进
-                net.exmo.sixty_seconds.island.SixtySecondsIslands.tick(level); // 海岛：登岛沿检测/报幕/解锁
+                if (level.dimension() != SixtySeconds.OCEAN_DIMENSION)
+                    net.exmo.sixty_seconds.island.SixtySecondsIslands.tick(level); // 海岛：登岛沿检测/报幕/解锁
                 SixtySecondsAreaLevels.tickAnnouncements(level); // 星级区域覆盖切换报幕
                 SixtySecondsPowerSystem.tick(level);     // 发电机断电边沿
                 // 小游戏代币不再全队共享（SixtySecondsTokenShare 已移除）：

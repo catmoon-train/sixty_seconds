@@ -23,6 +23,7 @@ public final class OceanRuinCheck {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         checkConstraints();
+        checkCoastalSites();
         int checked = 0, boxes = 0;
         for (Rotation rotation : Rotation.values()) {
             for (int type = 0; type < SixtySecondsRuins.TEMPLATE_COUNT; type++) {
@@ -48,6 +49,63 @@ public final class OceanRuinCheck {
         System.out.println("Rotated layouts=" + checked + ", reachable boxes=" + boxes);
         checkWorldPlans();
         checkDistricts();
+    }
+
+    private static void checkCoastalSites() {
+        var previous = new OceanGeneration(1L, 80, 0.05F, 1);
+        require(previous.modern() && !previous.landmarks() && !new OceanGeneration(1L, 80, 0.05F, 0).modern(), "version");
+        var sign = new net.minecraft.world.level.block.entity.SignBlockEntity(BlockPos.ZERO, Blocks.OAK_SIGN.defaultBlockState());
+        var registry = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+        CoastalSites.chart(sign, new CoastalSites.Destination("tidal", new BlockPos(-30320, 82, 860)), registry);
+        var copy = new net.minecraft.world.level.block.entity.SignBlockEntity(BlockPos.ZERO, Blocks.OAK_SIGN.defaultBlockState());
+        copy.loadCustomOnly(sign.saveCustomOnly(registry), registry);
+        require(copy.isWaxed() && copy.getFrontText().getMessage(1, false).getString().equals("X -30320")
+                && copy.getBackText().getMessage(2, false).getString().equals("Z 860"), "worldgen sign NBT");
+        var variants = new HashSet<Integer>();
+        int trials = 0;
+        for (long seed = 0; seed < 12; seed++) {
+            variants.add(CoastalSites.damage(seed));
+            var world = OceanGeneration.of(seed, new SixtySecondsConfig(), true);
+            for (Rotation rotation : Rotation.values()) {
+                var post = CoastalSites.post(seed, 5).fit(new RuinPlan.SiteKey(false, -1, 0, seed, 40),
+                        40, seed, rotation, -16, 0, (x, z) -> 81, 80);
+                require(post != null && post.boxes().size() == 3, "unreachable command room " + seed);
+                check(post, false);
+                for (int x : new int[]{-9, 0}) for (int i = 0; i < 4; i++) {
+                    var step = local(post, x, i, -3 - i);
+                    require(post.blocks().get(step).is(Blocks.STONE_BRICK_STAIRS)
+                            && clear(post, step.above(), false) && clear(post, step.above(2), false), "stairs");
+                }
+                var station = CoastalSites.station(new OceanSeabedRuins.Placement(20, 0, -16, seed), rotation, world, (x, z) -> 22);
+                require(station != null && station.boxes().size() == 6, "station " + seed);
+                check(station, true);
+                require(station.blocks().values().stream().noneMatch(BlockState::isAir), "dry station");
+                for (int x = -1; x <= 1; x++) for (int z = -14; z <= 20; z++) for (int y = 0; y < 3; y++) {
+                    require(clear(station, local(station, x, y, z), true), "main passage");
+                }
+                int bend = -11 - CoastalSites.damage(seed);
+                for (int y = 0; y < 3; y++) {
+                    for (int z = -15; z <= 7; z++) require(clear(station, local(station, bend, y, z), true), "pipe");
+                    for (int x = bend; x <= 0; x++) {
+                        require(clear(station, local(station, x, y, 7), true), "pipe mouth");
+                        require(clear(station, local(station, x, y, -15), true), "rear vault");
+                    }
+                    for (int x = 0; x <= 13; x++) require(clear(station, local(station, x, y, -9), true), "exit route");
+                }
+                for (int y = 0; y <= 80; y++) require(clear(station, local(station, 13, y, -9), true), "ascent");
+                for (var site : List.of(post, station)) {
+                    require(site.encounterPoints().size() >= 2, "guard anchors");
+                    require(site.boxes().values().stream().filter(b -> b.locked() && b.advanced()).count() == 1, "vault");
+                }
+                trials++;
+            }
+        }
+        require(variants.size() == 3, "damage variants");
+        System.out.println("Coastal pairs=" + trials + ", damage=" + variants);
+    }
+
+    private static BlockPos local(RuinPlan plan, int x, int y, int z) {
+        return plan.origin().offset(new BlockPos(x, y, z).rotate(plan.rotation()));
     }
 
     private static void checkConstraints() {
@@ -113,7 +171,16 @@ public final class OceanRuinCheck {
             BlockPos pos = queue.remove();
             if (!plan.bounds().intersects(pos.getX(), pos.getZ(), pos.getX(), pos.getZ())
                     || !clear(plan, pos, sea) || !clear(plan, pos.above(), sea) || !seen.add(pos)) continue;
-            for (Direction d : Direction.Plane.HORIZONTAL) queue.add(pos.relative(d));
+            if (!sea && pos.getY() > plan.origin().getY() && !plan.blocks().containsKey(pos.below())) {
+                seen.remove(pos);
+                continue;
+            }
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                BlockPos next = pos.relative(d);
+                queue.add(next);
+                if (plan.template() == CoastalSites.POST && plan.blocks().getOrDefault(next, Blocks.AIR.defaultBlockState())
+                        .is(Blocks.STONE_BRICK_STAIRS) && clear(plan, pos.above(2), false)) queue.add(next.above());
+            }
         }
         require(!seen.isEmpty(), "blocked entrance");
         for (var point : plan.encounterPoints()) {

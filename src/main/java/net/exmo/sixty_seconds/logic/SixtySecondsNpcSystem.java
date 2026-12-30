@@ -84,20 +84,25 @@ public final class SixtySecondsNpcSystem {
             // 房车门口概率刷（晚上判定一次，如果早上已刷则跳过）
             SixtySecondsNpcSpawner.spawnAtRvDoors(level, data, true);
         }
-        // 海盗：每 PIRATE_CHECK_INTERVAL 对水面附近的玩家做一次遭遇判定（夜里更凶）
-        if (now % SixtySecondsBalance.PIRATE_CHECK_INTERVAL == 0) {
-            SixtySecondsNpcSpawner.spawnPirates(level, data, SixtySecondsDayCycle.isNight(data, now));
-        }
+        if (level.dimension() != net.exmo.sixty_seconds.SixtySeconds.OCEAN_DIMENSION) tickWater(level);
         // 配置刷新点补刷：NPC 现为「远离玩家即消失」，配置点只开局具现一次的话，
         // 玩家离开后那些商人/军人就再也不回来了。这里周期性地把「玩家已走近且空着」的点补回来。
         if (now % SixtySecondsBalance.NPC_POPULATE_INTERVAL == 0) {
             SixtySecondsNpcSpawner.populateConfigured(level, data);
         }
-        // 海洋生物（鲨鱼/海怪）：每 OCEAN_CHECK_INTERVAL 对水上玩家做刷新判定
-        if (now % OceanCreatureSpawner.CHECK_INTERVAL == 0) {
-            OceanCreatureSpawner.tick(level);
-        }
         SixtySecondsNpcTheft.tick(level);
+    }
+
+    /** 主海洋与远征海洋共用维度事件，其余维度仍由对局 DAY 驱动。 */
+    public static void tickWater(ServerLevel level) {
+        long now = level.getGameTime();
+        if (now % 20 != 0 && now % SixtySecondsBalance.PIRATE_CHECK_INTERVAL != 0) return;
+        if (!EncounterState.playing(level)) return;
+        if (now % SixtySecondsBalance.PIRATE_CHECK_INTERVAL == 0 && EncounterState.rules(level).pve()) {
+            var data = EncounterState.data(level);
+            SixtySecondsNpcSpawner.spawnPirates(level, data, SixtySecondsDayCycle.isNight(data, now));
+        }
+        if (now % 20 == 0) OceanCreatureSpawner.tick(level);
     }
 
     /** 换日：第一天按配置落位手动放置的 NPC；之后每天在绑定门门口概率刷。 */
@@ -137,7 +142,7 @@ public final class SixtySecondsNpcSystem {
         SixtySecondsNpcTheft.reset();
         List<SixtySecondsNpcEntity> doomed = new ArrayList<>();
         for (net.minecraft.world.entity.Entity entity : level.getAllEntities()) {
-            if (entity instanceof SixtySecondsNpcEntity npc) {
+            if (entity instanceof SixtySecondsNpcEntity npc && !npc.isEditorPreview()) {
                 doomed.add(npc);
             }
         }

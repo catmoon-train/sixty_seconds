@@ -1,13 +1,11 @@
 package net.exmo.sixty_seconds.entity;
 
+import net.exmo.sixty_seconds.logic.EncounterState;
 import net.exmo.sixty_seconds.SixtySecondsBalance;
-import net.exmo.sixty_seconds.SixtySecondsMod;
 import net.exmo.sixty_seconds.component.SixtySecondsStatsComponent;
 import net.exmo.sixty_seconds.logic.SixtySecondsDifficulty;
 import net.exmo.sixty_seconds.logic.SixtySecondsHealthSystem;
-import net.exmo.sixty_seconds.state.SixtySecondsState;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -28,11 +26,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.exmo.sixty_seconds.SixtySeconds;
@@ -161,17 +154,6 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
         this.xpReward = 0;
     }
 
-    @Override
-    protected void registerGoals() {
-        this.goalSelector.addGoal(0, new OceanSwimGoal(this, 0.5, 40));
-        this.goalSelector.addGoal(1, new OceanMeleeAttackGoal(this, 0.8, true));
-        this.goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 24.0F));
-        this.goalSelector.addGoal(3, new RandomLookAroundGoal(this));
-        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, ServerPlayer.class,
-                10, true, false, p -> isValidOceanPrey((ServerPlayer) p)));
-    }
-
     public void applyVariant(Variant variant) {
         applyVariant(variant, 1);
     }
@@ -266,25 +248,15 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
     }
 
     /** 海底 Boss（仅玩家贴近海底时保留，远离即消失）。 */
-    private boolean isSeafloorBoss() {
+    public boolean isSeafloorBoss() {
         Variant v = getVariant();
         return v == Variant.ABYSS_KRAKEN || v == Variant.TRENCH_SERPENT || v == Variant.SUNKEN_LEVIATHAN;
     }
 
-    /** 是否有玩家位于海底附近（其 XZ 列上距最近实心方块 ≤ 18 格）。 */
-    private boolean anyPlayerNearSeafloor() {
-        Level level = level();
-        int min = level.getMinBuildHeight();
-        for (Player p : level.players()) {
-            BlockPos pp = p.blockPosition();
-            int floor = min;
-            for (int y = pp.getY(); y > min; y--) {
-                if (level.getBlockState(new BlockPos(pp.getX(), y, pp.getZ())).isSolid()) {
-                    floor = y;
-                    break;
-                }
-            }
-            if (Math.abs(pp.getY() - floor) <= 18) return true;
+    private boolean anyPlayerNearSeafloor(ServerLevel level) {
+        for (var player : level.players()) {
+            if (distanceToSqr(player) <= 96 * 96 && isValidOceanPrey(player) && player.isInWater()
+                    && net.exmo.sixty_seconds.logic.OceanCreatureSpawner.isNearSeafloor(level, player.blockPosition())) return true;
         }
         return false;
     }
@@ -344,29 +316,18 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
         super.tick();
         if (!(level() instanceof ServerLevel serverLevel) || isRemoved()) return;
 
-        // Ocean bosses are area events, not permanent global entities. Once
-        // nobody remains in their area, remove them so an abandoned region
-        // cannot accumulate invisible boss instances.
-        if (channel == 0 && !hasNearbyPrey(serverLevel, 128.0)) {
-            retreatToDeep(serverLevel);
-            return;
-        }
-
-        // 海洋 Boss 寿命：像普通夜晚 Boss 一样，久未被解决也会在超过上限天数后潜回深海，避免无限堆积
-        if (SixtySecondsMod.isActive(serverLevel)) {
-            if (spawnDay < 0) {
-                spawnDay = SixtySecondsState.get(serverLevel).dayNumber;
-            } else if (channel == 0 && !isEngagedByPlayer(serverLevel)
-                    && SixtySecondsState.get(serverLevel).dayNumber - spawnDay >= SixtySecondsBalance.OCEAN_BOSS_MAX_LIFETIME_DAYS) {
+        if ((tickCount + getId()) % 20 == 0 && !getTags().contains(SixtySecondsMonsterEntity.ADMIN_SPAWN_TAG)) {
+            int today = EncounterState.data(serverLevel).dayNumber;
+            if (spawnDay < 0) spawnDay = today;
+            if (channel == 0 && (!hasNearbyPrey(serverLevel, 128)
+                    || today - spawnDay >= SixtySecondsBalance.OCEAN_BOSS_MAX_LIFETIME_DAYS && !isEngagedByPlayer(serverLevel))) {
                 retreatToDeep(serverLevel);
                 return;
             }
-        }
-
-        // 海底 Boss：玩家远离海底超过 30 秒则潜回深渊消失
-        if (isSeafloorBoss()) {
-            if (anyPlayerNearSeafloor()) seafloorGoneTicks = 0;
-            else if (++seafloorGoneTicks > 600) { discard(); return; }
+            if (isSeafloorBoss()) {
+                seafloorGoneTicks = anyPlayerNearSeafloor(serverLevel) ? 0 : seafloorGoneTicks + 20;
+                if (seafloorGoneTicks >= 600) { retreatToDeep(serverLevel); return; }
+            }
         }
 
         bossEvent.setProgress(getHealth() / getMaxHealth());
@@ -1175,21 +1136,7 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
     private void leviathanSummon(ServerLevel sl, long now) {
         nextSummonTick = now + cd(20 * 30);
         playSound(SoundEvents.PUFFER_FISH_BLOW_OUT, 0.5F, 0.4F);
-        int count = 4 + sl.random.nextInt(3);
-        for (int i = 0; i < count; i++) {
-            OceanSharkEntity shark = net.exmo.sixty_seconds.init.ModOceanEntities.OCEAN_SHARK.create(sl);
-            if (shark == null) continue;
-            double angle = sl.random.nextDouble() * Math.PI * 2;
-            double offX = Math.cos(angle) * 5;
-            double offZ = Math.sin(angle) * 5;
-            shark.moveTo(getX() + offX, getY(), getZ() + offZ, sl.random.nextFloat() * 360.0F, 0.0F);
-            OceanSharkEntity.Variant[] variants = {
-                    OceanSharkEntity.Variant.TIGER_SHARK, OceanSharkEntity.Variant.HAMMERHEAD
-            };
-            shark.applyVariant(variants[sl.random.nextInt(variants.length)]);
-            shark.setTarget(getTarget());
-            sl.addFreshEntity(shark);
-        }
+        net.exmo.sixty_seconds.logic.OceanPopulation.summon(sl, this, true);
     }
 
     // ── 死亡 ────────────────────────────────────────────────────

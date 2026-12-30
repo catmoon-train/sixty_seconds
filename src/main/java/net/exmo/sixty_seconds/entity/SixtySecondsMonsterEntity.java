@@ -1,8 +1,8 @@
 package net.exmo.sixty_seconds.entity;
 
+import net.exmo.sixty_seconds.logic.EncounterState;
 import net.exmo.sixty_seconds.bridge.GameUtils;
 import net.exmo.sixty_seconds.SixtySecondsBalance;
-import net.exmo.sixty_seconds.SixtySecondsMod;
 import net.exmo.sixty_seconds.component.SixtySecondsStatsComponent;
 import net.exmo.sixty_seconds.logic.SixtySecondsDifficulty;
 import net.exmo.sixty_seconds.logic.SixtySecondsHealthSystem;
@@ -227,7 +227,7 @@ public class SixtySecondsMonsterEntity extends Zombie implements SixtySecondsDoo
     /** 近战命中：绕过原版伤害链（和平难度清零），直接按变体伤害结算健康值。 */
     @Override
     public boolean doHurtTarget(Entity target) {
-        if (level() instanceof ServerLevel serverLevel && SixtySecondsMod.isActive(serverLevel)
+        if (level() instanceof ServerLevel serverLevel && EncounterState.active(serverLevel)
                 && target instanceof ServerPlayer player) {
             if (!isValidPrey(player)) {
                 setTarget(null);
@@ -296,20 +296,21 @@ public class SixtySecondsMonsterEntity extends Zombie implements SixtySecondsDoo
             return;
         }
         // 模式已结束：全部自毁（免游戏外残留；reset 的按 tag 清扫是二重兜底）
-        if (!SixtySecondsMod.isActive(serverLevel) && !this.getTags().contains(ADMIN_SPAWN_TAG)) {
+        boolean pulse = (tickCount + getId()) % 20 == 0;
+        if ((pulse || tickCount == 1) && !getTags().contains(ADMIN_SPAWN_TAG) && EncounterState.expiredLand(serverLevel, this)) {
             discard();
             return;
         }
-        if (tickCount % 20 == 0 && !getPersistentData().contains("sixty_seconds_decoy_target")) {
+        if (pulse && !getPersistentData().contains("sixty_seconds_decoy_target")) {
             acquirePlayerTarget(serverLevel);
         }
         // 诱饵弹吸引：标记未到期时持续导航到爆点并抑制重新锁定玩家
         if (getPersistentData().contains("sixty_seconds_decoy_target")) {
             int[] t = getPersistentData().getIntArray("sixty_seconds_decoy_target");
-            if (serverLevel.getGameTime() <= t[3]) {
+            if (t.length >= 4 && serverLevel.getGameTime() <= t[3]) {
                 setTarget(null);
                 setLastHurtByMob(null);
-                if (getNavigation() != null && getNavigation().isDone()) {
+                if ((tickCount + getId()) % 10 == 0 && getNavigation().isDone()) {
                     getNavigation().moveTo(t[0] + 0.5, t[1], t[2] + 0.5, 1.25);
                 }
             } else {
@@ -333,8 +334,8 @@ public class SixtySecondsMonsterEntity extends Zombie implements SixtySecondsDoo
             }
         }
         // 非战场怪：身边 64 格无人累计 1 分钟自散（防探索区游荡怪越攒越多；管理员召唤实体豁免）
-        if (!battleMob && !this.getTags().contains(ADMIN_SPAWN_TAG) && tickCount % 20 == 0) {
-            lonelyTicks = serverLevel.getNearestPlayer(this, 64) == null ? lonelyTicks + 20 : 0;
+        if (!battleMob && !this.getTags().contains(ADMIN_SPAWN_TAG) && pulse) {
+            lonelyTicks = !(getTarget() instanceof ServerPlayer) && EncounterState.nearest(this, 64) == null ? lonelyTicks + 20 : 0;
             if (lonelyTicks >= SixtySecondsBalance.PVE_LONELY_DESPAWN_TICKS) {
                 discard();
             }
@@ -352,15 +353,16 @@ public class SixtySecondsMonsterEntity extends Zombie implements SixtySecondsDoo
                 && distanceToSqr(player) <= 64.0 * 64.0) {
             return;
         }
-        net.minecraft.world.entity.player.Player nearest = level.getNearestPlayer(this, 64.0);
-        setTarget(nearest instanceof ServerPlayer player && isValidPrey(player)
-                ? player : null);
+        if (current != null && !(current instanceof ServerPlayer) && current.isAlive()) return;
+        var nearest = EncounterState.nearest(this, 40);
+        if (nearest != null && hasLineOfSight(nearest)) setTarget(nearest);
+        else if (current != null) setTarget(null);
     }
 
     /** 吐酸者：目标在 4~14 格且可视时朝其吐酸（抛物线投射物，命中扣健康+污染）。 */
     private void tickSpit(ServerLevel serverLevel) {
         LivingEntity target = getTarget();
-        if (target == null || spitCooldown > 0) {
+        if (target == null || spitCooldown > 0 || (tickCount + getId()) % 5 != 0) {
             return;
         }
         double distSqr = distanceToSqr(target);
@@ -443,7 +445,7 @@ public class SixtySecondsMonsterEntity extends Zombie implements SixtySecondsDoo
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource cause) {
         if (getVariant() == Variant.BLOATER && level() instanceof ServerLevel serverLevel
-                && SixtySecondsMod.isActive(serverLevel)) {
+                && EncounterState.active(serverLevel)) {
             explodeOnDeath(serverLevel);
         }
         super.die(cause);
@@ -451,7 +453,7 @@ public class SixtySecondsMonsterEntity extends Zombie implements SixtySecondsDoo
 
     /** 可被追击/伤害的玩家：存活生存、未倒地、未变怪。 */
     public static boolean isValidPrey(ServerPlayer player) {
-        if (!GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (!player.isAlive() || player.isRemoved() || !GameUtils.isPlayerAliveAndSurvival(player)) {
             return false;
         }
         SixtySecondsStatsComponent stats = SixtySecondsStatsComponent.KEY.get(player);

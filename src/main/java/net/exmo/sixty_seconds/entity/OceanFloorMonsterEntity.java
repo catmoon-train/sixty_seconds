@@ -15,12 +15,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.exmo.sixty_seconds.entity.OceanCreatureEntity.OceanMeleeAttackGoal;
-import net.exmo.sixty_seconds.entity.OceanCreatureEntity.OceanSwimGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -77,17 +71,6 @@ public class OceanFloorMonsterEntity extends OceanCreatureEntity {
 
     public OceanFloorMonsterEntity(EntityType<? extends OceanCreatureEntity> entityType, Level level) {
         super(entityType, level);
-    }
-
-    @Override
-    protected void registerGoals() {
-        this.goalSelector.addGoal(0, new OceanSwimGoal(this, 0.6, 30));
-        this.goalSelector.addGoal(1, new OceanMeleeAttackGoal(this, 1.0, true));
-        this.goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 16.0F));
-        this.goalSelector.addGoal(3, new RandomLookAroundGoal(this));
-        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, ServerPlayer.class,
-                10, true, true, p -> isValidOceanPrey((ServerPlayer) p)));
     }
 
     /** 生成时按变体装配。 */
@@ -147,9 +130,9 @@ public class OceanFloorMonsterEntity extends OceanCreatureEntity {
         super.tick();
         if (!(level() instanceof ServerLevel serverLevel) || isRemoved()) return;
         if (tickCount % 20 == 0) {
-            Player nearest = serverLevel.getNearestPlayer(this, 48);
+            Player nearest = net.exmo.sixty_seconds.logic.EncounterState.nearest(this, 48);
             lonelyTicks = nearest == null ? lonelyTicks + 20 : 0;
-            if (lonelyTicks >= 600) {
+            if (lonelyTicks >= 600 && !getTags().contains(SixtySecondsMonsterEntity.ADMIN_SPAWN_TAG)) {
                 discard();
             }
         }

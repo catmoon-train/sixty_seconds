@@ -19,11 +19,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.exmo.sixty_seconds.SixtySeconds;
@@ -86,21 +81,11 @@ public class OceanSharkEntity extends OceanCreatureEntity {
     // ── 技能冷却 ─────────────────────────────────────────────────
     private int chargeCooldown = 0;
     private int chargeWindup = 0;
+    private int chargeTicks;
     private Vec3 chargeDir = Vec3.ZERO;
 
     public OceanSharkEntity(EntityType<? extends OceanCreatureEntity> entityType, Level level) {
         super(entityType, level);
-    }
-
-    @Override
-    protected void registerGoals() {
-        this.goalSelector.addGoal(0, new OceanSwimGoal(this, 0.6, 30));
-        this.goalSelector.addGoal(1, new OceanMeleeAttackGoal(this, 1.0, true));
-        this.goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 16.0F));
-        this.goalSelector.addGoal(3, new RandomLookAroundGoal(this));
-        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, ServerPlayer.class,
-                10, true, true, p -> isValidOceanPrey((ServerPlayer) p)));
     }
 
     /** 生成时按变体装配（不经过 SynchedEntityData，给自然刷新/指令直接用）。 */
@@ -166,9 +151,13 @@ public class OceanSharkEntity extends OceanCreatureEntity {
         if (!(level() instanceof ServerLevel serverLevel) || isRemoved()) return;
 
         LivingEntity target = getTarget();
+        if (chargeCooldown > 0) chargeCooldown--;
+        if (chargeTicks > 0) chargeTicks--;
         if (chargeWindup > 0) {
             chargeWindup--;
             if (chargeWindup == 0) {
+                if (target == null || !target.isAlive() || !hasLineOfSight(target)) return;
+                chargeTicks = 12;
                 // 冲撞释放
                 chargeDir = target != null ? target.position().subtract(position()).normalize() : getLookAngle();
                 setDeltaMovement(chargeDir.x * 1.8, chargeDir.y * 0.3, chargeDir.z * 1.8);
@@ -181,16 +170,15 @@ public class OceanSharkEntity extends OceanCreatureEntity {
         }
 
         // 仍在冲刺中（惯性）
-        if (getDeltaMovement().length() > 1.0 && target != null && distanceToSqr(target) < 3.0 * 3.0) {
+        if (chargeTicks > 0 && target != null && distanceToSqr(target) < 9 && hasLineOfSight(target)) {
+            chargeTicks = 0;
             doHurtTarget(target);
         }
 
         if (target == null || tickCount % 2 != 0) return;
 
         // 冲撞技能（锤头鲨/大白鲨/巨齿鲨）
-        if (chargeCooldown > 0) {
-            chargeCooldown--;
-        } else {
+        if (chargeCooldown <= 0) {
             double distSqr = distanceToSqr(target);
             boolean canCharge = switch (getVariant()) {
                 case HAMMERHEAD, GREAT_WHITE -> distSqr > 4 * 4 && distSqr < 14 * 14 && hasLineOfSight(target);

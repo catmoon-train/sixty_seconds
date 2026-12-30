@@ -178,7 +178,7 @@ public final class OceanSeabedRuins {
         return depth;
     }
 
-    private static void build(Placer p, int type, BlockPos o, RandomSource rng) {
+    static void build(Placer p, int type, BlockPos o, RandomSource rng) {
         switch (type) {
             case 0 -> domedHabitat(p, o, rng);
             case 1 -> pillarHall(p, o, rng);

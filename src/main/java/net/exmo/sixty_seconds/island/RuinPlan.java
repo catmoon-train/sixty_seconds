@@ -79,14 +79,15 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
         }
     }
 
-    void writeTo(ChunkAccess chunk) {
+    void writeTo(ChunkAccess chunk, OceanGeneration generation, net.minecraft.core.HolderLookup.Provider registries) {
         writeChunk(chunk.getPos().getMinBlockX(), chunk.getPos().getMinBlockZ(),
-                (pos, state) -> place(chunk, pos, state, null),
-                (pos, supply) -> place(chunk, pos, supply.block().defaultBlockState(), supply.category()));
+                (pos, state) -> place(chunk, pos, state, null, generation, registries),
+                (pos, supply) -> place(chunk, pos, supply.block().defaultBlockState(), supply.category(), generation, registries));
     }
 
     /** ProtoChunk 会保存实体的完整 NBT 并交给 LevelChunk；由方块工厂区分普通箱和随机箱。 */
-    private void place(ChunkAccess chunk, BlockPos pos, BlockState state, String category) {
+    private void place(ChunkAccess chunk, BlockPos pos, BlockState state, String category,
+                       OceanGeneration generation, net.minecraft.core.HolderLookup.Provider registries) {
         if (chunk.isOutsideBuildHeight(pos) || chunk.getBlockState(pos).hasBlockEntity()) return;
         chunk.setBlockState(pos, state, false);
         if (!(state.getBlock() instanceof EntityBlock factory) || chunk.getBlockState(pos) != state
@@ -96,6 +97,10 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
         if (entity instanceof SupplyBoxBlockEntity box && category != null) {
             box.category = category;
             box.getPersistentData().putString(SITE_TAG, siteKey.storageKey());
+        }
+        if (entity instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign
+                && (template == CoastalSites.POST || template == CoastalSites.STATION)) {
+            CoastalSites.chart(sign, CoastalSites.destination(this, generation), registries);
         }
         chunk.setBlockEntity(entity);
     }
@@ -120,6 +125,16 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
         private final Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
         private final Map<BlockPos, Supply> boxes = new LinkedHashMap<>();
         private boolean pier;
+        private final Set<BlockPos> steps = new HashSet<>();
+        private final List<BlockPos> guardPosts = new ArrayList<>();
+
+        void step(BlockPos block, Direction facing) {
+            set(block, Blocks.STONE_BRICK_STAIRS.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.StairBlock.FACING, facing));
+            steps.add(block);
+        }
+
+        void guard(int x, int z) { guardPosts.add(new BlockPos(x, 0, z)); }
         private int minX, minZ, maxX, maxZ, maxY;
 
         Layout() { super(new LinkedHashMap<>()); }
@@ -157,7 +172,11 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
 
         /** 货架靠通道一侧保留两格交互净空，箱子必须落在实心基座上。 */
         boolean stock(int x, int z, Supply supply) {
-            BlockPos slot = new BlockPos(x, 0, z);
+            return stock(x, 0, z, supply);
+        }
+
+        boolean stock(int x, int y, int z, Supply supply) {
+            BlockPos slot = new BlockPos(x, y, z);
             BlockPos aisle = slot.offset(-Integer.signum(x), 0, 0);
             if (!clear(slot) || !clear(slot.above()) || !clear(aisle) || !clear(aisle.above())
                     || !getBlockState(slot.below()).isSolidRender(null, slot.below())) return false;
@@ -176,9 +195,15 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
                         || pos.getZ() > maxZ + 1 || (pier && pos.getX() >= 3) || seen.contains(pos)) continue;
                 if (!passable(pos, submerged) || !passable(pos.above(), submerged)) continue;
                 BlockPos below = pos.below();
-                if (!submerged && blocks.containsKey(below) && !blocks.get(below).isSolidRender(null, below)) continue;
+                if (!submerged && !steps.contains(below) && (pos.getY() != 0 || blocks.containsKey(below))
+                        && !getBlockState(below).isSolidRender(null, below)) continue;
                 seen.add(pos);
-                for (Direction dir : Direction.Plane.HORIZONTAL) queue.addLast(pos.relative(dir));
+                for (Direction dir : Direction.Plane.HORIZONTAL) {
+                    BlockPos next = pos.relative(dir);
+                    queue.addLast(next);
+                    if (steps.contains(next) && clear(pos.above(2))) queue.addLast(next.above());
+                    if (steps.contains(below) && clear(next.above())) queue.addLast(next.below());
+                }
             }
             return seen;
         }
@@ -196,6 +221,10 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
         /** 每侧至多一个可达候选，避开中轴、门口和箱子交互面。窄小废墟允许为空，不在这里刷怪。 */
         private List<BlockPos> encounters(Set<BlockPos> reachable, BlockPos origin, Rotation rotation, long encounterSeed) {
             List<BlockPos> points = new ArrayList<>(2);
+            for (var post : guardPosts) {
+                if (reachable.contains(post) && !adjacent(boxes.keySet(), post)) points.add(origin.offset(post.rotate(rotation)));
+            }
+            if (!guardPosts.isEmpty()) return List.copyOf(points);
             int first = (OceanGeneration.mix(encounterSeed ^ 0xEAC01L) & 1) == 0 ? -1 : 1;
             for (int side : new int[]{first, -first}) {
                 int limit = side < 0 ? -minX : maxX;

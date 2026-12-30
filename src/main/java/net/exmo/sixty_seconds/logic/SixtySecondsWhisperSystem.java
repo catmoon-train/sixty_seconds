@@ -63,6 +63,11 @@ public final class SixtySecondsWhisperSystem {
             }
             return;
         }
+        if (!EncounterState.rules(level).pve()) {
+            if (!whispers.isEmpty()) clear(level);
+            if (now % 20 == 0) tickFlashlight(level);
+            return;
+        }
         if (now % SixtySecondsBalance.WHISPER_SPAWN_INTERVAL == 0) {
             trySpawn(level, data, whispers);
         }
@@ -149,7 +154,8 @@ public final class SixtySecondsWhisperSystem {
             vex.setSilent(true);
             vex.setPersistenceRequired();
             vex.addTag(WHISPER_TAG);
-            level.addFreshEntity(vex);
+            EncounterState.mark(level, vex);
+            if (!level.addFreshEntity(vex)) continue;
             whispers.add(vex.getUUID());
             for (UUID uuid : team.members) {
                 if (level.getPlayerByUUID(uuid) instanceof ServerPlayer member) {
@@ -320,7 +326,7 @@ public final class SixtySecondsWhisperSystem {
 
     /** 可站立站位：空气 + 下方实心（刷新已不依赖亮度，故不检查亮度）。 */
     private static boolean isValidStandingSpot(ServerLevel level, BlockPos pos) {
-        return level.getBlockState(pos).isAir()
+        return level.hasChunkAt(pos) && level.getBlockState(pos).isAir()
                 && level.getBlockState(pos.below()).isSolidRender(level, pos.below());
     }
 
@@ -329,11 +335,11 @@ public final class SixtySecondsWhisperSystem {
         List<int[]> lamps = new ArrayList<>();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         for (int dx = -radius; dx <= radius; dx++) {
-            for (int dy = -radius; dy <= radius; dy++) {
-                for (int dz = -radius; dz <= radius; dz++) {
-                    if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > radius) {
-                        continue; // 仅取曼哈顿球内，避免无谓的方块读取
-                    }
+            int span = radius - Math.abs(dx);
+            for (int dz = -span; dz <= span; dz++) {
+                if (!level.hasChunk((center.getX() + dx) >> 4, (center.getZ() + dz) >> 4)) continue;
+                int height = span - Math.abs(dz);
+                for (int dy = -height; dy <= height; dy++) {
                     int emission = level.getBlockState(cursor.set(
                             center.getX() + dx, center.getY() + dy, center.getZ() + dz)).getLightEmission();
                     if (emission > 0) {
@@ -369,6 +375,7 @@ public final class SixtySecondsWhisperSystem {
             if (p == null) {
                 continue;
             }
+            if (countTeamWhispers(level, whispers, team) == 0) continue;
             List<int[]> lamps = lampBlocks(level, p, (int) (SPAWN_BIAS_RADIUS + LAMP_REACH));
             if (lamps.isEmpty()) {
                 continue;
@@ -416,6 +423,17 @@ public final class SixtySecondsWhisperSystem {
             }
         }
         return false;
+    }
+
+    /** 跨区块重载的无 AI 低语怪不会自行消失，重新加入追踪或在过期时取消加载。 */
+    public static boolean restore(ServerLevel level, Vex vex) {
+        if (!EncounterState.playing(level) || !EncounterState.rules(level).pve()
+                || !SixtySecondsDayCycle.isNight(EncounterState.data(level), level.getGameTime())
+                || !EncounterState.current(vex, EncounterState.book(level))
+                || vex.getPersistentData().getInt(EncounterState.DAY) != EncounterState.data(level).dayNumber) return false;
+        var ids = WHISPERS.computeIfAbsent(level, ignored -> new ArrayList<>());
+        if (!ids.contains(vex.getUUID())) ids.add(vex.getUUID());
+        return true;
     }
 
     public static void clear(ServerLevel level) {

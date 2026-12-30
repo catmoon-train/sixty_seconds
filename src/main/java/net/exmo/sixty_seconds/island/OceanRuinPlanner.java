@@ -25,10 +25,14 @@ final class OceanRuinPlanner {
     // planRegion 按世界种子、海平面和撤离概率隔离了岛实例，不使用可能冲突的 island.id。
     private static final Cache<SixtySecondsIsland, List<RuinPlan>> LAND = CacheBuilder.newBuilder().maximumSize(128).build();
 
+    static List<RuinPlan> sites(SixtySecondsIsland island, OceanGeneration world) {
+        return LAND.asMap().computeIfAbsent(island, key -> planIsland(key, world));
+    }
+
     static List<RuinPlan> land(int x, int z, List<SixtySecondsIsland> islands, OceanGeneration world) {
         List<RuinPlan> plans = new ArrayList<>();
         for (SixtySecondsIsland island : islands) {
-            for (RuinPlan plan : LAND.asMap().computeIfAbsent(island, key -> planIsland(key, world))) {
+            for (RuinPlan plan : sites(island, world)) {
                 if (plan.bounds().intersects(x, z, x + 15, z + 15)) plans.add(plan);
             }
         }
@@ -40,7 +44,7 @@ final class OceanRuinPlanner {
                        OceanGeneration world, SixtySecondsIslandGenerator.TerrainColumn[] columns, BitSet reserved) {
         if (!world.modern()) return;
         for (var island : islands) {
-            var plans = LAND.asMap().computeIfAbsent(island, key -> planIsland(key, world));
+            var plans = sites(island, world);
             if (plans.isEmpty()) continue;
             BlockPos hub = plans.getFirst().entrance();
             for (int n = 0; n < plans.size(); n++) {
@@ -71,7 +75,7 @@ final class OceanRuinPlanner {
 
     static List<RuinPlan> planIsland(SixtySecondsIsland island, OceanGeneration world) {
         Map<Long, Patch> patches = new HashMap<>();
-        return SixtySecondsRuins.plan(island, (x, z) -> {
+        return SixtySecondsRuins.plan(island, world.landmarks(), (x, z) -> {
             Patch patch = patches.computeIfAbsent(ChunkPos.asLong(x >> 4, z >> 4), key -> {
                 int x0 = x & ~15, z0 = z & ~15;
                 var nearby = SixtySecondsOceanWorldGen.islandsForChunk(x0, z0, x0 + 15, z0 + 15, world);
@@ -126,7 +130,9 @@ final class OceanRuinPlanner {
                     : OceanSeabedRuins.legacyPlan(gx, gz, world.seed());
             if (site == null) return Optional.empty();
             Rotation rotation = Rotation.getRandom(RandomSource.create(site.seed ^ 0xD1AEL));
-            RuinPlan plan = OceanSeabedRuins.fit(site, rotation, world.seaY(),
+            RuinPlan plan = world.landmarks() && CoastalSites.researchSite(site)
+                    ? CoastalSites.station(site, rotation, world)
+                    : OceanSeabedRuins.fit(site, rotation, world.seaY(),
                     (x, z) -> OceanSeabedTerrain.topAt(world.seed(), x, z, world.seaY(), world.modern()));
             if (plan == null) return Optional.empty();
             var b = plan.bounds();

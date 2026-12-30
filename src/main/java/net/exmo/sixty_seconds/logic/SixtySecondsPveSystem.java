@@ -122,8 +122,7 @@ public final class SixtySecondsPveSystem {
 
     /** 按图配置 PVE 开关（默认开：游荡怪 + Boss）。 */
     public static boolean pveEnabled(ServerLevel level) {
-        return net.exmo.sixty_seconds.config.SixtySecondsConfigStore.current(level)
-                .map(config -> config.pveEnabled).orElse(true);
+        return EncounterState.rules(level).pve();
     }
 
     // ── 主 tick（SixtySecondsManager DAY 相位每 tick 调）───────────────────
@@ -157,6 +156,7 @@ public final class SixtySecondsPveSystem {
             if (!SixtySecondsMonsterEntity.isValidPrey(player)) {
                 continue;
             }
+            if (net.exmo.sixty_seconds.island.IslandEncounters.protectedWater(level, player.blockPosition())) continue;
             int areaLevel = SixtySecondsAreaLevels.levelAt(level, player.blockPosition());
             boolean inSearchZone = SixtySecondsSearchZones.isInSearchZone(player);
             if (!inSearchZone && areaLevel < 4) {
@@ -177,6 +177,7 @@ public final class SixtySecondsPveSystem {
             int lastAreaLevel = lastDay == data.dayNumber
                     ? LAST_GUARANTEED_AREA_LEVEL.getOrDefault(uuid, 0) : 0;
             if (lastDay != data.dayNumber || areaLevel > lastAreaLevel) {
+                if (lastDay != data.dayNumber) PENDING_GUARANTEED.remove(uuid);
                 LAST_GUARANTEED_DAY.put(uuid, data.dayNumber);
                 // 4 星=6 只、5 星=9 只的每日保底，分批生成，避免一次性刷怪峰值。
                 int guaranteed = areaLevel >= 4 ? areaLevel + (areaLevel - 3) * 2 : areaLevel;
@@ -278,7 +279,7 @@ public final class SixtySecondsPveSystem {
                     || other.distanceToSqr(player) > radiusSqr) {
                 continue;
             }
-            if (other.getUUID().toString().compareTo(own.toString()) < 0) {
+            if (other.getUUID().compareTo(own) < 0) {
                 return false;
             }
         }
@@ -296,7 +297,8 @@ public final class SixtySecondsPveSystem {
                 continue;
             }
             // 检查落点附近（24 格）是否有其他非目标存活玩家——避免怪刷在别人脸上
-            if (hasOtherPlayerNearby(level, spot, player, 24)) {
+            if (hasOtherPlayerNearby(level, spot, player, 24) || SixtySecondsAreaLevels.isSafeZone(level, spot)
+                    || net.exmo.sixty_seconds.island.IslandEncounters.protectedWater(level, spot)) {
                 continue;
             }
             Variant variant = rollAmbientVariant(level, data.dayNumber, areaLevel);
@@ -392,7 +394,8 @@ public final class SixtySecondsPveSystem {
         }
         mob.setPos(spawn.getX() + 0.5D, spawn.getY(), spawn.getZ() + 0.5D);
         mob.applyVariant(variant, healthMult * SixtySecondsBalance.MONSTER_HEALTH_GLOBAL_MULT, speedMult);
-        level.addFreshEntity(mob);
+        EncounterState.mark(level, mob);
+        if (!level.addFreshEntity(mob)) return null;
         return mob;
     }
 
@@ -401,7 +404,8 @@ public final class SixtySecondsPveSystem {
      * 周围 16 格内的自研怪物 ≥ {@link SixtySecondsBalance#BOSS_MINION_CAP} 只时跳过召唤
      * （防止 Boss 无限堆小弟形成怪海）。
      */
-    public static void spawnMinion(ServerLevel level, BlockPos around, Variant variant) {
+    public static void spawnMinion(ServerLevel level, SixtySecondsBossEntity owner, Variant variant) {
+        BlockPos around = owner.blockPosition();
         // 周围怪物数量上限检查
         List<SixtySecondsMonsterEntity> nearby = level.getEntitiesOfClass(SixtySecondsMonsterEntity.class,
                 new net.minecraft.world.phys.AABB(around).inflate(16), Entity::isAlive);
@@ -409,10 +413,10 @@ public final class SixtySecondsPveSystem {
             return;
         }
         BlockPos spot = findSpawnSpot(level, around, 2, 5, 3, 12, null, null);
-        if (spot == null) {
-            spot = around;
-        }
-        createMonster(level, spot, variant, 1.0, 1.0);
+        if (spot == null || SixtySecondsAreaLevels.isSafeZone(level, spot)
+                || !level.getEntitiesOfClass(SixtySecondsMonsterEntity.class, new AABB(spot).inflate(0.5)).isEmpty()) return;
+        var minion = createMonster(level, spot, variant, 1.0, 1.0);
+        if (minion != null) minion.getPersistentData().putUUID("60sSummoner", owner.getUUID());
     }
 
     // ── Boss ─────────────────────────────────────────────────────────────
@@ -434,6 +438,12 @@ public final class SixtySecondsPveSystem {
         if (!apex) {
             // 普通 Boss：同一时间最多一只；若上一只还活着但已超 2 天存活上限，则强制消失并允许新 Boss。
             ActiveBoss rec = ACTIVE_BOSS.get(level);
+            String slot = "night/" + level.dimension().location();
+            if (rec == null && data.encounters.hasUUID(slot)
+                    && level.getEntity(data.encounters.getUUID(slot)) instanceof SixtySecondsBossEntity restored) {
+                rec = new ActiveBoss(restored.getUUID(), restored.getPersistentData().getInt(EncounterState.DAY));
+                ACTIVE_BOSS.put(level, rec);
+            }
             if (rec != null) {
                 SixtySecondsBossEntity boss = level.getEntity(rec.id()) instanceof SixtySecondsBossEntity b
                         && b.isAlive() ? b : null;
@@ -493,7 +503,7 @@ public final class SixtySecondsPveSystem {
         int bossLevel = Mth.clamp((data.dayNumber + 1) / 2 + (areaLevel - 1) / 2, 1,
                 SixtySecondsBalance.BOSS_MAX_LEVEL);
         // apex 不进 ACTIVE_BOSS 全局锁，可与其它 Boss 并存；普通 Boss 进入锁并受 2 天上限约束。
-        spawnBoss(level, spot, bossLevel, apex, pickBossVariantPublic(level.random, data.dayNumber), !apex);
+        if (spawnBoss(level, spot, bossLevel, apex, pickBossVariantPublic(level.random, data.dayNumber), !apex) == null) return;
         LAST_BOSS_DAY.put(level, data.dayNumber);
     }
 
@@ -575,8 +585,13 @@ public final class SixtySecondsPveSystem {
         }
         boss.setPos(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
         boss.applyBossLevel(bossLevel, apex, variant);
-        level.addFreshEntity(boss);
+        boss.refreshDimensions();
+        if ((!announce || trackActive || apex) && (!level.hasChunksAt(boss.blockPosition().offset(-3, 0, -3), boss.blockPosition().offset(3, 0, 3))
+                || !level.noCollision(boss, boss.getBoundingBox()))) return null;
+        EncounterState.mark(level, boss);
+        if (!level.addFreshEntity(boss)) return null;
         if (trackActive) {
+            EncounterState.own(level, boss, "night/" + level.dimension().location());
             ACTIVE_BOSS.put(level, new ActiveBoss(boss.getUUID(), SixtySecondsState.get(level).dayNumber));
         }
         if (!announce) {
@@ -610,7 +625,8 @@ public final class SixtySecondsPveSystem {
      * 外加保底废料与概率图纸。
      */
     public static void onBossDied(ServerLevel level, SixtySecondsBossEntity boss, DamageSource source) {
-        ACTIVE_BOSS.remove(level);
+        ActiveBoss tracked = ACTIVE_BOSS.get(level);
+        if (tracked != null && tracked.id().equals(boss.getUUID())) ACTIVE_BOSS.remove(level);
         String killer = source != null && source.getEntity() instanceof ServerPlayer player
                 ? player.getGameProfile().getName() : null;
         Component message = killer == null
@@ -945,6 +961,7 @@ private static void dropAt(ServerLevel level, LivingEntity source, ItemStack sta
             int dist = minDist + level.getRandom().nextInt(Math.max(1, randDist));
             int x = anchor.getX() + (int) Math.round(Math.cos(angle) * dist);
             int z = anchor.getZ() + (int) Math.round(Math.sin(angle) * dist);
+            if (!level.hasChunk(x >> 4, z >> 4)) continue;
             for (int dy = vertRange; dy >= -vertRange; dy--) {
                 BlockPos pos = new BlockPos(x, anchor.getY() + dy, z);
                 if (level.getBlockState(pos).isAir() && level.getBlockState(pos.above()).isAir()
@@ -982,12 +999,17 @@ private static void dropAt(ServerLevel level, LivingEntity source, ItemStack sta
     /** 局末清理：Boss/游荡怪按 tag 全图扫掉（实体自身 isActive 自毁是一重，这里兜底），哨戒炮/计时表清空。 */
     public static void reset(ServerLevel level) {
         List<Entity> toRemove = new ArrayList<>();
-        for (Entity entity : level.getAllEntities()) {
-            if (entity instanceof Mob
-                    && (entity instanceof SixtySecondsMonsterEntity
-                            || entity.getTags().contains(SixtySecondsMonsterEntity.PVE_TAG))
-                    && !entity.getTags().contains(SixtySecondsMonsterEntity.ADMIN_SPAWN_TAG)) {
-                toRemove.add(entity);
+        for (var dimension : level.getServer().getAllLevels()) {
+            if (dimension != level && dimension.dimension() != net.exmo.sixty_seconds.SixtySeconds.OCEAN_DIMENSION) continue;
+            for (Entity entity : dimension.getAllEntities()) {
+                if (entity.getTags().contains(SixtySecondsMonsterEntity.ADMIN_SPAWN_TAG)) continue;
+                if (entity instanceof SixtySecondsMonsterEntity || entity.getTags().contains(SixtySecondsMonsterEntity.PVE_TAG)
+                        || entity.getTags().contains(OceanCreatureSpawner.NATURAL_OCEAN_TAG)
+                        || entity.getTags().contains(net.exmo.sixty_seconds.entity.SixtySecondsNpcEntity.PIRATE_BOAT_TAG)
+                        || entity instanceof net.exmo.sixty_seconds.entity.SixtySecondsNpcEntity npc
+                        && !npc.isEditorPreview() && npc.getVariant() == net.exmo.sixty_seconds.entity.SixtySecondsNpcEntity.Variant.PIRATE) {
+                    toRemove.add(entity);
+                }
             }
         }
         for (Entity entity : toRemove) {
@@ -999,11 +1021,8 @@ private static void dropAt(ServerLevel level, LivingEntity source, ItemStack sta
         TURRETS.remove(level);
         LAST_AMBIENT_CHECK.remove(level);
         LAST_BOSS_DAY.remove(level);
-        for (ServerPlayer player : level.players()) {
-            UUID id = player.getUUID();
-            PENDING_GUARANTEED.remove(id);
-            LAST_GUARANTEED_DAY.remove(id);
-            LAST_GUARANTEED_AREA_LEVEL.remove(id);
-        }
+        PENDING_GUARANTEED.clear();
+        LAST_GUARANTEED_DAY.clear();
+        LAST_GUARANTEED_AREA_LEVEL.clear();
     }
 }

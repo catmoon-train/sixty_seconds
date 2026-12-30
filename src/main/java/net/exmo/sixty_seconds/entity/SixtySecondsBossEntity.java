@@ -227,7 +227,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
 
     /** 是否为某炼狱岛的驻守 Boss。 */
     public boolean isGarrisonBoss() {
-        return this.entityData.get(HOME_ISLAND_ID) >= 0;
+        return this.entityData.get(HOME_ISLAND_ID) != -1 || getPersistentData().contains("60sGarrison");
     }
 
     private void setAttr(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attr,
@@ -612,7 +612,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
         int count = 2 + lvl / 2;
         for (int i = 0; i < count; i++) {
             Variant v = sl.random.nextFloat() < 0.35F ? Variant.RUNNER : Variant.SHAMBLER;
-            net.exmo.sixty_seconds.logic.SixtySecondsPveSystem.spawnMinion(sl, blockPosition(), v);
+            net.exmo.sixty_seconds.logic.SixtySecondsPveSystem.spawnMinion(sl, this, v);
         }
         swing(InteractionHand.MAIN_HAND);
         clientParticle(ParticleTypes.ENCHANTED_HIT, getX(), getY() + 0.5, getZ(), 4);
@@ -746,7 +746,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
         for (int i = 0; i < count; i++) {
             float r = sl.random.nextFloat();
             Variant v = r < 0.2F ? Variant.BRUTE : r < 0.45F ? Variant.RUNNER : r < 0.6F ? Variant.STALKER : Variant.SHAMBLER;
-            net.exmo.sixty_seconds.logic.SixtySecondsPveSystem.spawnMinion(sl, blockPosition(), v);
+            net.exmo.sixty_seconds.logic.SixtySecondsPveSystem.spawnMinion(sl, this, v);
         }
         swing(InteractionHand.MAIN_HAND);
         clientParticle(ParticleTypes.ENCHANTED_HIT, getX(), getY() + 0.5, getZ(), 4);
@@ -772,7 +772,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
         for (int i = 0; i < count; i++) {
             float r = sl.random.nextFloat();
             Variant v = r < 0.3F ? Variant.BRUTE : r < 0.55F ? Variant.RUNNER : r < 0.75F ? Variant.BLOATER : Variant.STALKER;
-            net.exmo.sixty_seconds.logic.SixtySecondsPveSystem.spawnMinion(sl, blockPosition(), v);
+            net.exmo.sixty_seconds.logic.SixtySecondsPveSystem.spawnMinion(sl, this, v);
         }
         for (SixtySecondsMonsterEntity mob : sl.getEntitiesOfClass(SixtySecondsMonsterEntity.class, getBoundingBox().inflate(16.0))) {
             if (mob == this) continue;
@@ -855,7 +855,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
         int count = 2 + lvl / 2;
         for (int i = 0; i < count; i++) {
             Variant v = sl.random.nextFloat() < 0.35F ? Variant.RUNNER : Variant.SHAMBLER;
-            net.exmo.sixty_seconds.logic.SixtySecondsPveSystem.spawnMinion(sl, blockPosition(), v);
+            net.exmo.sixty_seconds.logic.SixtySecondsPveSystem.spawnMinion(sl, this, v);
         }
         swing(InteractionHand.MAIN_HAND);
         clientParticle(ParticleTypes.ENCHANTED_HIT, getX(), getY() + 0.5, getZ(), 4);
@@ -1004,7 +1004,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
         int count = 2 + lvl / 2;
         for (int i = 0; i < count; i++) {
             Variant v = sl.random.nextFloat() < 0.4F ? Variant.BRUTE : Variant.STALKER;
-            net.exmo.sixty_seconds.logic.SixtySecondsPveSystem.spawnMinion(sl, blockPosition(), v);
+            net.exmo.sixty_seconds.logic.SixtySecondsPveSystem.spawnMinion(sl, this, v);
         }
         clientParticle(ParticleTypes.FLAME, getX(), getY() + 0.5, getZ(), 6);
     }
@@ -1107,7 +1107,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
         int count = 3 + lvl / 2;
         for (int i = 0; i < count; i++) {
             Variant v = sl.random.nextFloat() < 0.5F ? Variant.RUNNER : Variant.SHAMBLER;
-            net.exmo.sixty_seconds.logic.SixtySecondsPveSystem.spawnMinion(sl, blockPosition(), v);
+            net.exmo.sixty_seconds.logic.SixtySecondsPveSystem.spawnMinion(sl, this, v);
         }
         swing(InteractionHand.MAIN_HAND);
         clientParticle(ParticleTypes.ENCHANTED_HIT, getX(), getY() + 0.5, getZ(), 4);
@@ -1341,6 +1341,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
                 && this.getTags().contains(SixtySecondsAreaBossSystem.AREA_BOSS_TAG)) {
             SixtySecondsAreaBossSystem.onAreaBossKilled(serverLevel, this);
         }
+        if (level() instanceof ServerLevel server) net.exmo.sixty_seconds.island.IslandEncounters.killed(server, this);
         super.die(damageSource);
         if (level() instanceof ServerLevel serverLevel) {
             net.exmo.sixty_seconds.logic.SixtySecondsPveSystem.onBossDied(serverLevel, this, damageSource);

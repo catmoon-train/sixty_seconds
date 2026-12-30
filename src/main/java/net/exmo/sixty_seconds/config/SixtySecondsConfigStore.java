@@ -97,6 +97,7 @@ public final class SixtySecondsConfigStore {
             try (Writer writer = Files.newBufferedWriter(configPath, StandardCharsets.UTF_8)) {
                 GSON.toJson(config, writer);
             }
+            net.exmo.sixty_seconds.logic.EncounterState.invalidate(level);
             SixtySeconds.LOGGER.info("[60s] Config saved: {}", describe(level));
         } catch (IOException e) {
             SixtySeconds.LOGGER.warn("[60s] Failed to write {}: {}", configPath.getFileName(), e.toString());

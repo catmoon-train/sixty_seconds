@@ -959,7 +959,7 @@ public final class SixtySecondsStartCommand {
 
     /** 管理员：切换 PVE 开关（探索区游荡怪 + 夜晚 Boss，按图配置持久化，默认开）。 */
     private static int setPve(CommandSourceStack source, boolean enabled) {
-        var level = source.getLevel();
+        var level = net.exmo.sixty_seconds.logic.EncounterState.source(source.getLevel());
         var config = net.exmo.sixty_seconds.config.SixtySecondsConfigStore.current(level)
                 .orElseGet(net.exmo.sixty_seconds.config.SixtySecondsConfig::new);
         config.pveEnabled = enabled;
@@ -972,7 +972,7 @@ public final class SixtySecondsStartCommand {
 
     /** 管理员：查看 PVE 开关当前状态。 */
     private static int showPve(CommandSourceStack source) {
-        boolean enabled = net.exmo.sixty_seconds.config.SixtySecondsConfigStore.current(source.getLevel())
+        boolean enabled = net.exmo.sixty_seconds.config.SixtySecondsConfigStore.current(net.exmo.sixty_seconds.logic.EncounterState.source(source.getLevel()))
                 .map(config -> config.pveEnabled).orElse(true);
         source.sendSuccess(() -> Component.translatable(enabled
                 ? "message.sixty_seconds.sixty_seconds.pve_enabled"
@@ -1424,7 +1424,7 @@ public final class SixtySecondsStartCommand {
             variant = net.exmo.sixty_seconds.entity.SixtySecondsBossEntity.BossVariant.RAVAGER;
         }
         var boss = net.exmo.sixty_seconds.logic.SixtySecondsPveSystem.spawnBoss(
-                level, anchor, bossLevel, false, variant);
+                level, anchor, bossLevel, false, variant, false, true);
         if (boss == null) {
             source.sendFailure(Component.literal("§c[60s] Boss 生成失败（位置可能不合法）。"));
             return 0;
@@ -1520,6 +1520,7 @@ public final class SixtySecondsStartCommand {
             return 0;
         }
         mob.applyVariant(variant);
+        mob.addTag(net.exmo.sixty_seconds.entity.SixtySecondsMonsterEntity.ADMIN_SPAWN_TAG);
         source.sendSuccess(() -> Component.literal("§b[60s] 已生成海洋生物：")
                 .append(Component.translatable(variant.nameKey())), true);
         return 1;
@@ -1546,6 +1547,7 @@ public final class SixtySecondsStartCommand {
             source.sendFailure(Component.literal("§c[60s] 海洋霸主生成失败。"));
             return 0;
         }
+        titan.addTag(net.exmo.sixty_seconds.entity.SixtySecondsMonsterEntity.ADMIN_SPAWN_TAG);
         source.sendSuccess(() -> Component.literal("§b[60s] 已生成海洋霸主：")
                 .append(Component.translatable(variant.nameKey())), true);
         return 1;
@@ -1628,6 +1630,8 @@ public final class SixtySecondsStartCommand {
                 net.exmo.sixty_seconds.logic.OceanCreatureSpawner.spawnShark(level, pos, level.getRandom(), 1.0);
         if (shark != null) {
             shark.applyVariant(variant);
+            shark.addTag(net.exmo.sixty_seconds.entity.SixtySecondsMonsterEntity.ADMIN_SPAWN_TAG);
+            shark.setPersistenceRequired();
             source.sendSuccess(() -> Component.translatable("command.sixty_seconds.ocean.shark_spawned",
                     Component.translatable(variant.nameKey())).withStyle(ChatFormatting.AQUA), true);
             return 1;

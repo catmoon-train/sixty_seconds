@@ -3,7 +3,6 @@ package net.exmo.sixty_seconds.island;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.exmo.sixty_seconds.SixtySecondsBalance;
-import net.exmo.sixty_seconds.entity.SixtySecondsBossEntity;
 import net.exmo.sixty_seconds.SixtySecondsMod;
 import net.exmo.sixty_seconds.entity.SixtySecondsMonsterEntity;
 import net.exmo.sixty_seconds.arena.SixtySecondsSearchZones;
@@ -27,7 +26,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.ItemStack;
@@ -83,9 +81,7 @@ public final class SixtySecondsIslands {
     private static final double RADIO_INTEL_CHANCE = 0.45;
     /** 战斗状态持续 tick（受伤/攻击后 X 秒内视为战斗中）。 */
     private static final long COMBAT_TIMEOUT_TICKS = 20 * 5;
-    private static final Map<ServerLevel, Map<Integer, UUID>> GARRISON_BOSSES = new WeakHashMap<>();
-    private static final int GARRISON_CHECK_INTERVAL = 20;
-    /** 返回住所倒计时 tick（10 秒划船动画）。 */
+    /** 返回住所倒计时（10 秒）。 */
     public static final int RETURN_DURATION_TICKS = 20 * 10;
     /** 返回住所时需站在登岛点周围多少格以内。 */
     private static final double RETURN_NEARBY_RANGE = 16.0;
@@ -119,8 +115,6 @@ public final class SixtySecondsIslands {
         public final Map<UUID, Integer> lastIsland = new HashMap<>();
         /** teamId → 已用收音机侦听情报的游戏日。 */
         public final Map<Integer, Integer> radioIntelDay = new HashMap<>();
-        /** 本局已刷过守岛怪的岛 id。 */
-        public final Set<Integer> guardSpawned = new HashSet<>();
         /** 玩家 → 扬帆冷却截止 tick。 */
         public final Map<UUID, Long> sailCooldown = new HashMap<>();
         /** 玩家 → 本次登岛的安全落点（每人不同）。 */
@@ -153,12 +147,16 @@ public final class SixtySecondsIslands {
             if (data.save.terrainVersion >= 1 && level.dimension().equals(SixtySeconds.OCEAN_DIMENSION)) {
                 // 同一个新群岛的生成参数只读取一次，登岛、箱子和守卫查询不反复读配置文件。
                 if (data.save.oceanSeaY <= 0) {
-                    data.world = OceanGeneration.configured(level, true);
+                    var configured = OceanGeneration.configured(level, true);
+                    data.world = new OceanGeneration(level.getSeed(), configured.seaY(), configured.evacuationChance(), data.save.terrainVersion);
                     data.save.oceanSeaY = data.world.seaY();
                     data.save.evacuationChance = data.world.evacuationChance();
                 } else {
-                    data.world = new OceanGeneration(level.getSeed(), data.save.oceanSeaY, data.save.evacuationChance, true);
+                    data.world = new OceanGeneration(level.getSeed(), data.save.oceanSeaY, data.save.evacuationChance, data.save.terrainVersion);
                 }
+            }
+            if (data.world == null && level.dimension() == SixtySeconds.OCEAN_DIMENSION) {
+                data.world = OceanGeneration.configured(level, false);
             }
             data.loaded = true;
         }
@@ -303,7 +301,6 @@ public final class SixtySecondsIslands {
         data.teamVisited.clear();
         data.lastIsland.clear();
         data.radioIntelDay.clear();
-        data.guardSpawned.clear();
         data.sailCooldown.clear();
         data.playerArrivalPositions.clear();
         data.playerLastCombatTick.clear();
@@ -316,12 +313,10 @@ public final class SixtySecondsIslands {
     /** 开局钩子（{@code SixtySecondsManager.begin}）：清跨局解锁态，为每队默认解锁全部 1 级港湾岛。 */
     public static void onGameStart(ServerLevel level) {
         Data data = get(level);
-        GARRISON_BOSSES.remove(level);
         data.teamUnlocked.clear();
         data.teamVisited.clear();
         data.lastIsland.clear();
         data.radioIntelDay.clear();
-        data.guardSpawned.clear();
         data.sailCooldown.clear();
         data.playerSailing.clear();
         data.playerReturnLockUntil.clear();
@@ -404,10 +399,9 @@ public final class SixtySecondsIslands {
             }
         }
 
+        Set<BlockPos> checked = new HashSet<>();
         for (ServerPlayer player : level.players()) {
-            if (player.isSpectator()) {
-                continue;
-            }
+            if (player.isSpectator()) continue;
             BlockPos pos = player.blockPosition();
             SixtySecondsIsland current = null;
             if (usesCoastline(level, data)) {
@@ -426,6 +420,9 @@ public final class SixtySecondsIslands {
                 data.lastIsland.remove(player.getUUID());
                 continue;
             }
+            if (now % 20 == 0 && SixtySecondsMonsterEntity.isValidPrey(player) && checked.add(current.dockPos())) {
+                IslandEncounters.visit(level, current, player, data);
+            }
             if (lastId != null && lastId == current.id) {
                 continue;
             }
@@ -433,138 +430,6 @@ public final class SixtySecondsIslands {
             onLanded(level, data, player, current);
         }
 
-        tickHardcoreGarrison(level, data);
-    }
-
-    /**
-     * 炼狱岛驻守 Boss 的「远离消失 / 靠近去重重生」管理（每 10 tick 一次）。
-     * <p>去重依据：维度内按 {@link SixtySecondsBossEntity#getHomeIslandId()} 索引存活驻守 Boss。
-     * 玩家全部远离岛心 {@code >HARDCORE_BOSS_DESPAWN_DIST} 时让驻守 Boss 消失；
-     * 玩家靠近 {@code <HARDCORE_BOSS_SPAWN_DIST} 且岛上无存活驻守 Boss 时重建一只。</p>
-     */
-    private static void tickHardcoreGarrison(ServerLevel level, Data data) {
-        if (level.getGameTime() % GARRISON_CHECK_INTERVAL != 0) {
-            return;
-        }
-        // 4/5 星岛都属于高危岛：前三天的 PvP 保护期不影响岛上 PVE。
-        // 只有存在高危岛时才进入实体查询，且本方法由外层每 10 tick 调用一次。
-        boolean anyDangerousIsland = false;
-        for (SixtySecondsIsland isl : data.save.islands) {
-            if (isl.level >= SixtySecondsBalance.AREA_BOSS_MIN_AREA_LEVEL
-                    || (isl.hardcore && isl.bossVariant != null)) {
-                anyDangerousIsland = true;
-                break;
-            }
-        }
-        if (!anyDangerousIsland) {
-            return;
-        }
-        // 1) 收集维度内所有存活的驻守 Boss（按岛 id 索引，天然去重）
-        //    按 Boss 类索引查询（Level.getEntities 内部按实体类存储，比遍历全维度所有实体高效）
-        Map<Integer, UUID> garrison = GARRISON_BOSSES.computeIfAbsent(level, ignored -> new HashMap<>());
-        garrison.entrySet().removeIf(entry -> {
-            net.minecraft.world.entity.Entity entity = level.getEntity(entry.getValue());
-            return !(entity instanceof SixtySecondsBossEntity boss)
-                    || boss.isRemoved() || !boss.isGarrisonBoss()
-                    || boss.getHomeIslandId() != entry.getKey();
-        });
-        double despawnSqr = SixtySecondsBalance.HARDCORE_BOSS_DESPAWN_DIST
-                * SixtySecondsBalance.HARDCORE_BOSS_DESPAWN_DIST;
-        double spawnSqr = SixtySecondsBalance.HARDCORE_BOSS_SPAWN_DIST
-                * SixtySecondsBalance.HARDCORE_BOSS_SPAWN_DIST;
-        for (SixtySecondsIsland island : data.save.islands) {
-            boolean dangerous = island.level >= SixtySecondsBalance.AREA_BOSS_MIN_AREA_LEVEL;
-            if (!dangerous && (!island.hardcore || island.bossVariant == null)) {
-                continue;
-            }
-            String legacyTag = net.exmo.sixty_seconds.logic.SixtySecondsAreaBossSystem.AREA_BOSS_REGION_TAG_PREFIX
-                    + "island_" + island.id;
-            for (SixtySecondsBossEntity legacy : level.getEntitiesOfClass(
-                    SixtySecondsBossEntity.class, island.cellBox().inflate(2.0),
-                    boss -> boss.getTags().contains(
-                            net.exmo.sixty_seconds.logic.SixtySecondsAreaBossSystem.AREA_BOSS_TAG)
-                            && boss.getTags().contains(legacyTag))) {
-                legacy.discard();
-            }
-            // 2) 该岛最近玩家与岛心的水平距离平方
-            double nearestSqr = Double.MAX_VALUE;
-            for (ServerPlayer player : level.players()) {
-                if (player.isSpectator()) {
-                    continue;
-                }
-                double dx = player.getX() - island.centerX;
-                double dz = player.getZ() - island.centerZ;
-                double d = dx * dx + dz * dz;
-                if (d < nearestSqr) {
-                    nearestSqr = d;
-                }
-            }
-            SixtySecondsBossEntity existing = null;
-            UUID existingId = garrison.get(island.id);
-            if (existingId != null && level.getEntity(existingId) instanceof SixtySecondsBossEntity boss
-                    && !boss.isRemoved() && boss.isGarrisonBoss()
-                    && boss.getHomeIslandId() == island.id) {
-                existing = boss;
-            }
-            if (existing == null && nearestSqr <= spawnSqr) {
-                List<SixtySecondsBossEntity> found = level.getEntitiesOfClass(
-                        SixtySecondsBossEntity.class, island.cellBox().inflate(2.0),
-                        boss -> boss.isAlive() && !boss.isRemoved()
-                                && boss.isGarrisonBoss()
-                                && boss.getHomeIslandId() == island.id);
-                if (!found.isEmpty()) {
-                    existing = found.get(0);
-                    garrison.put(island.id, existing.getUUID());
-                }
-            }
-            if (existing != null) {
-                // 有驻守 Boss：全部玩家远离则消失
-                if (nearestSqr > despawnSqr) {
-                    existing.discard();
-                    garrison.remove(island.id);
-                }
-            } else if (nearestSqr <= spawnSqr) {
-                // 无存活驻守 Boss 且玩家靠近：去重后重建一只
-                int bossLevel = Mth.clamp(island.level - 1
-                                + (island.hardcore ? SixtySecondsBalance.HARDCORE_BOSS_LEVEL_BONUS : 0),
-                        1, SixtySecondsBalance.AREA_BOSS_MAX_LEVEL);
-                SixtySecondsIslandGenerator.LevelPlacer placer =
-                        new SixtySecondsIslandGenerator.LevelPlacer(level, new java.util.LinkedHashMap<>());
-                BlockPos bossSpot = findIslandBossSpot(level, placer, island, level.random, 0.1, 0.7);
-                if (bossSpot == null) {
-                    continue;
-                }
-                SixtySecondsBossEntity.BossVariant variant = island.bossVariant != null
-                        ? island.bossVariant
-                        : SixtySecondsPveSystem.pickBossVariantPublic(level.random,
-                                SixtySecondsState.get(level).dayNumber);
-                SixtySecondsBossEntity boss = SixtySecondsPveSystem.spawnBoss(
-                        level, bossSpot, bossLevel, false, variant, false, false);
-                if (boss != null) {
-                    boss.setHomeIslandId(island.id);
-                    garrison.put(island.id, boss.getUUID());
-                }
-            }
-        }
-    }
-
-    private static BlockPos findIslandBossSpot(ServerLevel level,
-            SixtySecondsIslandGenerator.LevelPlacer placer, SixtySecondsIsland island,
-            RandomSource random, double minFraction, double maxFraction) {
-        for (int attempt = 0; attempt < 8; attempt++) {
-            BlockPos pos = SixtySecondsIslandGenerator.randomGround(
-                    placer, island, random, minFraction, maxFraction);
-            if (pos == null) {
-                continue;
-            }
-            if (level.getFluidState(pos).isEmpty()
-                    && level.getBlockState(pos).isAir()
-                    && level.getBlockState(pos.above()).isAir()
-                    && level.getBlockState(pos.below()).isSolidRender(level, pos.below())) {
-                return pos;
-            }
-        }
-        return null;
     }
 
     // ── 海图点位订阅（庇护所 + 队友；只在有人开着海图时推）──────────────────────
@@ -656,73 +521,10 @@ public final class SixtySecondsIslands {
             unlockForTeam(level, teamId, island,
                     Component.translatable(LANG + "unlocked_by_visit", island.name(), island.level));
         }
-        // 首登守岛怪：一小队，等级越高越强（每岛每局一次；后续增援靠 PVE 游荡怪）
-        // 海洋维度没有对局进行中，但同样需要在首次登岛时刷守岛怪
-        if ((SixtySecondsMod.isActive(level) || level.dimension() == SixtySeconds.OCEAN_DIMENSION)
-                && data.guardSpawned.add(island.id)
-                && SixtySecondsPveSystem.pveEnabled(level)) {
-            RandomSource rng = level.random;
-            // 炼狱岛：守岛怪更多、用更强 variant、血量额外加成；并固定驻守一只 Boss
-            boolean dangerous = island.level >= SixtySecondsBalance.AREA_BOSS_MIN_AREA_LEVEL;
-            int pack = 1 + island.level + rng.nextInt(2);
-            double hpMult = 1.0 + 0.15 * (island.level - 1);
-            if (dangerous) {
-                // 4/5 星岛首登就应当有明显的 PVE 压力，而不是只有少量普通怪。
-                pack += 2;
-                hpMult *= 1.30;
-            }
-            if (island.hardcore) {
-                pack += SixtySecondsBalance.HARDCORE_GUARD_EXTRA;
-                hpMult *= SixtySecondsBalance.HARDCORE_GUARD_HEALTH_MULT;
-            }
-            SixtySecondsIslandGenerator.LevelPlacer placer =
-                    new SixtySecondsIslandGenerator.LevelPlacer(level, new java.util.LinkedHashMap<>());
-            int spawnedGuards = 0;
-            for (int i = 0; i < pack; i++) {
-                BlockPos spot = SixtySecondsIslandGenerator.randomGround(placer, island, rng, 0.1, 0.7);
-                if (spot != null) {
-                    SixtySecondsMonsterEntity.Variant v;
-                    if (island.hardcore || dangerous) {
-                        v = SixtySecondsBalance.HARDCORE_GUARD_VARIANTS[
-                                rng.nextInt(SixtySecondsBalance.HARDCORE_GUARD_VARIANTS.length)];
-                    } else {
-                        v = SixtySecondsIslandGenerator.rollVariant(rng, island.level);
-                    }
-                    if (SixtySecondsPveSystem.createMonster(level, spot, v, hpMult, 1.0) != null) {
-                        spawnedGuards++;
-                    }
-                }
-            }
-            if (spawnedGuards < pack) {
-                data.guardSpawned.remove(island.id);
-            }
-            // 炼狱岛固定驻守一只 Boss（规划阶段决定的变体；首登一次性）
-            if (dangerous || (island.hardcore && island.bossVariant != null)) {
-                int bossLevel = Mth.clamp(island.level - 1
-                                + (island.hardcore ? SixtySecondsBalance.HARDCORE_BOSS_LEVEL_BONUS : 0),
-                        1, SixtySecondsBalance.AREA_BOSS_MAX_LEVEL);
-                BlockPos bossSpot = findIslandBossSpot(level, placer, island, rng, 0.1, 0.6);
-                if (bossSpot == null) {
-                    return;
-                }
-                SixtySecondsBossEntity.BossVariant variant = island.bossVariant != null
-                        ? island.bossVariant
-                        : SixtySecondsPveSystem.pickBossVariantPublic(level.random,
-                                SixtySecondsState.get(level).dayNumber);
-                SixtySecondsBossEntity boss = SixtySecondsPveSystem.spawnBoss(
-                        level, bossSpot, bossLevel, false, variant, false, false);
-                if (boss != null) {
-                    boss.setHomeIslandId(island.id);
-                    GARRISON_BOSSES.computeIfAbsent(level, ignored -> new HashMap<>())
-                            .put(island.id, boss.getUUID());
-                }
-                // 炼狱岛登场额外红色警报，强调驻守 Boss
-                SubtitleCommand.sendToPlayerTop(player,
-                        Component.translatable(LANG + "enter_hardcore").withStyle(ChatFormatting.DARK_RED,
-                                ChatFormatting.BOLD),
-                        Component.translatable(LANG + "enter_hardcore_sub").withStyle(ChatFormatting.RED),
-                        80, false);
-            }
+        if (island.hardcore && SixtySecondsPveSystem.pveEnabled(level)) {
+            SubtitleCommand.sendToPlayerTop(player,
+                    Component.translatable(LANG + "enter_hardcore").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD),
+                    Component.translatable(LANG + "enter_hardcore_sub").withStyle(ChatFormatting.RED), 80, false);
         }
     }
 
@@ -1305,7 +1107,7 @@ public final class SixtySecondsIslands {
     private static void load(ServerLevel level, Data data) {
         Path file = path(level);
         if (!Files.exists(file)) {
-            if (level.dimension().equals(SixtySeconds.OCEAN_DIMENSION)) data.save.terrainVersion = 1;
+            if (level.dimension().equals(SixtySeconds.OCEAN_DIMENSION)) data.save.terrainVersion = OceanGeneration.CURRENT;
             return;
         }
         try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {

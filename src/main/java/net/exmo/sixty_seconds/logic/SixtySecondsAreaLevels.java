@@ -2,7 +2,6 @@ package net.exmo.sixty_seconds.logic;
 
 import net.exmo.sixty_seconds.SixtySecondsBalance;
 import net.exmo.sixty_seconds.config.SixtySecondsConfig;
-import net.exmo.sixty_seconds.config.SixtySecondsConfigStore;
 import net.exmo.sixty_seconds.bridge.stubs.SubtitleCommand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.ChatFormatting;
@@ -50,11 +49,11 @@ public final class SixtySecondsAreaLevels {
      * 返回值 0 表示安全区（仅星级区域覆盖可产出 0；其余分支最低为 1）。
      */
     public static int levelAt(ServerLevel level, BlockPos pos) {
-        SixtySecondsConfig config = SixtySecondsConfigStore.current(level).orElse(null);
+        SixtySecondsConfig config = EncounterState.rules(level).config();
         return levelAt(level, pos, config);
     }
 
-    private static int levelAt(ServerLevel level, BlockPos pos, SixtySecondsConfig config) {
+    public static int levelAt(ServerLevel level, BlockPos pos, SixtySecondsConfig config) {
         // 1) 星级区域覆盖：最高优先级，可盖岛屿/门绑定；重叠时后加的覆盖先加的（倒序遍历取第一条命中）。
         SixtySecondsConfig.LevelRegion override = overrideAt(config, pos);
         if (override != null) {
@@ -102,7 +101,7 @@ public final class SixtySecondsAreaLevels {
         if (level.getGameTime() % 10 != 0) {
             return;
         }
-        SixtySecondsConfig config = SixtySecondsConfigStore.current(level).orElse(null);
+        SixtySecondsConfig config = EncounterState.rules(level).config();
         if (config == null || config.areaLevelOverrides == null || config.areaLevelOverrides.isEmpty()) {
             LAST_ANNOUNCED_REGIONS.remove(level);
             return;

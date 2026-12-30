@@ -148,6 +148,7 @@ public final class SixtySecondsState {
     public static final class Data {
         public SixtySecondsPhase phase = SixtySecondsPhase.INACTIVE;
         public int dayNumber = 0;
+        public net.minecraft.nbt.CompoundTag encounters = net.exmo.sixty_seconds.logic.EncounterState.fresh();
         public long phaseEndTick = 0L;
         /** 当前白天时长（tick），随难度压缩（见 SixtySecondsDifficulty#daytimeShortenTicks）；夜晚相应变长。整天总时长不变。 */
         public int daytimeTicks = net.exmo.sixty_seconds.SixtySecondsDayCycle.DAYTIME_TICKS;

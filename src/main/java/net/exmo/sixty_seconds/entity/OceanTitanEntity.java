@@ -20,8 +20,6 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.exmo.sixty_seconds.SixtySecondsBalance;
-import net.exmo.sixty_seconds.SixtySecondsMod;
-import net.exmo.sixty_seconds.state.SixtySecondsState;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.ChatFormatting;
@@ -163,11 +161,6 @@ public class OceanTitanEntity extends OceanCreatureEntity {
                 "textures/entity/" + getVariant().textureName + ".png");
     }
 
-    @Override
-    protected void registerGoals() {
-        super.registerGoals();
-    }
-
     // ══════════════════════ 招式系统 ══════════════════════
 
     @Override
@@ -176,23 +169,14 @@ public class OceanTitanEntity extends OceanCreatureEntity {
         this.bossEvent.setProgress(Mth.clamp(this.getHealth() / this.getMaxHealth(), 0.0F, 1.0F));
         if (!(level() instanceof ServerLevel serverLevel) || isRemoved()) return;
 
-        // ── titan 寿命 / 远离自动消失（参考普通 Boss 寿命 与 普通海洋生物远离消失）──
-        if (SixtySecondsMod.isActive(serverLevel)) {
-            if (titanSpawnDay < 0) {
-                titanSpawnDay = SixtySecondsState.get(serverLevel).dayNumber;
-            } else if (SixtySecondsState.get(serverLevel).dayNumber - titanSpawnDay
-                    >= SixtySecondsBalance.TITAN_MAX_LIFETIME_DAYS) {
+        if ((tickCount + getId()) % 20 == 0 && !getTags().contains(SixtySecondsMonsterEntity.ADMIN_SPAWN_TAG)) {
+            int today = net.exmo.sixty_seconds.logic.EncounterState.data(serverLevel).dayNumber;
+            if (titanSpawnDay < 0) titanSpawnDay = today;
+            awayTicks = nearestPlayerDistanceSqr() > (double) TITAN_DESPAWN_RADIUS * TITAN_DESPAWN_RADIUS ? awayTicks + 20 : 0;
+            if (awayTicks >= 600 || today - titanSpawnDay >= SixtySecondsBalance.TITAN_MAX_LIFETIME_DAYS) {
                 retreatToDeep(serverLevel);
                 return;
             }
-        }
-        // 玩家远离一定距离持续过久 → 潜回深海（参考普通海洋生物远离消失；无玩家时不消失）
-        double dSqr = nearestPlayerDistanceSqr();
-        if (dSqr == Double.MAX_VALUE
-                || dSqr > (double) TITAN_DESPAWN_RADIUS * TITAN_DESPAWN_RADIUS) {
-            if (++awayTicks > 600) { retreatToDeep(serverLevel); return; }
-        } else {
-            awayTicks = 0;
         }
 
         Variant v = getVariant();
@@ -236,7 +220,7 @@ public class OceanTitanEntity extends OceanCreatureEntity {
     private double nearestPlayerDistanceSqr() {
         double best = Double.MAX_VALUE;
         for (Player p : level().players()) {
-            if (p.isSpectator() || !p.isAlive()) continue;
+            if (!(p instanceof ServerPlayer sp) || !isValidOceanPrey(sp)) continue;
             best = Math.min(best, distanceToSqr(p));
         }
         return best;
@@ -351,6 +335,7 @@ public class OceanTitanEntity extends OceanCreatureEntity {
                 for (net.minecraft.world.entity.player.Player pl : level.getNearbyPlayers(
                         net.minecraft.world.entity.ai.targeting.TargetingConditions.DEFAULT,
                         null, new AABB(at).inflate(1.5))) {
+                    if (!(pl instanceof ServerPlayer candidate) || !isValidOceanPrey(candidate)) continue;
                     pl.hurt(damageSources().mobAttack(this), lvlDmg(7.0F));
                     Vec3 away = pl.position().subtract(position()).normalize();
                     pl.setDeltaMovement(away.x * 0.8, 0.3, away.z * 0.8);
@@ -416,10 +401,7 @@ public class OceanTitanEntity extends OceanCreatureEntity {
             addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20*5, 1));
             playSound(SoundEvents.ANVIL_LAND, 1.0F, 0.5F);
         } else if (slot == 1) {            // 藤壶召唤：召唤小怪助战
-            for (int i = 0; i < 3; i++) {
-                net.exmo.sixty_seconds.logic.OceanCreatureSpawner.spawnOceanFauna(
-                        level, blockPosition().offset(random.nextInt(9)-4, 1, random.nextInt(9)-4), random);
-            }
+            net.exmo.sixty_seconds.logic.OceanPopulation.summon(level, this, false);
             clientParticle(ParticleTypes.PORTAL, getX(), getY()+0.5, getZ(), 8);
             clientParticle(ParticleTypes.ENCHANTED_HIT, getX(), getY()+0.5, getZ(), 4);
             playSound(SoundEvents.SLIME_SQUISH, 1.0F, 0.6F);
@@ -429,6 +411,7 @@ public class OceanTitanEntity extends OceanCreatureEntity {
             for (net.minecraft.world.entity.player.Player pl : level.getNearbyPlayers(
                     net.minecraft.world.entity.ai.targeting.TargetingConditions.DEFAULT,
                     null, new AABB(c).inflate(8))) {
+                    if (!(pl instanceof ServerPlayer candidate) || !isValidOceanPrey(candidate)) continue;
                 pl.addEffect(new MobEffectInstance(MobEffects.POISON, 20*6, 1));
                 pl.hurt(damageSources().mobAttack(this), lvlDmg(5.0F));
             }
@@ -463,6 +446,7 @@ public class OceanTitanEntity extends OceanCreatureEntity {
                 for (net.minecraft.world.entity.player.Player pl : level.getNearbyPlayers(
                         net.minecraft.world.entity.ai.targeting.TargetingConditions.DEFAULT,
                         null, new AABB(at).inflate(1.8))) {
+                    if (!(pl instanceof ServerPlayer candidate) || !isValidOceanPrey(candidate)) continue;
                     pl.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 20*3, 0));
                 }
             }
@@ -552,6 +536,7 @@ public class OceanTitanEntity extends OceanCreatureEntity {
                 for (net.minecraft.world.entity.player.Player pl : level.getNearbyPlayers(
                         net.minecraft.world.entity.ai.targeting.TargetingConditions.DEFAULT,
                         null, new AABB(at).inflate(1.5))) {
+                    if (!(pl instanceof ServerPlayer candidate) || !isValidOceanPrey(candidate)) continue;
                     pl.hurt(damageSources().mobAttack(this), lvlDmg(8.0F));
                     pl.addEffect(new MobEffectInstance(MobEffects.POISON, 20*3, 0));
                 }
@@ -568,6 +553,7 @@ public class OceanTitanEntity extends OceanCreatureEntity {
             for (net.minecraft.world.entity.player.Player pl : level.getNearbyPlayers(
                     net.minecraft.world.entity.ai.targeting.TargetingConditions.DEFAULT,
                     null, new AABB(c).inflate(8))) {
+                    if (!(pl instanceof ServerPlayer candidate) || !isValidOceanPrey(candidate)) continue;
                 pl.addEffect(new MobEffectInstance(MobEffects.POISON, 20*6, 1));
                 pl.hurt(damageSources().mobAttack(this), lvlDmg(5.0F));
             }
@@ -602,10 +588,7 @@ public class OceanTitanEntity extends OceanCreatureEntity {
             }
             playSound(SoundEvents.WARDEN_SONIC_BOOM, 1.0F, 0.5F);
         } else if (slot == 1) {            // 召唤亡魂：召唤小怪助战
-            for (int i = 0; i < 3; i++) {
-                net.exmo.sixty_seconds.logic.OceanCreatureSpawner.spawnOceanFauna(
-                        level, blockPosition().offset(random.nextInt(9)-4, 1, random.nextInt(9)-4), random);
-            }
+            net.exmo.sixty_seconds.logic.OceanPopulation.summon(level, this, false);
             clientParticle(ParticleTypes.PORTAL, getX(), getY()+0.5, getZ(), 8);
             clientParticle(ParticleTypes.ENCHANTED_HIT, getX(), getY()+0.5, getZ(), 4);
             playSound(SoundEvents.SLIME_SQUISH, 1.0F, 0.6F);
@@ -631,6 +614,7 @@ public class OceanTitanEntity extends OceanCreatureEntity {
                 for (net.minecraft.world.entity.player.Player pl : level.getNearbyPlayers(
                         net.minecraft.world.entity.ai.targeting.TargetingConditions.DEFAULT,
                         null, new AABB(at).inflate(1.5))) {
+                    if (!(pl instanceof ServerPlayer candidate) || !isValidOceanPrey(candidate)) continue;
                     pl.hurt(damageSources().mobAttack(this), lvlDmg(12.0F));
                 }
             }
@@ -672,7 +656,7 @@ public class OceanTitanEntity extends OceanCreatureEntity {
         for (net.minecraft.world.entity.player.Player p : level.getNearbyPlayers(
                 net.minecraft.world.entity.ai.targeting.TargetingConditions.DEFAULT,
                 this, getBoundingBox().inflate(radius))) {
-            if (p instanceof ServerPlayer sp) out.add(sp);
+            if (p instanceof ServerPlayer sp && isValidOceanPrey(sp)) out.add(sp);
         }
         return out;
     }

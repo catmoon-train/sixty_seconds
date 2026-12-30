@@ -1,6 +1,7 @@
 package net.exmo.sixty_seconds.entity;
 
-import net.exmo.sixty_seconds.SixtySecondsMod;
+import net.exmo.sixty_seconds.logic.OceanPopulation;
+import net.exmo.sixty_seconds.logic.EncounterState;
 import net.exmo.sixty_seconds.component.SixtySecondsStatsComponent;
 import net.exmo.sixty_seconds.logic.SixtySecondsHealthSystem;
 import net.minecraft.core.BlockPos;
@@ -22,7 +23,6 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.PathType;
@@ -143,17 +143,26 @@ public abstract class OceanCreatureEntity extends PathfinderMob {
         return level.isUnobstructed(this);
     }
 
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new OceanMeleeAttackGoal(this, 1.0, true));
+        goalSelector.addGoal(1, new OceanSwimGoal(this, 0.6, 30));
+        goalSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.LookAtPlayerGoal(this, Player.class, 16.0F));
+        targetSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal(this));
+    }
+
     // ── 陆地惩罚 ─────────────────────────────────────────────────
     @Override
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel serverLevel)) return;
 
-        // The custom water MoveControl does not always wake up vanilla's
-        // NearestAttackableTargetGoal.  Acquire a real nearby player on the
-        // server as a fallback so sharks, fauna, floor monsters and bosses
-        // all share the same reliable target path.
-        if (tickCount % 20 == 0) {
+        // 按实体 ID 错开索敌与回收，海洋实体不再同时跑一套要求陆地可寻路的目标选择器。
+        if (tickCount == 1 || (tickCount + getId()) % 20 == 0) {
+            if (OceanPopulation.expired(serverLevel, this)) {
+                discard();
+                return;
+            }
             acquireOceanTarget(serverLevel);
         }
 
@@ -183,7 +192,7 @@ public abstract class OceanCreatureEntity extends PathfinderMob {
         }
 
         // 模式关闭时非持久生物自毁；管理员召唤实体豁免（只会被打死）
-        if (!SixtySecondsMod.isActive((ServerLevel) level()) && !isPersistenceRequired()
+        if ((tickCount + getId()) % 20 == 0 && !EncounterState.active(serverLevel) && !isPersistenceRequired()
                 && !this.getTags().contains(net.exmo.sixty_seconds.entity.SixtySecondsMonsterEntity.ADMIN_SPAWN_TAG)) {
             discard();
         }
@@ -194,13 +203,19 @@ public abstract class OceanCreatureEntity extends PathfinderMob {
         if (current instanceof ServerPlayer player
                 && player.isAlive()
                 && isValidOceanPrey(player)
-                && distanceToSqr(player) <= 64.0 * 64.0) {
+                && distanceToSqr(player) <= 64.0 * 64.0 && hasLineOfSight(player)) {
             return;
         }
 
-        net.minecraft.world.entity.player.Player nearest = level.getNearestPlayer(this, 64.0);
-        setTarget(nearest instanceof ServerPlayer player && isValidOceanPrey(player)
-                ? player : null);
+        if (current != null && !(current instanceof ServerPlayer) && current.isAlive()) return;
+        var nearest = EncounterState.nearest(this, 48);
+        if (nearest != null && hasLineOfSight(nearest)) setTarget(nearest);
+        else if (current != null) setTarget(null);
+    }
+
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        return (!(target instanceof ServerPlayer p) || isValidOceanPrey(p)) && super.canAttack(target);
     }
 
     @Override
@@ -286,6 +301,7 @@ public abstract class OceanCreatureEntity extends PathfinderMob {
                 double dz = this.wantedZ - creature.getZ();
                 double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
                 if (dist < 0.5) {
+                    this.operation = MoveControl.Operation.WAIT;
                     creature.setSpeed(0.0F);
                     return;
                 }
@@ -312,6 +328,7 @@ public abstract class OceanCreatureEntity extends PathfinderMob {
         private final OceanCreatureEntity creature;
         private final double speed;
         private final int interval;
+        private int until;
 
         public OceanSwimGoal(OceanCreatureEntity creature, double speed, int interval) {
             this.creature = creature;
@@ -329,7 +346,7 @@ public abstract class OceanCreatureEntity extends PathfinderMob {
         @Override
         public boolean canContinueToUse() {
             return creature.isInWater() && creature.getTarget() == null
-                    && !creature.getNavigation().isDone();
+                    && creature.tickCount < until && creature.getMoveControl().hasWanted();
         }
 
         @Override
@@ -340,7 +357,8 @@ public abstract class OceanCreatureEntity extends PathfinderMob {
                         creature.getRandom().nextInt(16) - 8,
                         creature.getRandom().nextInt(8) - 4,
                         creature.getRandom().nextInt(16) - 8);
-                if (creature.level().getFluidState(target).is(FluidTags.WATER)) {
+                if (creature.level().hasChunkAt(target) && creature.level().getFluidState(target).is(FluidTags.WATER)) {
+                    until = creature.tickCount + 60;
                     creature.getMoveControl().setWantedPosition(
                             target.getX() + 0.5, target.getY() + 0.5, target.getZ() + 0.5, speed);
                     return;
@@ -392,19 +410,22 @@ public abstract class OceanCreatureEntity extends PathfinderMob {
 
         @Override
         public void stop() {
-            this.attackTimer = 0;
+            mob.getMoveControl().setWantedPosition(mob.getX(), mob.getY(), mob.getZ(), 0);
         }
 
         @Override
         public void tick() {
             LivingEntity t = target();
-            if (t == null) return;
+            if (t == null || t instanceof ServerPlayer p && !isValidOceanPrey(p)) {
+                mob.setTarget(null);
+                return;
+            }
             mob.getLookControl().setLookAt(t, 30.0F, 30.0F);
             double reach = mob.getBbWidth() * 0.5 + t.getBbWidth() * 0.5 + 1.0;
             double d2 = mob.distanceToSqr(t);
             if (d2 <= reach * reach) {
                 // 进入攻击距离：直接造成伤害（攻击间隔与原版近战一致）
-                if (attackTimer <= 0) {
+                if (attackTimer <= 0 && mob.hasLineOfSight(t)) {
                     attackTimer = 20;
                     mob.doHurtTarget(t);
                 }

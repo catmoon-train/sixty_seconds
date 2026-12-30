@@ -92,7 +92,7 @@ public final class SixtySecondsOceanFeature extends Feature<NoneFeatureConfigura
             }
         }
         // 释放 BulkSectionAccess 的 section 锁后才走 ChunkAccess，不能按本块是否有陆地决定是否重放。
-        seabed.forEach(plan -> plan.writeTo(chunk));
-        land.forEach(plan -> plan.writeTo(chunk));
+        seabed.forEach(plan -> plan.writeTo(chunk, world, serverLevel.registryAccess()));
+        land.forEach(plan -> plan.writeTo(chunk, world, serverLevel.registryAccess()));
     }
 }

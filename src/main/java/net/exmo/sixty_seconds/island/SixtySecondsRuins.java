@@ -106,8 +106,12 @@ public final class SixtySecondsRuins {
      * 不会混入其它类型的抽取池。
      */
     static List<RuinPlan> plan(SixtySecondsIsland island, IntBinaryOperator terrain) {
+        return plan(island, false, terrain);
+    }
+
+    static List<RuinPlan> plan(SixtySecondsIsland island, boolean landmarks, IntBinaryOperator terrain) {
         if (island.isEvacuation || island.type == SixtySecondsIsland.Type.EVACUATION) return List.of();
-        if (island.shaped) return settlement(island, terrain);
+        if (island.shaped) return settlement(island, terrain, landmarks);
         List<RuinPlan> plans = new ArrayList<>();
         RandomSource rng = RandomSource.create(island.seed ^ 0x521A5L);
         int count = Math.min(TEMPLATE_COUNT, 2 + island.level / 2 + rng.nextInt(2));
@@ -161,7 +165,7 @@ public final class SixtySecondsRuins {
     private static final int[] DETOURS = {21, 14, 28, 34, 8, 17};
 
     /** 第一处为地标，大岛末尾另设可放弃的支线。只在通过地形校验后占用名额。 */
-    private static List<RuinPlan> settlement(SixtySecondsIsland island, IntBinaryOperator terrain) {
+    private static List<RuinPlan> settlement(SixtySecondsIsland island, IntBinaryOperator terrain, boolean landmarks) {
         List<RuinPlan> plans = new ArrayList<>();
         RandomSource layout = RandomSource.create(OceanGeneration.mix(island.seed ^ 0x521A5L));
         for (int t : EXCLUSIVE.getOrDefault(island.type, new int[0])) tryPlan(island, terrain, plans, t);
@@ -171,6 +175,11 @@ public final class SixtySecondsRuins {
         // 低星岛用求救烽火、渔商晾晒架、搁浅船三种线索串起附近附属点。
         int theme = island.level <= 2 ? layout.nextInt(3) : -1;
         int count = small ? 1 : large ? 3 + layout.nextInt(3) : 2 + layout.nextInt(2);
+        if (landmarks && plans.isEmpty() && !small && CoastalSites.defenseIsland(island)) {
+            if (island.level >= 4) tryPlan(island, terrain, plans, CoastalSites.POST);
+            if (plans.isEmpty()) tryPlan(island, terrain, plans, 7);
+            if (!plans.isEmpty()) tryPlan(island, terrain, plans, 4);
+        }
         for (int slot = plans.size(); slot < count + (large ? 1 : 0); slot++) {
             boolean detour = slot == count;
             int[] pool = small ? SMALL_SITES : detour ? DETOURS : slot == 0 ? LANDMARKS : SUPPORT;
@@ -211,7 +220,7 @@ public final class SixtySecondsRuins {
         Rotation initial = Rotation.getRandom(island.shaped ? RandomSource.create(OceanGeneration.mix(seed ^ 0xD1AEL)) : rng);
         var site = RuinPlan.SiteKey.land(island, template);
         RuinPlan.Layout layout = layout(template, seed, island.level, island.shaped && (plans.isEmpty() || detour));
-        boolean shore = SHORE[template];
+        boolean shore = template < SHORE.length && SHORE[template];
         // 幽匿神殿额外尝试低坡外圈，不为保底穿过邻岛或撤离点。
         int attempts = template == 39 ? 128 : 64;
         for (int attempt = 0; attempt < attempts; attempt++) {
@@ -228,7 +237,8 @@ public final class SixtySecondsRuins {
             }
             int y = terrain.applyAsInt(x, z);
             if (y < island.seaY || (shore && y > island.seaY + 3)) continue;
-            Rotation rotation = hasPier(template) ? outward(x - island.centerX, z - island.centerZ) : initial;
+            Rotation rotation = template == CoastalSites.POST ? outward(island.dockX - x, island.dockZ - z).getRotated(Rotation.COUNTERCLOCKWISE_90)
+                    : hasPier(template) ? outward(x - island.centerX, z - island.centerZ) : initial;
             RuinPlan.Bounds bounds = layout.bounds(x, z, rotation);
             if (bounds.intersects(island.dockX - 12, island.dockZ - 12, island.dockX + 12, island.dockZ + 12)
                     || plans.stream().anyMatch(p -> bounds.intersects(p.bounds()))) continue;
@@ -254,6 +264,7 @@ public final class SixtySecondsRuins {
     }
 
     private static RuinPlan.Layout layout(int template, long seed, int level, boolean objective) {
+        if (template == CoastalSites.POST) return CoastalSites.post(seed, level);
         RuinPlan.Layout layout = new RuinPlan.Layout();
         if (hasPier(template)) layout.allowPier();
         build(layout, template, BlockPos.ZERO, RandomSource.create(seed ^ 0xB01DL), level);
