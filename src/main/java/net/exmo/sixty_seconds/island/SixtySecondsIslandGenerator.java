@@ -26,10 +26,11 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.exmo.sixty_seconds.SixtySeconds;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collections;
+import java.util.BitSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 海岛程序化生成器：值噪声（fBm）岛屿地形 + 按等级色板 + 树木岩石 + 废墟/物资箱/怪物，
@@ -60,6 +61,9 @@ public final class SixtySecondsIslandGenerator {
     public static final int HEIGHT_ABOVE_SEA = 72;
     /** 岸线阈值：landValue 大于它即为陆地。 */
     public static final float LAND_THRESHOLD = 0.12F;
+    static final double SHAPE_LIMIT = 1.35;
+    /** 两座岛的接缝高差达到 3 格时，最多向周围延伸一个区块的缓坡。 */
+    static final int JOIN_RADIUS = 16;
     /**
      * 每 tick 建造的<b>时间预算</b>（纳秒）：onTick 一直跑工作项直到超过此预算就让出，交还本 tick 给正常逻辑。
      * 按耗时自适应比固定项数更稳——重 patch 一 tick 少跑几项、轻项多跑几项，既不卡也不触发看门狗（60s/tick）。
@@ -123,7 +127,7 @@ public final class SixtySecondsIslandGenerator {
         double dx = worldX - island.centerX;
         double dz = worldZ - island.centerZ;
         double d = Math.sqrt(dx * dx + dz * dz) / island.radius;
-        if (d > 1.35) {
+        if (d > SHAPE_LIMIT) {
             return 0;
         }
         float n = fbm(island.seed, worldX * 0.02, worldZ * 0.02, 4);
@@ -133,7 +137,7 @@ public final class SixtySecondsIslandGenerator {
             // d=0 → center of lagoon (low), d≈0.55 → reef ring (peak), d>0.9 → outer slope
             float ring = d < 0.2F ? 0.08F + 0.12F * n
                     : d < 0.7F ? 0.35F + 0.9F * n * (float) Math.sin(d * Math.PI / 0.7F)
-                            : (float) ((1.0 - d / 1.35) * (0.3F + 0.7F * n));
+                            : (float) ((1.0 - d / SHAPE_LIMIT) * (0.3F + 0.7F * n));
             return Math.max(0, ring);
         }
         float radial = (float) (1.0 - Math.pow(d, 1.9));
@@ -296,10 +300,16 @@ public final class SixtySecondsIslandGenerator {
     public static final class PrimerPlacer extends Placer {
         final BulkSectionAccess bsa;
         final int minX, minZ, maxX, maxZ; // 本 chunk 世界坐标范围（含）
+        private final @Nullable BitSet landColumns;
 
         PrimerPlacer(BulkSectionAccess bsa, int minX, int minZ) {
+            this(bsa, minX, minZ, null);
+        }
+
+        PrimerPlacer(BulkSectionAccess bsa, int minX, int minZ, @Nullable BitSet landColumns) {
             super(new LinkedHashMap<>());
             this.bsa = bsa;
+            this.landColumns = landColumns;
             this.minX = minX;
             this.minZ = minZ;
             this.maxX = minX + 15;
@@ -307,8 +317,11 @@ public final class SixtySecondsIslandGenerator {
         }
 
         private boolean inChunk(BlockPos pos) {
-            return pos.getX() >= minX && pos.getX() <= maxX
-                    && pos.getZ() >= minZ && pos.getZ() <= maxZ;
+            return inChunk(pos.getX(), pos.getZ());
+        }
+
+        private boolean inChunk(int x, int z) {
+            return x >= minX && x <= maxX && z >= minZ && z <= maxZ;
         }
 
         @Override
@@ -340,7 +353,8 @@ public final class SixtySecondsIslandGenerator {
 
         @Override
         public boolean contains(int x, int z) {
-            return inChunk(new BlockPos(x, 0, z));
+            // 只约束装饰选点，不沿两岛的交界线切断树冠或建筑。
+            return inChunk(x, z) && (landColumns == null || landColumns.get((z - minZ) * PATCH + x - minX));
         }
     }
 
@@ -536,53 +550,100 @@ public final class SixtySecondsIslandGenerator {
         return island.seaY + (int) h;
     }
 
+    /** 环礁的外坡可超出基准半径和水裙边；区块筛选和逐列采样必须使用同一范围。 */
+    static int terrainRadius(SixtySecondsIsland island) {
+        int outer = island.radius + WATER_SKIRT;
+        return island.type == SixtySecondsIsland.Type.CORAL
+                ? Math.max(outer, (int) Math.ceil(island.radius * SHAPE_LIMIT)) : outer;
+    }
 
+    record TerrainColumn(SixtySecondsIsland island, int surface, float value) {
+        boolean isLand() {
+            return value > LAND_THRESHOLD;
+        }
 
-    // ── 装饰：树木 / 岩石 / 植被 ───────────────────────────────────────────
+        boolean dropsTo(@Nullable TerrainColumn neighbor) {
+            return neighbor != null && neighbor.island != island && neighbor.isLand()
+                    && surface - neighbor.surface >= 3;
+        }
 
-    /**
-     * 与 {@link #buildPatch(Placer, List, SixtySecondsIsland, int, int, int, int)} 相同形状，
-     * 但直接写入 worldgen 阶段的 {@code ChunkAccess} primer（通过 {@link BulkSectionAccess}），
-     * 不触发任何方块更新/光照重算。用于海洋世界的地形生成 Feature，避免在主线程
-     * 对已加载区块同步 setBlock 导致的卡死（参照 LostCities 的 Feature.place 写法）。
-     * <p>重叠区域融合：每列取覆盖本列且 landValue 最大的岛为主导（并列时 id 小者优先），
-     * 仅主导岛负责该列成形，使相邻岛屿的陆地自然连成一片，而非被后建的岛切开。
-     */
-    static void buildPatchPrimer(BulkSectionAccess bsa, List<SixtySecondsIsland> all,
-            SixtySecondsIsland island, int x0, int z0, int x1, int z1) {
-        int rOuter = island.radius + WATER_SKIRT;
-        Palette pal = palette(island);
+        boolean above(TerrainColumn other) {
+            if (isLand() != other.isLand()) return isLand();
+            if (surface != other.surface) return surface > other.surface;
+            if (value != other.value) return value > other.value;
+            if (island.id != other.island.id) return island.id < other.island.id;
+            return island.seed < other.island.seed;
+        }
+    }
+
+    /** 取各岛实际地形的并集。不同生态的高度曲线不同，不能仅按 landValue 选岛。 */
+    static @Nullable TerrainColumn columnAt(List<SixtySecondsIsland> islands, int x, int z) {
+        TerrainColumn best = null;
+        for (SixtySecondsIsland island : islands) {
+            int reach = terrainRadius(island);
+            double distSqr = island.distSqr(x + 0.5, z + 0.5);
+            if (distSqr > (double) reach * reach) continue;
+
+            float value = landValue(island, x, z);
+            int surface = value > LAND_THRESHOLD ? surfaceY(island, x, z, value)
+                    : island.seaY - 2 - (int) (2 * fbm(island.seed ^ 77L, x * 0.08, z * 0.08, 2));
+            TerrainColumn column = new TerrainColumn(island, surface, value);
+            if (best == null || column.above(best)) best = column;
+        }
+        return best;
+    }
+
+    /** 从陡峭接缝的高侧向外铺坡，只抬高已有陆地。采样包含区块外一圈，不依赖邻块生成顺序。 */
+    static int[] joinFloors(List<SixtySecondsIsland> islands, int x0, int z0) {
+        int[] floors = new int[PATCH * PATCH];
+        if (islands.size() < 2) return floors;
+
+        int span = PATCH + JOIN_RADIUS * 2;
+        TerrainColumn[][] raw = new TerrainColumn[span][span];
+        for (int x = 0; x < span; x++) {
+            for (int z = 0; z < span; z++) {
+                raw[x][z] = columnAt(islands, x0 + x - JOIN_RADIUS, z0 + z - JOIN_RADIUS);
+            }
+        }
+        for (int x = 1; x < span - 1; x++) {
+            for (int z = 1; z < span - 1; z++) {
+                TerrainColumn high = raw[x][z];
+                if (high == null || !high.isLand()) continue;
+                if (!high.dropsTo(raw[x - 1][z]) && !high.dropsTo(raw[x + 1][z])
+                        && !high.dropsTo(raw[x][z - 1]) && !high.dropsTo(raw[x][z + 1])) continue;
+
+                // 通常每格降低一格；山体很高时加大坡度，让坡脚在采样范围内回到海平面。
+                double slope = Math.max(1.0, (high.surface() - high.island().seaY) / (double) JOIN_RADIUS);
+                for (int i = 0; i < floors.length; i++) {
+                    int dx = i % PATCH + JOIN_RADIUS - x, dz = i / PATCH + JOIN_RADIUS - z;
+                    double distance = Math.sqrt(dx * dx + dz * dz);
+                    int y = high.surface() - (int) Math.round(distance * slope);
+                    floors[i] = Math.max(floors[i], y);
+                }
+            }
+        }
+        return floors;
+    }
+
+    /** 每列仅写一次，返回各岛露出的陆地列，供后续装饰和废墟选点。 */
+    static Map<SixtySecondsIsland, BitSet> buildPatchPrimer(BulkSectionAccess bsa,
+            List<SixtySecondsIsland> islands, int x0, int z0) {
+        Map<SixtySecondsIsland, BitSet> land = new LinkedHashMap<>();
+        Map<SixtySecondsIsland, Palette> palettes = new IdentityHashMap<>();
         BlockState water = Blocks.WATER.defaultBlockState();
-        int yMin = island.seaY - DEPTH_BELOW_SEA;
-        int yMax = island.seaY + HEIGHT_ABOVE_SEA;
-        for (int x = x0; x <= x1; x++) {
-            for (int z = z0; z <= z1; z++) {
-                double distSqr = island.distSqr(x + 0.5, z + 0.5);
-                if (distSqr > (double) rOuter * rOuter) {
-                    continue;
-                }
-                // 重叠融合：取覆盖本列且 landValue 最大的岛主导；本岛非主导则跳过，
-                // 交由其主导岛在自己的 patch 轮次成形，避免把邻居陆地误判成海而切开。
-                SixtySecondsIsland dom = island;
-                float best = landValue(island, x, z);
-                for (SixtySecondsIsland o : all) {
-                    if (o == island) {
-                        continue;
-                    }
-                    float lv = landValue(o, x, z);
-                    if (lv > best || (lv == best && o.id < island.id)) {
-                        best = lv;
-                        dom = o;
-                    }
-                }
-                if (dom != island) {
-                    continue;
-                }
-                float landVal = best;
-                boolean land = landVal > LAND_THRESHOLD;
-                int surface = land ? surfaceY(island, x, z, landVal) : island.seaY - 2
-                        - (int) (2 * fbm(island.seed ^ 77L, x * 0.08, z * 0.08, 2));
-                if (land) {
+        int[] floors = joinFloors(islands, x0, z0);
+        for (int x = x0; x < x0 + PATCH; x++) {
+            for (int z = z0; z < z0 + PATCH; z++) {
+                TerrainColumn column = columnAt(islands, x, z);
+                if (column == null) continue;
+                SixtySecondsIsland island = column.island();
+                Palette pal = palettes.computeIfAbsent(island, SixtySecondsIslandGenerator::palette);
+                int yMin = island.seaY - DEPTH_BELOW_SEA;
+                int surface = column.surface();
+                if (column.isLand()) {
+                    int index = (z - z0) * PATCH + x - x0;
+                    surface = Math.max(surface, floors[index]);
+                    land.computeIfAbsent(island, key -> new BitSet(PATCH * PATCH)).set(index);
                     boolean beach = surface <= island.seaY;
                     float topNoise = fbm(island.seed ^ 31L, x * 0.11, z * 0.11, 2);
                     for (int y = yMin; y <= surface; y++) {
@@ -597,13 +658,13 @@ public final class SixtySecondsIslandGenerator {
                         setPrimer(bsa, x, y, z, state);
                     }
                 } else {
-                    boolean rim = distSqr > (double) (rOuter - 2) * (rOuter - 2);
                     for (int y = yMin; y <= island.seaY; y++) {
-                        setPrimer(bsa, x, y, z, y <= surface || rim ? pal.seabed() : water);
+                        setPrimer(bsa, x, y, z, y <= surface ? pal.seabed() : water);
                     }
                 }
             }
         }
+        return land;
     }
 
     /** 直接写 primer（不触发更新），参照 LostCities 的 SectionCache.setBlock 写法。 */
@@ -613,6 +674,8 @@ public final class SixtySecondsIslandGenerator {
             section.setBlockState(x & 15, y & 15, z & 15, state, false);
         }
     }
+
+    // ── 装饰：树木 / 岩石 / 植被 ───────────────────────────────────────────
 
     static void decorate(Placer p, SixtySecondsIsland island) {
         RandomSource rng = RandomSource.create(island.seed ^ 0xDEC0L);

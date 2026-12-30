@@ -19,7 +19,9 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 
+import java.util.BitSet;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 海洋世界地形生成（worldgen feature 路径）。
@@ -34,10 +36,6 @@ public final class SixtySecondsOceanFeature extends Feature<NoneFeatureConfigura
 
     static final int BEDROCK_Y = 10;
     static final int SAND_TOP = 12;
-    /** 区域网格边长（方块），需与 SixtySecondsOceanWorldGen.REGION_BLOCKS 保持一致。 */
-    static final int REGION = SixtySecondsOceanWorldGen.REGION_BLOCKS;
-    /** 岛屿 cell 额外的搜索半径（格）。 */
-    static final int NEIGHBOR_MARGIN = SixtySecondsOceanWorldGen.NEIGHBOR_MARGIN;
 
     public static final DeferredRegister<Feature<?>> FEATURES =
             DeferredRegister.create(Registries.FEATURE, SixtySeconds.MOD_ID);
@@ -92,44 +90,26 @@ public final class SixtySecondsOceanFeature extends Feature<NoneFeatureConfigura
             // 1b) 海床废墟城市（20 种建筑，物资箱多于海岛）
             writeSeabedCities(bsa, x0, z0, x1, z1, worldSeed, seaY);
             // 2) 岛屿骨架 + 装饰 + 废墟 + 物资箱
-            writeIslands(bsa, serverLevel, config, x0, z0, x1, z1, worldSeed);
+            writeIslands(bsa, config, x0, z0, x1, z1, worldSeed);
         }
     }
 
-    /** 写海床 + 岛屿（经 BulkSectionAccess 直接写 primer，无更新开销，feature 内高效）。 */
-    private static void writeIslands(BulkSectionAccess bsa, ServerLevel level,
-                              SixtySecondsConfig config, int x0, int z0, int x1, int z1, long worldSeed) {
-        // 关键修复：planRegion 以 regionX*REGION 为原点，故 chunk 原点直接 floorDiv 对齐，
-        // 不可再加 NEIGHBOR_MARGIN（512），否则地形会与海图坐标错位。
-        int regX0 = Math.floorDiv(x0, REGION);
-        int regX1 = Math.floorDiv(x1, REGION);
-        int regZ0 = Math.floorDiv(z0, REGION);
-        int regZ1 = Math.floorDiv(z1, REGION);
-        // 额外纳入相邻区域：岛屿单元格可能跨入本 chunk，保证边界处的岛不被截断
-        for (int rx = regX0 - 1; rx <= regX1 + 1; rx++) {
-            for (int rz = regZ0 - 1; rz <= regZ1 + 1; rz++) {
-                List<SixtySecondsIsland> islands = SixtySecondsOceanWorldGen.planRegion(rx, rz, config, worldSeed);
-                for (SixtySecondsIsland island : islands) {
-                    int cell = island.radius + SixtySecondsIslandGenerator.WATER_SKIRT;
-                    if (x1 < island.centerX - cell || x0 > island.centerX + cell) {
-                        continue;
-                    }
-                    if (z1 < island.centerZ - cell || z0 > island.centerZ + cell) {
-                        continue;
-                    }
-                    // 岛屿骨架（陆地/岸边）
-                    SixtySecondsIslandGenerator.buildPatchPrimer(bsa, islands, island, x0, z0, x1, z1);
-                    // 装饰（树/岩石/植被）与废墟/物资箱：经 PrimerPlacer 逐块写入，越界列自动跳过，
-                    // 因此每座岛只落成本区块内的那一块，随玩家探索逐 chunk 出现。
-                    SixtySecondsIslandGenerator.PrimerPlacer placer =
-                            new SixtySecondsIslandGenerator.PrimerPlacer(bsa, x0, z0);
-                    SixtySecondsIslandGenerator.decorate(placer, island);
-                    if (!island.isEvacuation) {
-                        SixtySecondsRuins.placeAll(placer, island);
-                    }
-                }
+    /** 先合并所有相交区域的岛体，再在最终地表放置装饰，避免后写的水裙边切开邻岛。 */
+    private static void writeIslands(BulkSectionAccess bsa, SixtySecondsConfig config,
+            int x0, int z0, int x1, int z1, long worldSeed) {
+        List<SixtySecondsIsland> islands = SixtySecondsOceanWorldGen.islandsForChunk(
+                x0, z0, x1, z1, config, worldSeed);
+        if (islands.isEmpty()) return;
+
+        Map<SixtySecondsIsland, BitSet> land = SixtySecondsIslandGenerator.buildPatchPrimer(bsa, islands, x0, z0);
+        land.forEach((island, columns) -> {
+            SixtySecondsIslandGenerator.PrimerPlacer placer =
+                    new SixtySecondsIslandGenerator.PrimerPlacer(bsa, x0, z0, columns);
+            SixtySecondsIslandGenerator.decorate(placer, island);
+            if (!island.isEvacuation) {
+                SixtySecondsRuins.placeAll(placer, island);
             }
-        }
+        });
     }
 
     /** 写海床 primer（含 20 种水下地形，不触发更新）。 */

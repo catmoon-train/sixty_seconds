@@ -6,9 +6,9 @@ import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 海洋世界（海岛地图）的程序化生成辅助：负责把世界按“区域”划分，
@@ -28,20 +28,43 @@ public final class SixtySecondsOceanWorldGen {
     /** 区域邻接外扩方块数（岛屿半径可能跨区，生成时向四周多算一圈）。 */
     public static final int NEIGHBOR_MARGIN = 512;
 
-    /** 单区域内岛屿列表的缓存（按区域哈希）。 */
-    private static final Map<Long, List<SixtySecondsIsland>> REGIONS = new HashMap<>();
+    /** 区块可并行生成；不同世界和规划配置不能共用同一坐标的岛屿列表。 */
+    private record RegionKey(int x, int z, long seed, int seaY, float evacuationChance) {}
+    private static final Map<RegionKey, List<SixtySecondsIsland>> REGIONS = new ConcurrentHashMap<>();
+
+    /** 同时收集区块及过渡带内的岛，保证跨区域和跨区块的坡面使用相同的采样结果。 */
+    static List<SixtySecondsIsland> islandsForChunk(int x0, int z0, int x1, int z1,
+            SixtySecondsConfig config, long worldSeed) {
+        List<SixtySecondsIsland> result = new ArrayList<>();
+        int pad = SixtySecondsIslandGenerator.JOIN_RADIUS;
+        for (int rx = Math.floorDiv(x0, REGION_BLOCKS) - 1; rx <= Math.floorDiv(x1, REGION_BLOCKS) + 1; rx++) {
+            for (int rz = Math.floorDiv(z0, REGION_BLOCKS) - 1; rz <= Math.floorDiv(z1, REGION_BLOCKS) + 1; rz++) {
+                for (SixtySecondsIsland island : planRegion(rx, rz, config, worldSeed)) {
+                    int reach = SixtySecondsIslandGenerator.terrainRadius(island);
+                    int x = Math.clamp(island.centerX, x0 - pad, x1 + pad);
+                    int z = Math.clamp(island.centerZ, z0 - pad, z1 + pad);
+                    if (island.distSqr(x + 0.5, z + 0.5) <= (double) reach * reach) {
+                        result.add(island);
+                    }
+                }
+            }
+        }
+        return result;
+    }
 
     public static List<SixtySecondsIsland> planRegion(int regionX, int regionZ, SixtySecondsConfig config, long worldSeed) {
-        long key = ((long) regionX << 32) ^ (long) regionZ;
-        List<SixtySecondsIsland> cached = REGIONS.get(key);
-        if (cached != null) {
-            return cached;
-        }
-        long hash = hashRegion(regionX, regionZ, worldSeed);
+        int seaY = config.oceanSeaY > 0 ? config.oceanSeaY : 80;
+        RegionKey key = new RegionKey(regionX, regionZ, worldSeed, seaY, config.evacuationIslandChance);
+        return REGIONS.computeIfAbsent(key, SixtySecondsOceanWorldGen::generateRegion);
+    }
+
+    private static List<SixtySecondsIsland> generateRegion(RegionKey key) {
+        int regionX = key.x(), regionZ = key.z();
+        long hash = hashRegion(regionX, regionZ, key.seed());
         WorldgenRandom rng = new WorldgenRandom(new XoroshiroRandomSource(hash));
         // 每个区域确定性地生成 6~10 座岛屿不等；具体间距由下方拒绝采样保证至少达到最低间隔标准。
         int count = 6 + rng.nextInt(5);
-        int seaY = config.oceanSeaY > 0 ? config.oceanSeaY : 80;
+        int seaY = key.seaY();
         int base = SixtySecondsIslandGenerator.DEFAULT_BASE_RADIUS;
         int originX = regionX * REGION_BLOCKS;
         int originZ = regionZ * REGION_BLOCKS;
@@ -51,7 +74,7 @@ public final class SixtySecondsOceanWorldGen {
                 * SixtySecondsIsland.Size.LARGE.radiusMult)
                 + SixtySecondsIsland.Size.LARGE.levelRadiusBonus * 5
                 + SixtySecondsIsland.Size.LARGE.radiusVariance;            // 大岛可能的最大半径 ≈ 396
-        int landReach = (int) (maxR * 1.35);                              // 岸线最大外延
+        int landReach = (int) (maxR * SixtySecondsIslandGenerator.SHAPE_LIMIT); // 岸线最大外延
         int crossNeed = maxR * 2 + SixtySecondsIslandGenerator.WATER_SKIRT * 2 + 16
                 + Math.max((int) (maxR * 2 * SixtySecondsIslandGenerator.ISLAND_SPACING_MULT),
                 SixtySecondsIslandGenerator.ISLAND_MIN_GAP);             // 两最大岛所需最小中心距
@@ -138,7 +161,7 @@ public final class SixtySecondsOceanWorldGen {
             islands.add(island);
         }
         // 稀有撤离点岛屿：每片群岛以低概率<b>额外生成</b>一座专门的撤离点岛（不改造现有岛）。
-        if (rng.nextFloat() < Math.max(0.0F, Math.min(1.0F, config.evacuationIslandChance))) {
+        if (rng.nextFloat() < Math.max(0.0F, Math.min(1.0F, key.evacuationChance()))) {
             SixtySecondsIsland evac = new SixtySecondsIsland();
             evac.id = (regionX * 100000 + regionZ * 1000) + 90000 + islands.size();
             evac.evacNameIndex = rng.nextInt(SixtySecondsIsland.EVAC_NAME_COUNT);
@@ -190,7 +213,6 @@ public final class SixtySecondsOceanWorldGen {
             evac.dockZ = evac.centerZ;
             islands.add(evac);
         }
-        REGIONS.put(key, islands);
         return islands;
     }
 
@@ -203,6 +225,6 @@ public final class SixtySecondsOceanWorldGen {
     }
 
     public static void resetRegion(int regionX, int regionZ) {
-        REGIONS.remove(((long) regionX << 32) ^ (long) regionZ);
+        REGIONS.keySet().removeIf(key -> key.x() == regionX && key.z() == regionZ);
     }
 }
