@@ -533,7 +533,8 @@ public final class SixtySecondsRvSystem {
             double rad = Math.sqrt(rng.nextDouble()) * (island.radius * 0.9);
             int x = island.centerX + (int) Math.round(Math.cos(ang) * rad);
             int z = island.centerZ + (int) Math.round(Math.sin(ang) * rad);
-            if (island.distSqr(x, z) > (double) island.radius * island.radius) {
+            if (island.shaped ? !SixtySecondsIslands.belongsTo(level, island, new BlockPos(x, island.seaY, z))
+                    : island.distSqr(x, z) > (double) island.radius * island.radius) {
                 continue;
             }
             int y = findSurfaceY(level, x, z,

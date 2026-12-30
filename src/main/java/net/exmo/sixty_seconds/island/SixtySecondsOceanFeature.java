@@ -1,8 +1,6 @@
 package net.exmo.sixty_seconds.island;
 
 import net.exmo.sixty_seconds.SixtySeconds;
-import net.exmo.sixty_seconds.config.SixtySecondsConfig;
-import net.exmo.sixty_seconds.config.SixtySecondsConfigStore;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -25,9 +23,6 @@ import java.util.List;
  * 自定义 OceanChunkGenerator 在 FEATURES 阶段直接调用 generateChunk。
  */
 public final class SixtySecondsOceanFeature extends Feature<NoneFeatureConfiguration> {
-
-    static final int BEDROCK_Y = 10;
-    static final int SAND_TOP = 12;
 
     public static final DeferredRegister<Feature<?>> FEATURES =
             DeferredRegister.create(Registries.FEATURE, SixtySeconds.MOD_ID);
@@ -71,24 +66,28 @@ public final class SixtySecondsOceanFeature extends Feature<NoneFeatureConfigura
         if (!serverLevel.dimension().equals(SixtySeconds.OCEAN_DIMENSION)) {
             return;
         }
-        SixtySecondsConfig config = SixtySecondsConfigStore.current(serverLevel)
-                .orElseGet(SixtySecondsConfig::new);
         ChunkAccess chunk = level.getChunk(cx >> 4, cz >> 4);
         // 不通过 feature 重铺已完成的区块，也不回填旧存档。
         if (chunk.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES)) return;
-        long seed = serverLevel.getSeed();
-        List<SixtySecondsIsland> islands = SixtySecondsOceanWorldGen.islandsForChunk(cx, cz, cx + 15, cz + 15, config, seed);
-        List<RuinPlan> seabed = OceanRuinPlanner.seabed(cx, cz, config, seed);
-        List<RuinPlan> land = OceanRuinPlanner.land(cx, cz, islands, config, seed);
+        OceanGeneration world = OceanGeneration.of(serverLevel);
+        var islands = SixtySecondsOceanWorldGen.islandsForChunk(cx, cz, cx + 15, cz + 15, world);
+        var columns = SixtySecondsIslandGenerator.patch(islands, cx, cz);
+        List<RuinPlan> seabed = OceanRuinPlanner.seabed(cx, cz, world);
+        List<RuinPlan> land = OceanRuinPlanner.land(cx, cz, islands, world);
         BitSet seaMask = new BitSet(256), landMask = new BitSet(256);
         seabed.forEach(plan -> plan.bounds().reserve(seaMask, cx, cz));
         land.forEach(plan -> plan.bounds().reserve(landMask, cx, cz));
 
         try (BulkSectionAccess bsa = new BulkSectionAccess(level)) {
-            OceanSeabedTerrain.applyChunk(bsa, cx, cz, cx + 15, cz + 15, config.oceanSeaY, seed, seaMask);
+            OceanSeabedTerrain.applyChunk(bsa, cx, cz, world, seaMask, columns);
             if (!islands.isEmpty()) {
-                var columns = SixtySecondsIslandGenerator.buildPatchPrimer(bsa, islands, cx, cz);
-                columns.forEach((island, owned) -> SixtySecondsIslandGenerator.decorate(
+                for (var island : islands) if (island.shaped) {
+                    new RuinPlan.Bounds(island.dockX - 4, island.dockZ - 4, island.dockX + 4, island.dockZ + 4)
+                            .reserve(landMask, cx, cz);
+                }
+                var landColumns = SixtySecondsIslandGenerator.buildPatchPrimer(bsa, columns, cx, cz);
+                OceanRuinPlanner.trails(bsa, cx, cz, islands, world, columns, landMask);
+                landColumns.forEach((island, owned) -> SixtySecondsIslandGenerator.decorate(
                         new SixtySecondsIslandGenerator.PrimerPlacer(bsa, cx, cz, owned, landMask), island));
             }
         }

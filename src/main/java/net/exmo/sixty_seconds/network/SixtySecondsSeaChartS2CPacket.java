@@ -29,7 +29,7 @@ import java.util.Set;
  * {@link SixtySecondsSeaChartPositionsS2CPacket}，只在玩家开着海图时按秒推。
  */
 public record SixtySecondsSeaChartS2CPacket(boolean enabled, boolean openScreen, boolean teleportAllowed,
-        int seaY, int seaChartRadius, List<Entry> islands) implements CustomPacketPayload {
+        int seaY, int seaChartRadius, List<Entry> islands, boolean shaped) implements CustomPacketPayload {
 
     /** 单岛条目：locked（未解锁）条目在客户端画成迷雾「未知海域」。typeOrd -1=旧存档无类型。 */
     public record Entry(int id, int level, int namePrefix, int nameSuffix, int centerX, int centerZ,
@@ -67,6 +67,7 @@ public record SixtySecondsSeaChartS2CPacket(boolean enabled, boolean openScreen,
                     buf.writeBoolean(entry.evacuation());
                     buf.writeBoolean(entry.hardcore());
                 }
+                buf.writeBoolean(packet.shaped());
             }, buf -> {
                 boolean enabled = buf.readBoolean();
                 boolean openScreen = buf.readBoolean();
@@ -82,7 +83,7 @@ public record SixtySecondsSeaChartS2CPacket(boolean enabled, boolean openScreen,
                             buf.readBoolean(), buf.readBoolean()));
                 }
                 return new SixtySecondsSeaChartS2CPacket(enabled, openScreen, teleportAllowed, seaY,
-                        seaChartRadius, islands);
+                        seaChartRadius, islands, buf.isReadable() && buf.readBoolean());
             });
 
     @Override
@@ -118,6 +119,6 @@ public record SixtySecondsSeaChartS2CPacket(boolean enabled, boolean openScreen,
         int seaChartRadius = SixtySecondsConfigStore.current(level)
                 .map(c -> c.seaChartRadius).orElse(3600);
         ServerPlayNetworking.send(player, new SixtySecondsSeaChartS2CPacket(data.save.enabled, openScreen,
-                teleportAllowed, seaY, seaChartRadius, entries));
+                teleportAllowed, seaY, seaChartRadius, entries, data.save.terrainVersion >= 1));
     }
 }

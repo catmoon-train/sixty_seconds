@@ -600,6 +600,7 @@
   "message.sixty_seconds.sixty_seconds.island.sail_started": "Anchors aweigh, bound for %1$s... hold tight!",
   "message.sixty_seconds.sixty_seconds.island.sail_already": "Already under sail...",
   "message.sixty_seconds.sixty_seconds.island.sail_in_combat": "You can't set sail while in combat.",
+  "message.sixty_seconds.sixty_seconds.island.sail_no_safe_landing": "Sailing cancelled. No safe landing near the dock.",
   "message.sixty_seconds.sixty_seconds.island.sail_cancelled_combat": "Voyage interrupted! Under attack...",
   "message.sixty_seconds.sixty_seconds.island.sail_countdown": "Arriving in: %1$s seconds",
   "message.sixty_seconds.sixty_seconds.island.sail_hint": "Sailing to %1$s... do not move",

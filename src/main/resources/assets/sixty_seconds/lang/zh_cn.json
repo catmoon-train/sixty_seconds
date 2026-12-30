@@ -598,6 +598,7 @@
   "message.sixty_seconds.sixty_seconds.island.sail_started": "起锚，驶向 %1$s…… 站稳别动！",
   "message.sixty_seconds.sixty_seconds.island.sail_already": "已经在航行途中了……",
   "message.sixty_seconds.sixty_seconds.island.sail_in_combat": "战斗中无法扬帆",
+  "message.sixty_seconds.sixty_seconds.island.sail_no_safe_landing": "航行已取消，码头附近没有安全落脚点。",
   "message.sixty_seconds.sixty_seconds.island.sail_cancelled_combat": "航行中断！受到攻击……",
   "message.sixty_seconds.sixty_seconds.island.sail_countdown": "抵达倒计时：%1$s 秒",
   "message.sixty_seconds.sixty_seconds.island.sail_hint": "正驶向 %1$s……请勿移动",

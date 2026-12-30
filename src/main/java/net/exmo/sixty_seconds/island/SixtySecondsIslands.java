@@ -32,6 +32,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
 import net.exmo.sixty_seconds.SixtySeconds;
@@ -91,13 +92,17 @@ public final class SixtySecondsIslands {
     /** 玩家间最小间隔（生成不同登岛落点时）。 */
     private static final int PLAYER_SPAWN_MIN_SEPARATION = 4;
 
-    private static final Map<ServerLevel, Data> STATES = new WeakHashMap<>();
+    private static final Map<ServerLevel, Data> STATES = java.util.Collections.synchronizedMap(new WeakHashMap<>());
 
     private SixtySecondsIslands() {
     }
 
     /** 落盘部分（Gson）。 */
     public static class SaveData {
+        // Gson 读取缺字段的旧群岛时为 0；仅首次创建的海洋启用新版。
+        public int terrainVersion;
+        public int oceanSeaY;
+        public float evacuationChance;
         public boolean enabled = false;
         public List<SixtySecondsIsland> islands = new ArrayList<>();
     }
@@ -134,17 +139,28 @@ public final class SixtySecondsIslands {
         public final LinkedHashMap<BlockPos, SixtySecondsIslandGenerator.Snapshot> snapshots =
                 new LinkedHashMap<>();
         private boolean loaded = false;
+        OceanGeneration world;
     }
 
     /** 一次在途的扬帆去程：目的岛、到期 tick、出发坐标（结算航程消耗用）。 */
     public record SailOrder(int islandId, long untilTick, BlockPos origin) {
     }
 
-    public static Data get(ServerLevel level) {
+    public static synchronized Data get(ServerLevel level) {
         Data data = STATES.computeIfAbsent(level, ignored -> new Data());
         if (!data.loaded) {
-            data.loaded = true;
             load(level, data);
+            if (data.save.terrainVersion >= 1 && level.dimension().equals(SixtySeconds.OCEAN_DIMENSION)) {
+                // 同一个新群岛的生成参数只读取一次，登岛、箱子和守卫查询不反复读配置文件。
+                if (data.save.oceanSeaY <= 0) {
+                    data.world = OceanGeneration.configured(level, true);
+                    data.save.oceanSeaY = data.world.seaY();
+                    data.save.evacuationChance = data.world.evacuationChance();
+                } else {
+                    data.world = new OceanGeneration(level.getSeed(), data.save.oceanSeaY, data.save.evacuationChance, true);
+                }
+            }
+            data.loaded = true;
         }
         return data;
     }
@@ -175,13 +191,12 @@ public final class SixtySecondsIslands {
         // 海洋维度：岛屿地形由 SixtySecondsOceanFeature 在区块生成阶段按 planRegion 确定性写入，
         // 这里只补齐玩法元数据（海图/登岛/返航）。扫描出生点周边若干区域一次性登记，
         // 与地形共用同一套 planRegion（同 seed/同坐标），保证海图与实地完全一致。
-        net.exmo.sixty_seconds.config.SixtySecondsConfig config = net.exmo.sixty_seconds.config.SixtySecondsConfigStore
-                .current(level).orElseGet(net.exmo.sixty_seconds.config.SixtySecondsConfig::new);
+        OceanGeneration world = OceanGeneration.of(level);
         List<SixtySecondsIsland> all = new ArrayList<>();
         int scan = 3;
         for (int rx = -scan; rx <= scan; rx++) {
             for (int rz = -scan; rz <= scan; rz++) {
-                all.addAll(SixtySecondsOceanWorldGen.planRegion(rx, rz, config, level.getSeed()));
+                all.addAll(SixtySecondsOceanWorldGen.planRegion(rx, rz, world));
             }
         }
         data.save.islands = all;
@@ -212,12 +227,34 @@ public final class SixtySecondsIslands {
         if (data == null || !data.save.enabled) {
             return 0;
         }
+        if (usesCoastline(level, data)) {
+            var island = owner(level, pos);
+            return island != null && island.inCell(pos) ? island.level : 0;
+        }
         for (SixtySecondsIsland island : data.save.islands) {
             if (island.inCell(pos)) {
                 return island.level;
             }
         }
         return 0;
+    }
+
+    private static boolean usesCoastline(ServerLevel level, Data data) {
+        return data.save.terrainVersion >= 1 && level.dimension().equals(SixtySeconds.OCEAN_DIMENSION);
+    }
+
+    /** 拼坡只抬高已有陆地，不改变 columnAt 的归属。按坐标查询也覆盖初始海图之外的区域。 */
+    private static SixtySecondsIsland owner(ServerLevel level, BlockPos pos) {
+        int x = pos.getX(), z = pos.getZ();
+        var islands = SixtySecondsOceanWorldGen.islandsForChunk(x, z, x, z, OceanGeneration.of(level));
+        var column = SixtySecondsIslandGenerator.columnAt(islands, x, z);
+        return column != null && column.isLand() ? column.island() : null;
+    }
+
+    public static boolean belongsTo(ServerLevel level, SixtySecondsIsland island, BlockPos pos) {
+        if (!island.shaped) return island.isOnIsland(pos);
+        var actual = owner(level, pos);
+        return actual != null && actual.seed == island.seed && actual.centerX == island.centerX && actual.centerZ == island.centerZ;
     }
 
     /** 全群岛外包盒（扬帆后的活动限制盒；含所有单元格）。 */
@@ -373,10 +410,15 @@ public final class SixtySecondsIslands {
             }
             BlockPos pos = player.blockPosition();
             SixtySecondsIsland current = null;
-            for (SixtySecondsIsland island : data.save.islands) {
-                if (island.isOnIsland(pos)) {
-                    current = island;
-                    break;
+            if (usesCoastline(level, data)) {
+                current = owner(level, pos);
+                if (current != null && pos.getY() < current.seaY - 2) current = null;
+            } else {
+                for (SixtySecondsIsland island : data.save.islands) {
+                    if (island.isOnIsland(pos)) {
+                        current = island;
+                        break;
+                    }
                 }
             }
             Integer lastId = data.lastIsland.get(player.getUUID());
@@ -892,6 +934,10 @@ public final class SixtySecondsIslands {
         boolean creative = player.isCreative();
 
         BlockPos uniqueArrival = findUniqueArrivalSpot(level, data, island, player.getUUID());
+        if (uniqueArrival == null) {
+            player.displayClientMessage(Component.translatable(LANG + "sail_no_safe_landing").withStyle(ChatFormatting.RED), true);
+            return;
+        }
         player.teleportTo(level, uniqueArrival.getX() + 0.5D, uniqueArrival.getY(),
                 uniqueArrival.getZ() + 0.5D, player.getYRot(), player.getXRot());
         data.playerArrivalPositions.put(player.getUUID(), uniqueArrival.immutable());
@@ -956,6 +1002,20 @@ public final class SixtySecondsIslands {
             }
         }
 
+        if (island.shaped) {
+            // 按离码头的距离找落脚面，先检查已生成的真实方块，避开水、岩浆、细雪及玩家改造的障碍。
+            for (int radius = 0; radius <= 5; radius++) {
+                for (int dx = -radius; dx <= radius; dx++) for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+                    BlockPos target = dock.offset(dx, 0, dz);
+                    if (!belongsTo(level, island, target)) continue;
+                    BlockPos safe = SixtySecondsSearchZones.findSafeSpot(level, target);
+                    if (safeLanding(level, island, safe) && occupied.stream().noneMatch(p ->
+                            safe.distSqr(p) < PLAYER_SPAWN_MIN_SEPARATION * PLAYER_SPAWN_MIN_SEPARATION)) return safe;
+                }
+            }
+        }
+
         // 在 dockPos 周围搜索（±12 格随机偏移），优先找没人占用的安全点
         BlockPos best = null;
         for (int attempt = 0; attempt < 20; attempt++) {
@@ -969,7 +1029,7 @@ public final class SixtySecondsIslands {
             }
 
             BlockPos safe = SixtySecondsSearchZones.findSafeSpot(level, candidate);
-            if (safe == null) {
+            if (safe == null || (island.shaped && !safeLanding(level, island, safe))) {
                 continue;
             }
 
@@ -991,7 +1051,15 @@ public final class SixtySecondsIslands {
         }
 
         // 兜底：找不到不冲突的点就用 dock 安全校正
-        return best != null ? best : SixtySecondsSearchZones.findSafeSpot(level, dock);
+        BlockPos fallback = best != null ? best : SixtySecondsSearchZones.findSafeSpot(level, dock);
+        return !island.shaped || safeLanding(level, island, fallback) ? fallback : null;
+    }
+
+    private static boolean safeLanding(ServerLevel level, SixtySecondsIsland island, BlockPos pos) {
+        if (pos == null || pos.getY() <= island.seaY || !belongsTo(level, island, pos)) return false;
+        var floor = level.getBlockState(pos.below());
+        return floor.isSolidRender(level, pos.below()) && !floor.is(Blocks.MAGMA_BLOCK)
+                && !floor.is(Blocks.POWDER_SNOW) && level.getBlockState(pos).isAir() && level.getBlockState(pos.above()).isAir();
     }
 
     public static SixtySecondsIsland byId(Data data, int islandId) {
@@ -1237,13 +1305,18 @@ public final class SixtySecondsIslands {
     private static void load(ServerLevel level, Data data) {
         Path file = path(level);
         if (!Files.exists(file)) {
+            if (level.dimension().equals(SixtySeconds.OCEAN_DIMENSION)) data.save.terrainVersion = 1;
             return;
         }
         try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             SaveData loaded = GSON.fromJson(reader, SaveData.class);
             if (loaded != null) {
+                data.save.terrainVersion = loaded.terrainVersion;
+                data.save.oceanSeaY = loaded.oceanSeaY;
+                data.save.evacuationChance = loaded.evacuationChance;
                 data.save.enabled = loaded.enabled;
                 data.save.islands = loaded.islands != null ? loaded.islands : new ArrayList<>();
+                for (var island : data.save.islands) island.shaped = loaded.terrainVersion >= 1;
             }
         } catch (IOException | RuntimeException e) {
             SixtySeconds.LOGGER.warn("[60s] Failed to read {}: {}", FILE_NAME, e.toString());

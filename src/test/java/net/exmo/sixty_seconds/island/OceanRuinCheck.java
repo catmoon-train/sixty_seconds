@@ -47,6 +47,7 @@ public final class OceanRuinCheck {
         }
         System.out.println("Rotated layouts=" + checked + ", reachable boxes=" + boxes);
         checkWorldPlans();
+        checkDistricts();
     }
 
     private static void checkConstraints() {
@@ -83,13 +84,15 @@ public final class OceanRuinCheck {
     }
 
     private static void check(RuinPlan plan, boolean sea) {
-        int x = plan.origin().getX(), z = plan.origin().getZ();
+        var b = plan.bounds();
+        int width = (b.x1() >> 4) - (b.x0() >> 4) + 1;
+        int chunks = width * ((b.z1() >> 4) - (b.z0() >> 4) + 1);
         for (boolean reverse : new boolean[]{false, true}) {
             Map<BlockPos, BlockState> blocks = new HashMap<>();
             Map<BlockPos, RuinPlan.Supply> boxes = new HashMap<>();
-            for (int n = 0; n < 4; n++) {
-                int q = reverse ? 3 - n : n;
-                int cx = x - 16 + (q % 2) * 16, cz = z - 16 + (q / 2) * 16;
+            for (int n = 0; n < chunks; n++) {
+                int q = reverse ? chunks - 1 - n : n;
+                int cx = (b.x0() & ~15) + (q % width) * 16, cz = (b.z0() & ~15) + (q / width) * 16;
                 BitSet mask = new BitSet(256);
                 plan.bounds().reserve(mask, cx, cz);
                 plan.writeChunk(cx, cz, (pos, state) -> {
@@ -138,14 +141,34 @@ public final class OceanRuinCheck {
         return state == null || (sea ? state.is(Blocks.WATER) : state.isAir());
     }
 
+    private static void checkDistricts() {
+        int groups = 0, maxChunks = 0;
+        for (int gx = -48; gx < 48; gx++) for (int gz = -4; gz < 4; gz++) {
+            var site = OceanSeabedRuins.plan(gx, gz, 73);
+            if (site == null || site.annex < 0) continue;
+            for (var rotation : Rotation.values()) {
+                var plan = OceanSeabedRuins.fit(site, rotation, 80, (x, z) -> 22);
+                require(plan != null && plan.blocks().values().stream().noneMatch(BlockState::isAir), "district shell");
+                check(plan, true);
+                var b = plan.bounds();
+                maxChunks = Math.max(maxChunks, ((b.x1() >> 4) - (b.x0() >> 4) + 1)
+                        * ((b.z1() >> 4) - (b.z0() >> 4) + 1));
+                groups++;
+            }
+        }
+        require(maxChunks > 4, "no large district");
+        System.out.println("Rotated districts and cores=" + groups + ", maximum chunks=" + maxChunks);
+    }
+
     private static void checkWorldPlans() {
         var config = new SixtySecondsConfig();
         int land = 0, sea = 0;
         for (long seed : new long[]{1, 73, 1337, 2026}) {
+            OceanGeneration world = OceanGeneration.of(seed, config, true);
             Set<String> keys = new HashSet<>();
-            for (var island : SixtySecondsOceanWorldGen.planRegion(-1, 0, config, seed)) {
-                List<RuinPlan> plans = OceanRuinPlanner.planIsland(island, config, seed);
-                require(plans.equals(OceanRuinPlanner.planIsland(island, config, seed)), "unstable island");
+            for (var island : SixtySecondsOceanWorldGen.planRegion(-1, 0, world)) {
+                List<RuinPlan> plans = OceanRuinPlanner.planIsland(island, world);
+                require(plans.equals(OceanRuinPlanner.planIsland(island, world)), "unstable island");
                 checkOverlap(plans);
                 Set<Integer> used = new HashSet<>();
                 for (var plan : plans) {
@@ -155,8 +178,8 @@ public final class OceanRuinCheck {
                     require(!b.intersects(island.dockX - 12, island.dockZ - 12, island.dockX + 12, island.dockZ + 12), "dock");
                     for (int x = b.x0() & ~15; x <= b.x1(); x += 16) {
                         for (int z = b.z0() & ~15; z <= b.z1(); z += 16) {
-                            var nearby = SixtySecondsOceanWorldGen.islandsForChunk(x, z, x + 15, z + 15, config, seed);
-                            require(OceanRuinPlanner.land(x, z, nearby, config, seed).contains(plan), "missing island fragment");
+                            var nearby = SixtySecondsOceanWorldGen.islandsForChunk(x, z, x + 15, z + 15, world);
+                            require(OceanRuinPlanner.land(x, z, nearby, world).contains(plan), "missing island fragment");
                         }
                     }
                     land++;
@@ -164,14 +187,14 @@ public final class OceanRuinCheck {
             }
             for (int x = -4256; x < -3936; x += 16) {
                 for (int z = -160; z < 160; z += 16) {
-                    List<RuinPlan> plans = OceanRuinPlanner.seabed(x, z, config, seed);
+                    List<RuinPlan> plans = OceanRuinPlanner.seabed(x, z, world);
                     checkOverlap(plans);
                     for (var plan : plans) {
                         var b = plan.bounds();
                         if ((b.x0() & ~15) != x || (b.z0() & ~15) != z) continue;
                         require(keys.add(plan.siteKey().storageKey()), "duplicate seabed key");
                         for (int cx = x; cx <= b.x1(); cx += 16) for (int cz = z; cz <= b.z1(); cz += 16) {
-                            require(OceanRuinPlanner.seabed(cx, cz, config, seed).contains(plan), "missing sea fragment");
+                            require(OceanRuinPlanner.seabed(cx, cz, world).contains(plan), "missing sea fragment");
                         }
                         sea++;
                     }

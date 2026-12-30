@@ -99,7 +99,7 @@ public final class SixtySecondsRuins {
     }
 
     /**
-     * 每岛规划废墟：数量随等级（2..5 处），模板不重复抽取，滩涂系模板落在岸边。
+     * 新版按规模规划聚落，旧版保留随等级抽取的顺序。
      * <p>生态联动：70% 概率从本岛 {@link SixtySecondsIsland.Type} 偏好池抽取（见 {@link #PREFERRED}），
      * 30% 概率从全池抽取以保证多样性；偏好池用尽后自动回退到全池。
      * <p>专属模板（见 {@link #EXCLUSIVE}）仅在该生态类型的岛上优先选址，
@@ -107,6 +107,7 @@ public final class SixtySecondsRuins {
      */
     static List<RuinPlan> plan(SixtySecondsIsland island, IntBinaryOperator terrain) {
         if (island.isEvacuation || island.type == SixtySecondsIsland.Type.EVACUATION) return List.of();
+        if (island.shaped) return settlement(island, terrain);
         List<RuinPlan> plans = new ArrayList<>();
         RandomSource rng = RandomSource.create(island.seed ^ 0x521A5L);
         int count = Math.min(TEMPLATE_COUNT, 2 + island.level / 2 + rng.nextInt(2));
@@ -154,13 +155,62 @@ public final class SixtySecondsRuins {
         return List.copyOf(plans);
     }
 
+    private static final int[] LANDMARKS = {1, 2, 3, 5, 6, 7, 10, 11, 13, 17, 19, 20, 22, 24, 25, 28, 29, 31, 32, 33, 34, 35, 38};
+    private static final int[] SMALL_SITES = {8, 12, 13, 15, 16, 17, 22, 23, 25, 26, 33, 37, 38};
+    private static final int[] SUPPORT = {0, 1, 4, 7, 8, 9, 12, 13, 14, 15, 16, 18, 19, 23, 26, 27, 30, 36, 37};
+    private static final int[] DETOURS = {21, 14, 28, 34, 8, 17};
+
+    /** 第一处为地标，大岛末尾另设可放弃的支线。只在通过地形校验后占用名额。 */
+    private static List<RuinPlan> settlement(SixtySecondsIsland island, IntBinaryOperator terrain) {
+        List<RuinPlan> plans = new ArrayList<>();
+        RandomSource layout = RandomSource.create(OceanGeneration.mix(island.seed ^ 0x521A5L));
+        for (int t : EXCLUSIVE.getOrDefault(island.type, new int[0])) tryPlan(island, terrain, plans, t);
+        boolean small = island.size == SixtySecondsIsland.Size.SMALL;
+        boolean large = island.size == SixtySecondsIsland.Size.LARGE;
+        if (small && plans.isEmpty() && layout.nextInt(4) == 0) return List.of();
+        // 低星岛用求救烽火、渔商晾晒架、搁浅船三种线索串起附近附属点。
+        int theme = island.level <= 2 ? layout.nextInt(3) : -1;
+        int count = small ? 1 : large ? 3 + layout.nextInt(3) : 2 + layout.nextInt(2);
+        for (int slot = plans.size(); slot < count + (large ? 1 : 0); slot++) {
+            boolean detour = slot == count;
+            int[] pool = small ? SMALL_SITES : detour ? DETOURS : slot == 0 ? LANDMARKS : SUPPORT;
+            List<Integer> choices = new ArrayList<>();
+            for (int t : pool) if (plans.stream().noneMatch(p -> p.template() == t)) choices.add(t);
+            int[] preferred = PREFERRED.getOrDefault(island.type, new int[0]);
+            RandomSource rng = RandomSource.create(OceanGeneration.mix(island.seed ^ 0xA401L ^ slot));
+            int clue = switch (theme) {
+                case 0 -> slot == 0 ? 13 : 15;
+                case 1 -> slot == 0 && !small ? 7 : 16;
+                case 2 -> slot == 0 && !small ? 3 : 12;
+                default -> -1;
+            };
+            while (!choices.isEmpty()) {
+                List<Integer> local = new ArrayList<>();
+                for (int t : preferred) if (choices.contains(t)) local.add(t);
+                List<Integer> options = !local.isEmpty() && rng.nextFloat() < 0.7F ? local : choices;
+                int template = slot <= 1 && choices.contains(clue) && rng.nextBoolean()
+                        ? clue : options.get(rng.nextInt(options.size()));
+                choices.remove(Integer.valueOf(template));
+                int before = plans.size();
+                tryPlan(island, terrain, plans, template, detour);
+                if (plans.size() > before) break;
+            }
+        }
+        return List.copyOf(plans);
+    }
+
     private static void tryPlan(SixtySecondsIsland island, IntBinaryOperator terrain,
                                 List<RuinPlan> plans, int template) {
+        tryPlan(island, terrain, plans, template, false);
+    }
+
+    private static void tryPlan(SixtySecondsIsland island, IntBinaryOperator terrain,
+                                List<RuinPlan> plans, int template, boolean detour) {
         long seed = island.seed ^ (0x9E3779B97F4A7C15L * (template + 1));
         RandomSource rng = RandomSource.create(seed);
-        Rotation initial = Rotation.getRandom(rng);
+        Rotation initial = Rotation.getRandom(island.shaped ? RandomSource.create(OceanGeneration.mix(seed ^ 0xD1AEL)) : rng);
         var site = RuinPlan.SiteKey.land(island, template);
-        RuinPlan.Layout layout = layout(template, seed, island.level);
+        RuinPlan.Layout layout = layout(template, seed, island.level, island.shaped && (plans.isEmpty() || detour));
         boolean shore = SHORE[template];
         // 幽匿神殿额外尝试低坡外圈，不为保底穿过邻岛或撤离点。
         int attempts = template == 39 ? 128 : 64;
@@ -169,6 +219,13 @@ public final class SixtySecondsRuins {
             double dist = island.radius * (shore || attempt >= 64 ? 0.55 + rng.nextDouble() * 0.4 : 0.1 + rng.nextDouble() * 0.7);
             int x = island.centerX + (int) Math.round(Math.cos(angle) * dist);
             int z = island.centerZ + (int) Math.round(Math.sin(angle) * dist);
+            if (island.shaped && !plans.isEmpty() && attempt < 48) {
+                // 优先围绕主点布置，支线目标稍远。失败再到全岛换点，保留原地形门槛。
+                BlockPos hub = plans.getFirst().origin();
+                double distance = (detour ? 56 : 18) + rng.nextDouble() * (detour ? 44 : 32);
+                x = hub.getX() + (int) Math.round(Math.cos(angle) * distance);
+                z = hub.getZ() + (int) Math.round(Math.sin(angle) * distance);
+            }
             int y = terrain.applyAsInt(x, z);
             if (y < island.seaY || (shore && y > island.seaY + 3)) continue;
             Rotation rotation = hasPier(template) ? outward(x - island.centerX, z - island.centerZ) : initial;
@@ -193,15 +250,47 @@ public final class SixtySecondsRuins {
     }
 
     static RuinPlan.Layout layout(int template, long seed, int level) {
+        return layout(template, seed, level, false);
+    }
+
+    private static RuinPlan.Layout layout(int template, long seed, int level, boolean objective) {
         RuinPlan.Layout layout = new RuinPlan.Layout();
         if (hasPier(template)) layout.allowPier();
         build(layout, template, BlockPos.ZERO, RandomSource.create(seed ^ 0xB01DL), level);
+        if (objective && level <= 2) {
+            if (template == 13) {
+                // 烽火台下的红白救援标志。
+                for (int x = -1; x <= 1; x++) for (int y = 0; y <= 2; y++) {
+                    layout.set(new BlockPos(x, y, -1), (x == 0 || y == 1 ? Blocks.RED_CONCRETE : Blocks.WHITE_CONCRETE).defaultBlockState());
+                }
+            } else if (template == 7 || template == 16) {
+                // 留在交易点的遮阳棚和柜台，正中留出两格通道。
+                int z = layout.front();
+                for (int x : new int[]{-2, 2}) for (int y = 0; y < 3; y++) {
+                    layout.set(new BlockPos(x, y, z), Blocks.OAK_LOG.defaultBlockState());
+                }
+                for (int x = -2; x <= 2; x++) {
+                    layout.set(new BlockPos(x, 3, z), (x % 2 == 0 ? Blocks.YELLOW_WOOL : Blocks.WHITE_WOOL).defaultBlockState());
+                }
+                layout.set(new BlockPos(-1, 0, z), Blocks.BARREL.defaultBlockState());
+            }
+        }
         RandomSource loot = RandomSource.create(seed ^ 0xB0A5L);
         if (template == 10) {
             layout.stock(-2, -2, new RuinPlan.Supply(false, false, false, "tool"));
-        } else if (loot.nextFloat() < SixtySecondsBalance.SUPPLY_BOX_DENSITY) {
+        } else if (objective || loot.nextFloat() < SixtySecondsBalance.SUPPLY_BOX_DENSITY) {
             int z = layout.front() + 1;
             layout.set(new BlockPos(2, -1, z), Blocks.OAK_PLANKS.defaultBlockState());
+            if (objective && level <= 2) {
+                String category = switch (template) {
+                    case 13, 15 -> "medicine";
+                    case 7, 12, 16 -> "food";
+                    case 3 -> "material";
+                    default -> "tool";
+                };
+                layout.stock(2, z, new RuinPlan.Supply(false, false, false, category));
+                return layout;
+            }
             boolean advanced = loot.nextFloat() < SixtySecondsBalance.SUPPLY_BOX_ADVANCED_PER_LEVEL * level;
             boolean random = loot.nextFloat() < SixtySecondsBalance.SUPPLY_BOX_RANDOM_RATE;
             boolean locked = !random && loot.nextFloat() < SixtySecondsBalance.SUPPLY_BOX_LOCK_RATE;

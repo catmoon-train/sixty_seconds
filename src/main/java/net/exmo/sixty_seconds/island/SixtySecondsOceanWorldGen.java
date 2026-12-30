@@ -28,18 +28,22 @@ public final class SixtySecondsOceanWorldGen {
     /** 区域邻接外扩方块数（岛屿半径可能跨区，生成时向四周多算一圈）。 */
     public static final int NEIGHBOR_MARGIN = 512;
 
+    private static final int MAX_RADIUS = (int) (SixtySecondsIslandGenerator.DEFAULT_BASE_RADIUS
+            * SixtySecondsIsland.Size.LARGE.radiusMult) + SixtySecondsIsland.Size.LARGE.levelRadiusBonus * 5
+            + SixtySecondsIsland.Size.LARGE.radiusVariance;
+
     /** 区块可并行生成；不同世界和规划配置不能共用同一坐标的岛屿列表。 */
-    private record RegionKey(int x, int z, long seed, int seaY, float evacuationChance) {}
+    private record RegionKey(int x, int z, OceanGeneration world) {}
     private static final Map<RegionKey, List<SixtySecondsIsland>> REGIONS = new ConcurrentHashMap<>();
 
     /** 同时收集区块及过渡带内的岛，保证跨区域和跨区块的坡面使用相同的采样结果。 */
     static List<SixtySecondsIsland> islandsForChunk(int x0, int z0, int x1, int z1,
-            SixtySecondsConfig config, long worldSeed) {
+            OceanGeneration world) {
         List<SixtySecondsIsland> result = new ArrayList<>();
         int pad = SixtySecondsIslandGenerator.JOIN_RADIUS;
         for (int rx = Math.floorDiv(x0, REGION_BLOCKS) - 1; rx <= Math.floorDiv(x1, REGION_BLOCKS) + 1; rx++) {
             for (int rz = Math.floorDiv(z0, REGION_BLOCKS) - 1; rz <= Math.floorDiv(z1, REGION_BLOCKS) + 1; rz++) {
-                for (SixtySecondsIsland island : planRegion(rx, rz, config, worldSeed)) {
+                for (SixtySecondsIsland island : planRegion(rx, rz, world)) {
                     int reach = SixtySecondsIslandGenerator.terrainRadius(island);
                     int x = Math.clamp(island.centerX, x0 - pad, x1 + pad);
                     int z = Math.clamp(island.centerZ, z0 - pad, z1 + pad);
@@ -53,27 +57,86 @@ public final class SixtySecondsOceanWorldGen {
     }
 
     public static List<SixtySecondsIsland> planRegion(int regionX, int regionZ, SixtySecondsConfig config, long worldSeed) {
-        int seaY = config.oceanSeaY > 0 ? config.oceanSeaY : 80;
-        RegionKey key = new RegionKey(regionX, regionZ, worldSeed, seaY, config.evacuationIslandChance);
-        return REGIONS.computeIfAbsent(key, SixtySecondsOceanWorldGen::generateRegion);
+        return planRegion(regionX, regionZ, OceanGeneration.of(worldSeed, config, true));
+    }
+
+    public static List<SixtySecondsIsland> planRegion(int regionX, int regionZ, OceanGeneration world) {
+        return REGIONS.computeIfAbsent(new RegionKey(regionX, regionZ, world), SixtySecondsOceanWorldGen::generateRegion);
     }
 
     private static List<SixtySecondsIsland> generateRegion(RegionKey key) {
+        var islands = drawIslands(key);
+        if (!key.world.modern()) return islands;
+        // 仅当候选岸线可能接触邻区时额外抽取原始元数据，不递归进入区域缓存。
+        List<SixtySecondsIsland> nearby = new ArrayList<>(islands);
+        int reach = (int) Math.ceil(MAX_RADIUS * SixtySecondsIslandGenerator.SHAPE_LIMIT)
+                + SixtySecondsIslandGenerator.WATER_SKIRT + SixtySecondsIslandGenerator.JOIN_RADIUS;
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+            if (dx == 0 && dz == 0) continue;
+            int rx = key.x + dx, rz = key.z + dz;
+            for (var island : islands) {
+                int x = Math.clamp(island.centerX, rx * REGION_BLOCKS, (rx + 1) * REGION_BLOCKS);
+                int z = Math.clamp(island.centerZ, rz * REGION_BLOCKS, (rz + 1) * REGION_BLOCKS);
+                double r = reach + SixtySecondsIslandGenerator.terrainRadius(island);
+                if (island.distSqr(x + 0.5, z + 0.5) <= r * r) {
+                    nearby.addAll(drawIslands(new RegionKey(rx, rz, key.world)));
+                    break;
+                }
+            }
+        }
+        for (var island : islands) chooseDock(island, nearby);
+        return islands;
+    }
+
+    /** 从外向内找第一片陆地。排除潟湖、火山口、邻岛接缝和过陡岸线。 */
+    private static void chooseDock(SixtySecondsIsland island, List<SixtySecondsIsland> nearby) {
+        double start = (OceanGeneration.mix(island.seed ^ 0xD0C4L) >>> 11) * 0x1.0p-53 * Math.PI * 2;
+        for (int ray = 0; ray < 96; ray++) {
+            double angle = start + ray * 2.399963229728653;
+            double dx = Math.cos(angle), dz = Math.sin(angle);
+            for (int r = SixtySecondsIslandGenerator.terrainRadius(island); r > island.radius * 0.5; r -= 2) {
+                int x = island.centerX + (int) Math.round(dx * r);
+                int z = island.centerZ + (int) Math.round(dz * r);
+                if (SixtySecondsIslandGenerator.landValue(island, x, z) <= SixtySecondsIslandGenerator.LAND_THRESHOLD) continue;
+                int inset = ray < 32 ? 2 : 1;
+                x -= (int) Math.round(dx * inset);
+                z -= (int) Math.round(dz * inset);
+                boolean clear = Math.abs(x) > 12 || Math.abs(z) > 12;
+                for (var other : nearby) {
+                    if (other == island) continue;
+                    double margin = SixtySecondsIslandGenerator.terrainRadius(other) + 24;
+                    if (other.distSqr(x + 0.5, z + 0.5) <= margin * margin) { clear = false; break; }
+                }
+                // 已排除整个拼接带，单岛表面即最终高度。
+                var local = List.of(island);
+                var center = SixtySecondsIslandGenerator.columnAt(local, x, z);
+                if (!clear || center == null || !center.isLand() || center.surface() > island.seaY + 4) break;
+                for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+                    var c = SixtySecondsIslandGenerator.columnAt(local, x + i, z + j);
+                    if (c == null || !c.isLand() || Math.abs(c.surface() - center.surface()) > 1) clear = false;
+                }
+                if (!clear) break;
+                island.dockX = x;
+                island.dockZ = z;
+                island.dockY = center.surface() + 1;
+                return;
+            }
+        }
+    }
+
+    private static List<SixtySecondsIsland> drawIslands(RegionKey key) {
         int regionX = key.x(), regionZ = key.z();
-        long hash = hashRegion(regionX, regionZ, key.seed());
+        long hash = hashRegion(regionX, regionZ, key.world.seed());
         WorldgenRandom rng = new WorldgenRandom(new XoroshiroRandomSource(hash));
         // 每个区域确定性地生成 6~10 座岛屿不等；具体间距由下方拒绝采样保证至少达到最低间隔标准。
         int count = 6 + rng.nextInt(5);
-        int seaY = key.seaY();
+        int seaY = key.world.seaY();
         int base = SixtySecondsIslandGenerator.DEFAULT_BASE_RADIUS;
         int originX = regionX * REGION_BLOCKS;
         int originZ = regionZ * REGION_BLOCKS;
         // 边距：既让整座岛（岸线外延约 1.35×半径）落在区域内（避免跨区截断），
         // 又保证相邻区域边界上的岛心相距 ≥ 所需最小间隔（避免跨区连成一片）。
-        int maxR = (int) (SixtySecondsIslandGenerator.DEFAULT_BASE_RADIUS
-                * SixtySecondsIsland.Size.LARGE.radiusMult)
-                + SixtySecondsIsland.Size.LARGE.levelRadiusBonus * 5
-                + SixtySecondsIsland.Size.LARGE.radiusVariance;            // 大岛可能的最大半径 ≈ 396
+        int maxR = MAX_RADIUS;
         int landReach = (int) (maxR * SixtySecondsIslandGenerator.SHAPE_LIMIT); // 岸线最大外延
         int crossNeed = maxR * 2 + SixtySecondsIslandGenerator.WATER_SKIRT * 2 + 16
                 + Math.max((int) (maxR * 2 * SixtySecondsIslandGenerator.ISLAND_SPACING_MULT),
@@ -161,7 +224,7 @@ public final class SixtySecondsOceanWorldGen {
             islands.add(island);
         }
         // 稀有撤离点岛屿：每片群岛以低概率<b>额外生成</b>一座专门的撤离点岛（不改造现有岛）。
-        if (rng.nextFloat() < Math.max(0.0F, Math.min(1.0F, key.evacuationChance()))) {
+        if (rng.nextFloat() < Math.max(0.0F, Math.min(1.0F, key.world.evacuationChance()))) {
             SixtySecondsIsland evac = new SixtySecondsIsland();
             evac.id = (regionX * 100000 + regionZ * 1000) + 90000 + islands.size();
             evac.evacNameIndex = rng.nextInt(SixtySecondsIsland.EVAC_NAME_COUNT);
@@ -213,7 +276,8 @@ public final class SixtySecondsOceanWorldGen {
             evac.dockZ = evac.centerZ;
             islands.add(evac);
         }
-        return islands;
+        for (var island : islands) island.shaped = key.world.modern();
+        return List.copyOf(islands);
     }
 
     private static long hashRegion(int regionX, int regionZ, long worldSeed) {

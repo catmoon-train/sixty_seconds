@@ -118,6 +118,14 @@ public final class SixtySecondsIslandGenerator {
         return sum / norm;
     }
 
+    private static final double[] COS = new double[8], SIN = new double[8];
+    static {
+        for (int i = 0; i < 8; i++) {
+            COS[i] = Math.cos(i * Math.PI / 4);
+            SIN[i] = Math.sin(i * Math.PI / 4);
+        }
+    }
+
     /**
      * 岛屿形状函数：>{@link #LAND_THRESHOLD} 为陆地，值越大越接近岛心/山顶。
      * 径向衰减 × 噪声扰动，岸线自然破碎。客户端海图用同一函数画轮廓。
@@ -127,6 +135,28 @@ public final class SixtySecondsIslandGenerator {
         double dx = worldX - island.centerX;
         double dz = worldZ - island.centerZ;
         double d = Math.sqrt(dx * dx + dz * dz) / island.radius;
+        if (island.shaped) {
+            if (d > SHAPE_LIMIT + WATER_SKIRT / (double) island.radius) return -1;
+            long shape = OceanGeneration.mix(island.seed ^ 0x53484150454CL);
+            // 八个朝向。岬角沿长轴渐窄，月牙湾从外海切入，保留岛心与两翼。
+            int angle = (int) (shape >>> 1) & 7;
+            double u = (dx * COS[angle] + dz * SIN[angle]) / island.radius;
+            double v = (dz * COS[angle] - dx * SIN[angle]) / island.radius;
+            double edge;
+            if ((shape & 1) == 0) {
+                double width = 0.70 - 0.14 * u;
+                edge = 1 - Math.sqrt(u * u / 1.69 + v * v / (width * width));
+            } else {
+                double bay = Math.sqrt((u - 0.95) * (u - 0.95) + v * v) - 0.64;
+                edge = Math.min(1 - Math.sqrt(u * u + v * v / 1.32), bay);
+            }
+            float n = fbm(island.seed, worldX * 0.02, worldZ * 0.02, 4);
+            edge -= 0.06 + (0.5 - n) * 0.13;
+            if (island.type == SixtySecondsIsland.Type.CORAL) edge = Math.min(edge, d - 0.24);
+            if (edge <= 0) return LAND_THRESHOLD + (float) Math.min(edge, SHAPE_LIMIT - d);
+            double height = edge * (2 - edge) * (0.55 + n * 0.9);
+            return LAND_THRESHOLD + (float) Math.min(1, height);
+        }
         if (d > SHAPE_LIMIT) {
             return 0;
         }
@@ -538,7 +568,8 @@ public final class SixtySecondsIslandGenerator {
     }
 
     /** 环礁的外坡可超出基准半径和水裙边；区块筛选和逐列采样必须使用同一范围。 */
-    static int terrainRadius(SixtySecondsIsland island) {
+    public static int terrainRadius(SixtySecondsIsland island) {
+        if (island.shaped) return (int) Math.ceil(island.radius * SHAPE_LIMIT) + WATER_SKIRT;
         int outer = island.radius + WATER_SKIRT;
         return island.type == SixtySecondsIsland.Type.CORAL
                 ? Math.max(outer, (int) Math.ceil(island.radius * SHAPE_LIMIT)) : outer;
@@ -572,6 +603,7 @@ public final class SixtySecondsIslandGenerator {
             if (distSqr > (double) reach * reach) continue;
 
             float value = landValue(island, x, z);
+            if (island.shaped && (LAND_THRESHOLD - value) * island.radius >= WATER_SKIRT) continue;
             int surface = value > LAND_THRESHOLD ? surfaceY(island, x, z, value)
                     : island.seaY - 2 - (int) (2 * fbm(island.seed ^ 77L, x * 0.08, z * 0.08, 2));
             TerrainColumn column = new TerrainColumn(island, surface, value);
@@ -620,20 +652,56 @@ public final class SixtySecondsIslandGenerator {
         return floor > raw.surface() ? new TerrainColumn(raw.island(), floor, raw.value()) : raw;
     }
 
+    /** 海床、岛基和地表使用同一批最终列。 */
+    static TerrainColumn[] patch(List<SixtySecondsIsland> islands, int x0, int z0) {
+        TerrainColumn[] columns = new TerrainColumn[PATCH * PATCH];
+        if (islands.isEmpty()) return columns;
+        int[] floors = joinFloors(islands, x0, z0);
+        for (int i = 0; i < columns.length; i++) {
+            columns[i] = finalColumn(islands, floors, x0 + i % PATCH, z0 + i / PATCH);
+        }
+        return columns;
+    }
+
+    /** 前四格浅水托住栈桥，外沿平滑降至当地海床。部分岛在岩坡内留一条横贯两侧的水洞。 */
+    static int foundationTop(TerrainColumn column, int bed) {
+        var island = column.island();
+        if (column.isLand()) return island.seaY - DEPTH_BELOW_SEA - 1;
+        double distance = (LAND_THRESHOLD - column.value()) * island.radius;
+        double t = Math.clamp((WATER_SKIRT - distance) / (WATER_SKIRT - 4.0), 0, 1);
+        return (int) Math.round(bed + (column.surface() - bed) * t * t * (3 - 2 * t));
+    }
+
+    static void buildFoundation(BulkSectionAccess bsa, TerrainColumn column, int x, int z, int bed) {
+        var island = column.island();
+        int top = foundationTop(column, bed);
+        long cave = OceanGeneration.mix(island.seed ^ 0xCA7EL);
+        int lateral = (cave & 4) == 0 ? x - island.centerX : z - island.centerZ;
+        int offset = (int) (island.radius * ((cave & 8) == 0 ? 0.42 : -0.42));
+        int delta = lateral - offset;
+        boolean tunnel = (cave & 3) == 0 && Math.abs(delta) <= 4;
+        BlockState rock = (island.type == SixtySecondsIsland.Type.CORAL ? Blocks.PRISMARINE : Blocks.STONE).defaultBlockState();
+        for (int y = bed + 1; y <= top; y++) {
+            int dy = y - (island.seaY - 19);
+            if (tunnel && delta * delta + dy * dy <= 16) continue;
+            setPrimer(bsa, x, y, z, rock);
+        }
+    }
+
     /** 每列仅写一次，返回各岛露出的陆地列，供后续装饰和废墟选点。 */
     static Map<SixtySecondsIsland, BitSet> buildPatchPrimer(BulkSectionAccess bsa,
-            List<SixtySecondsIsland> islands, int x0, int z0) {
+            TerrainColumn[] columns, int x0, int z0) {
         Map<SixtySecondsIsland, BitSet> land = new LinkedHashMap<>();
         Map<SixtySecondsIsland, Palette> palettes = new IdentityHashMap<>();
         BlockState water = Blocks.WATER.defaultBlockState();
-        int[] floors = joinFloors(islands, x0, z0);
         for (int x = x0; x < x0 + PATCH; x++) {
             for (int z = z0; z < z0 + PATCH; z++) {
-                TerrainColumn column = finalColumn(islands, floors, x, z);
+                TerrainColumn column = columns[(z - z0) * PATCH + x - x0];
                 if (column == null) continue;
                 SixtySecondsIsland island = column.island();
                 Palette pal = palettes.computeIfAbsent(island, SixtySecondsIslandGenerator::palette);
                 int yMin = island.seaY - DEPTH_BELOW_SEA;
+                if (island.shaped) yMin = Math.max(OceanSeabedTerrain.BEDROCK_Y + 1, yMin);
                 int surface = column.surface();
                 if (column.isLand()) {
                     int index = (z - z0) * PATCH + x - x0;
@@ -643,7 +711,8 @@ public final class SixtySecondsIslandGenerator {
                     for (int y = yMin; y <= surface; y++) {
                         BlockState state;
                         if (y == surface) {
-                            state = beach ? pal.beach() : (topNoise > 0.62F ? pal.topAlt() : pal.top());
+                            state = island.shaped && Math.abs(x - island.dockX) <= 2 && Math.abs(z - island.dockZ) <= 2
+                                    ? Blocks.STONE.defaultBlockState() : beach ? pal.beach() : (topNoise > 0.62F ? pal.topAlt() : pal.top());
                         } else if (y >= surface - 2) {
                             state = beach ? pal.beach() : pal.under();
                         } else {
@@ -651,7 +720,7 @@ public final class SixtySecondsIslandGenerator {
                         }
                         setPrimer(bsa, x, y, z, state);
                     }
-                } else {
+                } else if (!island.shaped) {
                     for (int y = yMin; y <= island.seaY; y++) {
                         setPrimer(bsa, x, y, z, y <= surface ? pal.seabed() : water);
                     }
@@ -662,7 +731,7 @@ public final class SixtySecondsIslandGenerator {
     }
 
     /** 直接写 primer（不触发更新），参照 LostCities 的 SectionCache.setBlock 写法。 */
-    private static void setPrimer(BulkSectionAccess bsa, int x, int y, int z, BlockState state) {
+    static void setPrimer(BulkSectionAccess bsa, int x, int y, int z, BlockState state) {
         LevelChunkSection section = bsa.getSection(new BlockPos(x, y, z));
         if (section != null) {
             section.setBlockState(x & 15, y & 15, z & 15, state, false);
@@ -1211,6 +1280,8 @@ public final class SixtySecondsIslandGenerator {
             if (!p.contains(x, z)) {
                 continue; // 越界列直接跳过：primer 路径下避免整岛扫描，性能关键
             }
+            if (island.shaped && p.level() != null && (Math.abs(x - island.dockX) <= 12 && Math.abs(z - island.dockZ) <= 12
+                    || !SixtySecondsIslands.belongsTo(p.level(), island, new BlockPos(x, island.seaY, z)))) continue;
             BlockPos ground = scanGround(p, island, x, z);
             if (ground != null) {
                 return ground;

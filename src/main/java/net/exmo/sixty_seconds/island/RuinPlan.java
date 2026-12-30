@@ -140,6 +140,11 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
         @Override public ServerLevel level() { return null; }
         @Override public boolean contains(int x, int z) { return true; }
 
+        void append(Layout module, int offsetZ) {
+            module.blocks.forEach((pos, state) -> set(pos.offset(0, 0, offsetZ), state));
+            module.boxes.forEach((pos, supply) -> boxes.put(pos.offset(0, 0, offsetZ), supply));
+        }
+
         int front() { return maxZ; }
 
         /** 仅局部 +X 方向从第三格起可伸入浅水，岸端、箱位和门外不允许悬空。 */
@@ -189,12 +194,15 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
         }
 
         /** 每侧至多一个可达候选，避开中轴、门口和箱子交互面。窄小废墟允许为空，不在这里刷怪。 */
-        private List<BlockPos> encounters(Set<BlockPos> reachable, BlockPos origin, Rotation rotation) {
+        private List<BlockPos> encounters(Set<BlockPos> reachable, BlockPos origin, Rotation rotation, long encounterSeed) {
             List<BlockPos> points = new ArrayList<>(2);
-            for (int side : new int[]{-1, 1}) {
+            int first = (OceanGeneration.mix(encounterSeed ^ 0xEAC01L) & 1) == 0 ? -1 : 1;
+            for (int side : new int[]{first, -first}) {
                 int limit = side < 0 ? -minX : maxX;
                 search: for (int x = limit - 1; x >= 2; x--) {
-                    for (int z = minZ + 1; z <= maxZ - 2; z++) {
+                    int span = maxZ - minZ - 2;
+                    for (int i = 0; i < span; i++) {
+                        int z = minZ + 1 + Math.floorMod(encounterSeed + i, span);
                         BlockPos pos = new BlockPos(side * x, 0, z);
                         if (!reachable.contains(pos) || adjacent(boxes.keySet(), pos)) continue;
                         points.add(origin.offset(pos.rotate(rotation)));
@@ -286,7 +294,7 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
             });
             return new RuinPlan(siteKey, template, seed, rotation, origin, origin.offset(door), b,
                     Collections.unmodifiableMap(world), Collections.unmodifiableMap(supplies),
-                    encounters(access, origin, rotation));
+                    encounters(access, origin, rotation, OceanGeneration.mix(seed ^ 0xEAC01L)));
         }
     }
 }

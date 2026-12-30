@@ -12,7 +12,7 @@ import net.minecraft.util.Mth;
  * 用连续噪声确定性地选取地形类型并生成起伏的海床高度、对应色板，以及海草/珊瑚/热泉等水下装饰。
  * 所有地形都保持在水面以下，不会形成新岛屿。
  *
- * <p>地貌选择使用低频连续噪声，地形类型沿噪声等值线自然过渡（不再是大块 128 格硬边格子）；
+ * <p>地貌选择使用低频连续噪声，扰动分区边界；
  * 高度在场底偏移（level）之间按相邻地貌平滑插值，并叠加多倍频起伏噪声，形成连续的山脊/海沟过渡。
  *
  * <p>装饰与高度均用确定性噪声（复用 {@link SixtySecondsIslandGenerator#fbm}），保证同一世界重进一致，
@@ -23,9 +23,10 @@ public final class OceanSeabedTerrain {
     private OceanSeabedTerrain() {
     }
 
-    /** 海床基岩与沙层基准（与 OceanChunkGenerator 一致）。 */
+    /** 基岩沿用原高度。新版将海床基准上移十格，给海沟留出深度。 */
     public static final int BEDROCK_Y = 10;
-    public static final int SAND_TOP = 12;
+    public static final int SAND_TOP = 22;
+    private static final int LEGACY_TOP = 12;
 
     private static final long TYPE_SEED = 0x9E3779B1L;
     private static final long FINE_SEED = 0x2E2E2EL;
@@ -100,11 +101,11 @@ public final class OceanSeabedTerrain {
     }
 
     /** 连续地貌选择：返回相邻两地貌与混合权重，w<0.5 用 A、否则用 B 的方块/装饰。 */
-    private static Sel select(long worldSeed, int x, int z) {
-        Type[] vals = Type.values();
+    private static Sel legacySelect(long worldSeed, int x, int z) {
+        Type[] vals = TYPES;
         int n = vals.length;
         double s = SixtySecondsIslandGenerator.fbm(worldSeed ^ TYPE_SEED, x * 0.013, z * 0.013, 4);
-        s = s * 0.5 + 0.5; // 0..1
+        s = s * 0.5 + 0.5; // 仅旧版保留原偏移，避免新旧区块接缝。
         double sp = s * (n - 1);
         int i = (int) Math.floor(sp);
         if (i < 0) i = 0;
@@ -114,44 +115,78 @@ public final class OceanSeabedTerrain {
         return new Sel(vals[i], vals[i + 1], w);
     }
 
-    /** 供建筑放置查询：返回某列海床顶面 y（不含建筑/装饰）。 */
-    public static int topAt(long worldSeed, int x, int z, int seaY) {
-        return columnTopY(worldSeed, x, z, seaY);
+    private static final Type[] TYPES = Type.values();
+    private static final Cell[] CELLS = java.util.Arrays.stream(TYPES).map(OceanSeabedTerrain::cell).toArray(Cell[]::new);
+    private record Sample(Type type, double level, double amp) {}
+
+    /** 低频扭曲的散点分区。每个中心等权选类型，主材取最近点，高度用紧支撑核跨边界平滑。 */
+    private static Sample select(long seed, int x, int z, boolean modern) {
+        if (!modern) {
+            Sel sel = legacySelect(seed, x, z);
+            Cell a = CELLS[sel.a.ordinal()], b = CELLS[sel.b.ordinal()];
+            return new Sample(sel.w < 0.5 ? sel.a : sel.b, Mth.lerp((float) sel.w, a.level, b.level),
+                    Mth.lerp((float) sel.w, a.amp, b.amp));
+        }
+        double u = x / 144.0 + (SixtySecondsIslandGenerator.fbm(seed ^ TYPE_SEED, x / 100.0, z / 100.0, 2) - 0.5) * 0.54;
+        double v = z / 144.0 + (SixtySecondsIslandGenerator.fbm(seed ^ 0x31DEAL, x / 100.0, z / 100.0, 2) - 0.5) * 0.54;
+        int gx = Mth.floor(u), gz = Mth.floor(v);
+        double best = Double.MAX_VALUE, total = 0, level = 0, amp = 0;
+        Type type = Type.ABYSSAL_PLAIN;
+        for (int i = gx - 1; i <= gx + 1; i++) for (int j = gz - 1; j <= gz + 1; j++) {
+            long h = OceanGeneration.mix(seed ^ TYPE_SEED ^ i * 0x9E3779B97F4A7C15L ^ j * 0xC2B2AE3D27D4EB4FL);
+            double dx = u - i - 0.20 - (h & 65535) * (0.60 / 65536);
+            double dz = v - j - 0.20 - ((h >>> 16) & 65535) * (0.60 / 65536);
+            double d = dx * dx + dz * dz;
+            // 3×3 之外至少相距 1.2；本格最远 sqrt(2)*0.8，权重和一定非零。
+            if (d >= 1.44) continue;
+            int index = (int) ((h >>> 32) % TYPES.length);
+            if (d < best) { best = d; type = TYPES[index]; }
+            double w = 1.44 - d;
+            w *= w;
+            w *= w;
+            Cell c = CELLS[index];
+            level += w * (TYPES[index] == Type.TRENCH ? -8 : c.level);
+            amp += w * c.amp;
+            total += w;
+        }
+        return new Sample(type, level / total, amp / total);
     }
 
-    /** 公共查询：返回该列主导地貌（用于海图绘制）。 */
-    public static Type pick(long worldSeed, int x, int z) {
-        Sel sel = select(worldSeed, x, z);
-        return sel.w < 0.5 ? sel.a : sel.b;
+    public static int topAt(long seed, int x, int z, int seaY) {
+        return topAt(seed, x, z, seaY, true);
     }
 
-    public static void applyChunk(BulkSectionAccess bsa, int x0, int z0, int x1, int z1,
-            int seaY, long worldSeed, java.util.BitSet reserved) {
-        for (int x = x0; x <= x1; x++) {
-            for (int z = z0; z <= z1; z++) {
-                applyColumn(bsa, worldSeed, x, z, seaY, !reserved.get((z - z0) * 16 + x - x0));
-            }
+    static int topAt(long seed, int x, int z, int seaY, boolean modern) {
+        return columnTopY(seed, x, z, seaY, modern, select(seed, x, z, modern));
+    }
+
+    public static Type pick(long seed, int x, int z) {
+        return select(seed, x, z, true).type;
+    }
+
+    static void applyChunk(BulkSectionAccess bsa, int x0, int z0, OceanGeneration world,
+                           java.util.BitSet reserved, SixtySecondsIslandGenerator.TerrainColumn[] columns) {
+        for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++) {
+            int index = (z - z0) * 16 + x - x0;
+            var island = columns[index];
+            Sample sample = select(world.seed(), x, z, world.modern());
+            int top = columnTopY(world.seed(), x, z, world.seaY(), world.modern(), sample);
+            boolean foundation = world.modern() && island != null;
+            applyColumn(bsa, world.seed(), x, z, world.seaY(), !reserved.get(index) && !foundation,
+                    CELLS[sample.type.ordinal()], top);
+            if (foundation) SixtySecondsIslandGenerator.buildFoundation(bsa, island, x, z, top);
         }
     }
 
-    private static int columnTopY(long worldSeed, int x, int z, int seaY) {
-        Sel sel = select(worldSeed, x, z);
-        Cell ca = cell(sel.a), cb = cell(sel.b);
-        double level = Mth.lerp((float) sel.w, ca.level, cb.level);
-        double amp = Mth.lerp((float) sel.w, ca.amp, cb.amp);
-        double n = SixtySecondsIslandGenerator.fbm(worldSeed, x * 0.05, z * 0.05, 3); // 0..1
+    private static int columnTopY(long worldSeed, int x, int z, int seaY, boolean modern, Sample sample) {
+        double n = SixtySecondsIslandGenerator.fbm(worldSeed, x * 0.05, z * 0.05, 3);
         double ripple = SixtySecondsIslandGenerator.fbm(worldSeed ^ FINE_SEED, x * 0.15, z * 0.15, 2) - 0.5;
-        int ho = (int) Math.round(level + (n * 2.0 - 1.0) * amp + ripple * 2.0);
-        int topY = Math.max(BEDROCK_Y + 1, SAND_TOP + ho);
-        topY = Math.min(topY, seaY - 1); // 始终在水下
-        return topY;
+        int ho = (int) Math.round(sample.level + (n * 2.0 - 1.0) * sample.amp + ripple * 2.0);
+        return Math.max(BEDROCK_Y + 1, Math.min(seaY - 1, (modern ? SAND_TOP : LEGACY_TOP) + ho));
     }
 
-    private static void applyColumn(BulkSectionAccess bsa, long worldSeed, int x, int z, int seaY, boolean decorate) {
-        Sel sel = select(worldSeed, x, z);
-        Cell dom = cell(sel.w < 0.5 ? sel.a : sel.b);
-        int topY = columnTopY(worldSeed, x, z, seaY);
-
+    private static void applyColumn(BulkSectionAccess bsa, long worldSeed, int x, int z, int seaY,
+                                    boolean decorate, Cell dom, int topY) {
         BlockState bedrock = Blocks.BEDROCK.defaultBlockState();
         BlockState water = Blocks.WATER.defaultBlockState();
         for (int y = 0; y <= seaY; y++) {

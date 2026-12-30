@@ -64,7 +64,7 @@ public class SeaChartScreen extends Screen {
         int maxX = Integer.MIN_VALUE;
         int maxZ = Integer.MIN_VALUE;
         for (SixtySecondsSeaChartS2CPacket.Entry entry : data.islands()) {
-            int r = entry.radius() + SixtySecondsIslandGenerator.WATER_SKIRT;
+            int r = SixtySecondsIslandGenerator.terrainRadius(toIsland(entry));
             minX = Math.min(minX, entry.centerX() - r);
             minZ = Math.min(minZ, entry.centerZ() - r);
             maxX = Math.max(maxX, entry.centerX() + r);
@@ -107,8 +107,8 @@ public class SeaChartScreen extends Screen {
         for (SixtySecondsSeaChartS2CPacket.Entry entry : data.islands()) {
             int cx = toScreenX(entry.centerX());
             int cy = toScreenY(entry.centerZ());
-            int screenR = Math.max(4, (int) (entry.radius() * scale));
             SixtySecondsIsland island = toIsland(entry);
+            int screenR = Math.max(4, (int) (SixtySecondsIslandGenerator.terrainRadius(island) * scale));
             rasterizeTo(island, entry, cx, cy, screenR, !entry.unlocked(), runs);
         }
         rasterCache = runs;
@@ -228,7 +228,7 @@ public class SeaChartScreen extends Screen {
             int mouseX, int mouseY, List<Runnable> labels) {
         int cx = toScreenX(entry.centerX());
         int cy = toScreenY(entry.centerZ());
-        int screenR = Math.max(4, (int) (entry.radius() * scale));
+        int screenR = Math.max(4, (int) (SixtySecondsIslandGenerator.terrainRadius(toIsland(entry)) * scale));
         boolean hovered = (mouseX - cx) * (mouseX - cx) + (mouseY - cy) * (mouseY - cy)
                 <= (screenR + 3) * (screenR + 3);
         if (hovered && mouseX >= mapX && mouseX < mapX + mapW && mouseY >= mapY && mouseY < mapY + mapH) {
@@ -307,6 +307,8 @@ public class SeaChartScreen extends Screen {
         island.id = entry.id();
         island.level = entry.level();
         island.seed = entry.seed();
+        island.type = entry.type();
+        island.shaped = data.shaped();
         island.centerX = entry.centerX();
         island.centerZ = entry.centerZ();
         island.seaY = data.seaY();

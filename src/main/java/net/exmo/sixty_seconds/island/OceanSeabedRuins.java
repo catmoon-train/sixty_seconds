@@ -12,24 +12,32 @@ import java.util.function.IntBinaryOperator;
 /**
  * 海床废墟：21 种建筑模板。按格规划，外壳与物资共用同一条通水走廊。
  *
- * <p>建筑以确定性网格散布于海床（每约 56 格一座，约 3% 留空形成间隔，高密度海底城市），每座由世界种子确定性决定类型与朝向抖动，
- * 保证同一世界稳定重现。
+ * 56 格仅作索引。组内模块、路灯、管线统一旋转和裁剪。
  */
 public final class OceanSeabedRuins {
 
-    private OceanSeabedRuins() {
-    }
+    private OceanSeabedRuins() {}
 
     public static final int TEMPLATE_COUNT = 21;
-    /** 城市建筑网格间距（方块）。调小以在海床更密集地出现废墟城市（110 → 56，密度约 4 倍）。 */
     public static final int SPACING = 56;
+
+    enum Kind { LEGACY, WRECK, DISTRICT, CORE }
 
     /** 建筑落位信息（由 {@link #plan} 确定性生成）。 */
     public static final class Placement {
         public final int type;
         public final int centerX, centerZ;
         public final long seed;
+        final Kind kind;
+        final int annex;
+        final OceanSeabedTerrain.Type habitat;
         public Placement(int type, int centerX, int centerZ, long seed) {
+            this(type, centerX, centerZ, seed, Kind.LEGACY, -1, null);
+        }
+        Placement(int type, int centerX, int centerZ, long seed, Kind kind, int annex, OceanSeabedTerrain.Type habitat) {
+            this.habitat = habitat;
+            this.kind = kind;
+            this.annex = annex;
             this.type = type;
             this.centerX = centerX;
             this.centerZ = centerZ;
@@ -46,6 +54,41 @@ public final class OceanSeabedRuins {
 
     /** 按网格确定性规划一座建筑；返回 null 表示该格留空。 */
     public static Placement plan(int gx, int gz, long worldSeed) {
+        long key = OceanGeneration.mix(worldSeed ^ gx * 0x9E3779B97F4A7C15L ^ gz * 0xBF58476D1CE4E5B9L);
+        int roll = (int) Long.remainderUnsigned(key, 100);
+        if (roll < 50) return null;
+        Kind kind = roll < 80 ? Kind.WRECK : roll < 95 ? Kind.DISTRICT : Kind.CORE;
+        RandomSource layout = RandomSource.create(OceanGeneration.mix(key ^ 0x1A70L));
+        int jitter = kind == Kind.WRECK ? 20 : 9;
+        int x = gx * SPACING + 28 + layout.nextIntBetweenInclusive(-jitter, jitter);
+        int z = gz * SPACING + 28 + layout.nextIntBetweenInclusive(-jitter, jitter);
+        boolean small = kind == Kind.WRECK;
+        var habitat = OceanSeabedTerrain.pick(worldSeed, x, z);
+        int[] pool = switch (habitat) {
+            case TRENCH, SINKHOLE -> new int[]{17, 18};
+            case CORAL_FIELD, SPONGE_BED -> small ? new int[]{2, 13, 15} : new int[]{0, 15};
+            case WRECK_FIELD -> small ? new int[]{2, 6} : new int[]{6, 10};
+            case ICEFLOOR -> new int[]{14, 3};
+            case HYDRO_VENT, LAVA_SEEP -> new int[]{13, 18};
+            default -> small ? new int[]{2, 3, 4, 7, 9, 12, 13, 17, 18}
+                    : new int[]{0, 1, 5, 6, 8, 10, 11, 14, 15, 16, 19};
+        };
+        int local = pool[layout.nextInt(pool.length)];
+        int annex = switch (kind) {
+            case DISTRICT -> switch (local) {
+                case 17 -> 18;
+                case 18 -> 17;
+                case 6, 10 -> 2;
+                case 0, 15 -> 13;
+                default -> layout.nextBoolean() ? 4 : 12;
+            };
+            case CORE -> local;
+            default -> -1;
+        };
+        return new Placement(kind == Kind.CORE ? 20 : local, x, z, key, kind, annex, habitat);
+    }
+
+    static Placement legacyPlan(int gx, int gz, long worldSeed) {
         long h = worldSeed ^ (gx * 0x9E3779B97F4A7C15L) ^ (gz * 0xBF58476D1CE4E5B9L);
         h ^= (h >>> 33);
         h *= 0xFF51AFD7ED558CCDL;
@@ -62,10 +105,77 @@ public final class OceanSeabedRuins {
 
     static RuinPlan fit(Placement b, Rotation rotation, int seaY, IntBinaryOperator height) {
         RuinPlan.Layout layout = new RuinPlan.Layout();
-        build(layout, b.type, BlockPos.ZERO, RandomSource.create(b.seed));
-        openAndStock(layout, b.type, RandomSource.create(b.seed ^ 0xB0A5L));
+        if (b.kind == Kind.LEGACY) {
+            build(layout, b.type, BlockPos.ZERO, RandomSource.create(b.seed));
+            openAndStock(layout, b.type, RandomSource.create(b.seed ^ 0xB0A5L));
+        } else {
+            module(layout, b.habitat, b.type, 0, b.seed, b.kind == Kind.CORE ? 5 : 2);
+            if (b.annex >= 0) {
+                int gap = (b.kind == Kind.CORE ? 24 : 19) + (int) (OceanGeneration.mix(b.seed ^ 0x70ADEL) & 3);
+                int front = layout.front();
+                int rear = module(layout, b.habitat, b.annex, -gap, OceanGeneration.mix(b.seed ^ 0xA44EL), 1);
+                // 冷光灯由疏到密指向主楼，断管沿通道一侧延伸。只有实际存在的附楼才有引导线。
+                for (int z = -gap + rear + 1; z < -front; z++) {
+                    set(layout, BlockPos.ZERO, 0, -1, z, PRISM);
+                    if (Math.floorMod(z, 5) != 0) {
+                        set(layout, BlockPos.ZERO, 3, 0, z, Blocks.WEATHERED_COPPER.defaultBlockState());
+                    } else {
+                        set(layout, BlockPos.ZERO, 3, 0, z, Blocks.CHAIN.defaultBlockState()
+                                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS,
+                                        net.minecraft.core.Direction.Axis.Z)
+                                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, true));
+                    }
+                    if (z == -front - 1 || z == -front - 3 || z == -gap + rear + 1) {
+                        col(layout, BlockPos.ZERO, -2, z, -1, 1, DPRISM);
+                        set(layout, BlockPos.ZERO, -2, 2, z, Blocks.SEA_LANTERN.defaultBlockState());
+                    }
+                }
+            }
+        }
         return layout.fit(RuinPlan.SiteKey.seabed(b.centerX, b.centerZ), b.type, b.seed, rotation,
                 b.centerX, b.centerZ, height, seaY);
+    }
+
+    /** 每个模块使用自己的局部坐标，破损只影响边缘，走廊和货位最后确定。 */
+    private static int module(RuinPlan.Layout group, OceanSeabedTerrain.Type habitat, int type,
+                              int offset, long seed, int count) {
+        var part = new RuinPlan.Layout();
+        RandomSource damage = RandomSource.create(OceanGeneration.mix(seed ^ 0xDA6EL));
+        if (habitat == OceanSeabedTerrain.Type.WRECK_FIELD && type == 2) {
+            // 破货舱的肋骨和断甲板。两端敞开，中间留给后续通道与货位。
+            pad(part, BlockPos.ZERO, 4, 6);
+            for (int z = -6; z <= 6; z++) for (int side : new int[]{-1, 1}) {
+                int h = damage.nextIntBetweenInclusive(1, 4);
+                col(part, BlockPos.ZERO, side * 4, z, 0, h, z % 3 == 0
+                        ? Blocks.DARK_OAK_LOG.defaultBlockState() : Blocks.SPRUCE_PLANKS.defaultBlockState());
+                if (z % 3 == 0) set(part, BlockPos.ZERO, side * 3, h, z, Blocks.DARK_OAK_PLANKS.defaultBlockState());
+            }
+        } else {
+            build(part, type, BlockPos.ZERO, damage);
+        }
+        if (habitat == OceanSeabedTerrain.Type.CORAL_FIELD && (type == 0 || type == 15)) {
+            for (int side : new int[]{-1, 1}) {
+                box(part, BlockPos.ZERO, 5 * side, -2, 5 * side, 2, 1, 3, Blocks.CYAN_STAINED_GLASS.defaultBlockState());
+                col(part, BlockPos.ZERO, side * 3, 0, 0, 1, Blocks.SMOOTH_QUARTZ.defaultBlockState());
+                set(part, BlockPos.ZERO, side * 3, 2, 0, Blocks.SEA_LANTERN.defaultBlockState());
+            }
+        }
+        int depth = part.front();
+        int side = damage.nextBoolean() ? -1 : 1;
+        if (type == 17) {
+            // 桥面一端断开，保留中央通行带和货位。
+            for (int i = 5; i <= 7; i++) for (int z = -2; z <= 2; z++) col(part, BlockPos.ZERO, side * i, z, -1, 1, WATER);
+        } else if (type == 18) {
+            // 有护壁的通水深井，井口高出侧墙，可从上方潜入。
+            for (int x : new int[]{-3, 3}) for (int z : new int[]{-3, 3}) col(part, BlockPos.ZERO, x, z, 0, 4, DPRISM);
+            for (int y = 5; y <= 12; y++) walls(part, BlockPos.ZERO, 3, 3, y, y, y % 4 == 0 ? PRISM : DPRISM);
+            set(part, BlockPos.ZERO, 3, 12, 0, Blocks.SEA_LANTERN.defaultBlockState());
+        } else {
+            for (int y = 2; y <= 4; y++) set(part, BlockPos.ZERO, side * 2, y, -depth, WATER);
+        }
+        openAndStock(part, RandomSource.create(OceanGeneration.mix(seed ^ 0xB0A5L)), count);
+        group.append(part, offset);
+        return depth;
     }
 
     private static void build(Placer p, int type, BlockPos o, RandomSource rng) {
@@ -343,13 +453,6 @@ public final class OceanSeabedRuins {
 
     /** 南北贯通，保留中心雕像/灯塔；货位只在走廊两侧，永不覆盖墙、柱或其他箱子。 */
     private static void openAndStock(RuinPlan.Layout layout, int type, RandomSource rng) {
-        int depth = layout.front();
-        for (int z = -depth; z <= depth; z++) {
-            for (int x = -1; x <= 1; x++) {
-                if (x == 0 && z == 0) continue;
-                col(layout, BlockPos.ZERO, x, z, 0, 2, WATER);
-            }
-        }
         int count = switch (type) {
             case 20 -> 6;
             case 6, 16 -> 4;
@@ -357,6 +460,14 @@ public final class OceanSeabedRuins {
             case 3, 12 -> 1;
             default -> 2;
         };
+        openAndStock(layout, rng, count);
+    }
+
+    private static void openAndStock(RuinPlan.Layout layout, RandomSource rng, int count) {
+        int depth = layout.front();
+        for (int z = -depth; z <= depth; z++) for (int x = -1; x <= 1; x++) {
+            if (x != 0 || z != 0) col(layout, BlockPos.ZERO, x, z, 0, 2, WATER);
+        }
         // 两侧交错，先选间隔较大的位置。中央一列永不摆箱。
         int side = rng.nextBoolean() ? 2 : -2;
         for (int z = 1 - depth; z < depth && count > 0; z += 2) {

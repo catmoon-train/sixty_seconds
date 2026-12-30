@@ -4,8 +4,8 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.exmo.sixty_seconds.SixtySeconds;
-import net.exmo.sixty_seconds.config.SixtySecondsConfig;
 import net.exmo.sixty_seconds.config.SixtySecondsConfigStore;
+import net.exmo.sixty_seconds.island.OceanGeneration;
 import net.exmo.sixty_seconds.island.SixtySecondsIsland;
 import net.exmo.sixty_seconds.island.SixtySecondsIslandGenerator;
 import net.exmo.sixty_seconds.island.SixtySecondsOceanWorldGen;
@@ -117,15 +117,15 @@ public final class OceanCreatureCommand {
      * command and the ocean game start flow.
      */
     public static BlockPos computeOceanSpawn(ServerLevel ocean) {
-        SixtySecondsConfig config = SixtySecondsConfigStore.current(ocean).orElseGet(SixtySecondsConfig::new);
-        List<SixtySecondsIsland> islands = SixtySecondsOceanWorldGen.planRegion(0, 0, config, ocean.getSeed());
+        OceanGeneration world = OceanGeneration.of(ocean);
+        List<SixtySecondsIsland> islands = SixtySecondsOceanWorldGen.planRegion(0, 0, world);
         if (islands != null && !islands.isEmpty()) {
             SixtySecondsIsland island = islands.get(0);
             // 落在首岛外侧的水面（避免直接卡进岛心陆地），再游/航行上岛
-            int offX = island.centerX + island.radius + SixtySecondsIslandGenerator.WATER_SKIRT + 8;
+            int offX = island.centerX + SixtySecondsIslandGenerator.terrainRadius(island) + 8;
             return new BlockPos(offX, island.seaY + 2, island.centerZ);
         }
         BlockPos spawn = ocean.getSharedSpawnPos();
-        return new BlockPos(spawn.getX(), config.oceanSeaY + 2, spawn.getZ());
+        return new BlockPos(spawn.getX(), world.seaY() + 2, spawn.getZ());
     }
 }

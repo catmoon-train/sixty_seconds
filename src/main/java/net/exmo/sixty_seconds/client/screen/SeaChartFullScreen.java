@@ -132,7 +132,7 @@ public class SeaChartFullScreen extends Screen {
         int maxX = Integer.MIN_VALUE;
         int maxZ = Integer.MIN_VALUE;
         for (SixtySecondsSeaChartS2CPacket.Entry entry : data.islands()) {
-            int r = entry.radius() + SixtySecondsIslandGenerator.WATER_SKIRT;
+            int r = SixtySecondsIslandGenerator.terrainRadius(toIsland(entry));
             minX = Math.min(minX, entry.centerX() - r);
             minZ = Math.min(minZ, entry.centerZ() - r);
             maxX = Math.max(maxX, entry.centerX() + r);
@@ -362,7 +362,7 @@ public class SeaChartFullScreen extends Screen {
     /** 把单个岛屿按服务端同款形状函数烘焙成固定分辨率贴图（每岛只做一次噪声采样）。 */
     private CachedIsland buildIslandTexture(SixtySecondsIsland island,
             SixtySecondsSeaChartS2CPacket.Entry entry) {
-        int ext = entry.radius(); // 世界半宽：陆地只存在于 d<1，radius 覆盖足够
+        int ext = SixtySecondsIslandGenerator.terrainRadius(island);
         int res = Mth.clamp(ext * 2, 128, 512); // 约 0.5~1 格/像素
         DynamicTexture tex = new DynamicTexture(res, res, true);
         tex.setFilter(true, false); // 线性过滤：缩放时边缘平滑，缩小无散点闪烁
@@ -417,13 +417,14 @@ public class SeaChartFullScreen extends Screen {
             int mouseX, int mouseY, List<Runnable> labels) {
         int cx = toScreenX(entry.centerX());
         int cy = toScreenY(entry.centerZ());
-        int screenR = Math.max(8, (int) (entry.radius() * scale));
+        int reach = SixtySecondsIslandGenerator.terrainRadius(islandsById.get(entry.id()));
+        int screenR = Math.max(8, (int) (reach * scale));
 
         // 以玩家为中心：超出显示半径的岛屿不绘制（撤离点岛同样受此约束）
         double dxc = entry.centerX() - viewCenterX;
         double dzc = entry.centerZ() - viewCenterZ;
         double distCenter = Math.sqrt(dxc * dxc + dzc * dzc);
-        if (distCenter > seaChartRadius + entry.radius()) {
+        if (distCenter > seaChartRadius + reach) {
             return;
         }
 
@@ -450,10 +451,8 @@ public class SeaChartFullScreen extends Screen {
 
         // 登岛落点区域圈（仅 sea_teleport 开启时显示，表示可在此返航）
         if (data.teleportAllowed() && cachedArrivalPos != null) {
-            int distSqr = (cachedArrivalPos.getX() - entry.centerX()) * (cachedArrivalPos.getX() - entry.centerX())
-                    + (cachedArrivalPos.getZ() - entry.centerZ()) * (cachedArrivalPos.getZ() - entry.centerZ());
-            int r2 = (entry.radius() + 8) * (entry.radius() + 8);
-            if (distSqr <= r2) {
+            if (islandsById.get(entry.id()).distSqr(cachedArrivalPos.getX() + 0.5, cachedArrivalPos.getZ() + 0.5)
+                    <= (double) reach * reach) {
                 int arrivalSx = toScreenX(cachedArrivalPos.getX());
                 int arrivalSy = toScreenY(cachedArrivalPos.getZ());
                 final int returnR = Math.max(10, Math.min((int) (16 * scale), MAX_CIRCLE_RADIUS));
@@ -913,6 +912,8 @@ public class SeaChartFullScreen extends Screen {
         island.id = entry.id();
         island.level = entry.level();
         island.seed = entry.seed();
+        island.type = entry.type();
+        island.shaped = data.shaped();
         island.centerX = entry.centerX();
         island.centerZ = entry.centerZ();
         island.seaY = data.seaY();

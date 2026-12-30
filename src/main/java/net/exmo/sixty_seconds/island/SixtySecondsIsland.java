@@ -116,6 +116,9 @@ public class SixtySecondsIsland {
     /** 海平面 Y（同一群岛统一）。 */
     @SerializedName("seaY")
     public int seaY;
+    /** 从群岛存档版本恢复。朝向与形状由岛种子导出。 */
+    public transient boolean shaped;
+
     /** 陆地基准半径（实际岸线随噪声起伏）。 */
     @SerializedName("radius")
     public int radius;
@@ -170,7 +173,7 @@ public class SixtySecondsIsland {
 
     /** 本岛「单元格」盒：陆地 + 环岛水裙边 + 纵向生成范围（建造/还原/区域地图共用）。 */
     public AABB cellBox() {
-        int r = radius + SixtySecondsIslandGenerator.WATER_SKIRT;
+        int r = SixtySecondsIslandGenerator.terrainRadius(this);
         return new AABB(centerX - r, seaY - SixtySecondsIslandGenerator.DEPTH_BELOW_SEA,
                 centerZ - r, centerX + r + 1,
                 seaY + SixtySecondsIslandGenerator.HEIGHT_ABOVE_SEA, centerZ + r + 1);
@@ -185,13 +188,16 @@ public class SixtySecondsIsland {
 
     /** 该坐标是否算「登上了本岛」（水平进入陆地半径内且不深潜在海底）。 */
     public boolean isOnIsland(BlockPos pos) {
+        if (shaped) return pos.getY() >= seaY - 2
+                && SixtySecondsIslandGenerator.landValue(this, pos.getX(), pos.getZ()) > SixtySecondsIslandGenerator.LAND_THRESHOLD;
         return pos.getY() >= seaY - 2 && distSqr(pos.getX() + 0.5, pos.getZ() + 0.5)
                 <= (double) (radius + 2) * (radius + 2);
     }
 
     /** 该坐标是否在本岛单元格（含水裙边）内——危险等级反查用。 */
     public boolean inCell(BlockPos pos) {
-        int r = radius + SixtySecondsIslandGenerator.WATER_SKIRT;
+        int r = SixtySecondsIslandGenerator.terrainRadius(this);
+        if (shaped && SixtySecondsIslandGenerator.landValue(this, pos.getX(), pos.getZ()) <= SixtySecondsIslandGenerator.LAND_THRESHOLD) return false;
         return pos.getY() >= seaY - SixtySecondsIslandGenerator.DEPTH_BELOW_SEA
                 && pos.getY() <= seaY + SixtySecondsIslandGenerator.HEIGHT_ABOVE_SEA
                 && distSqr(pos.getX() + 0.5, pos.getZ() + 0.5) <= (double) r * r;
