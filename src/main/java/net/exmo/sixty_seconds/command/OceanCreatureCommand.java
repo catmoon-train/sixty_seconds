@@ -78,6 +78,12 @@ public final class OceanCreatureCommand {
     }
 
     private static int performance(CommandSourceStack source) {
+        for (var work : net.exmo.sixty_seconds.logic.WorkTimings.Work.values()) {
+            var sample = net.exmo.sixty_seconds.logic.WorkTimings.snapshot(source.getServer(), work);
+            source.sendSuccess(() -> Component.translatable("command.sixty_seconds.performance.work", work.name(),
+                    sample.count(), String.format(java.util.Locale.ROOT, "%.2f", sample.maxNanos() / 1_000_000.0),
+                    String.format(java.util.Locale.ROOT, "%.2f", sample.recentP95Nanos() / 1_000_000.0)), false);
+        }
         var io = net.exmo.sixty_seconds.util.SaveIoQueue.status();
         source.sendSuccess(() -> Component.translatable("command.sixty_seconds.performance.io",
                 String.format(java.util.Locale.ROOT, "%.2f", source.getServer().getAverageTickTimeNanos() / 1_000_000.0),

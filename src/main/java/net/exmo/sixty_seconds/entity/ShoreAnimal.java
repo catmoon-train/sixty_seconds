@@ -38,6 +38,8 @@ public final class ShoreAnimal extends PathfinderMob {
     private UUID owner;
     private BlockPos home;
     private Vec3 target;
+    private Vec3 pathGoal;
+    private long nextPathAt, nextAlarmAt;
 
     public ShoreAnimal(EntityType<? extends ShoreAnimal> type, Level level) {
         super(type, level);
@@ -65,6 +67,7 @@ public final class ShoreAnimal extends PathfinderMob {
     public void bind(ServerLevel level, ShoreSpecies species, String site, int slot) {
         entityData.set(SPECIES, species.ordinal());
         home = blockPosition();
+        setNoGravity(species.flying() || species.body == Body.RAY);
         this.site = site;
         this.slot = slot;
         EncounterState.mark(level, this);
@@ -89,6 +92,7 @@ public final class ShoreAnimal extends PathfinderMob {
         for (var s : ShoreSpecies.values()) if (s.name().equals(tag.getString("ShoreSpecies"))) entityData.set(SPECIES, s.ordinal());
         owner = tag.hasUUID("ShoreOwner") ? tag.getUUID("ShoreOwner") : null;
         home = tag.contains("ShoreHome") ? BlockPos.of(tag.getLong("ShoreHome")) : blockPosition();
+        setNoGravity(species().flying() || species().body == Body.RAY);
     }
 
     private boolean claim(ServerLevel level) {
@@ -133,6 +137,10 @@ public final class ShoreAnimal extends PathfinderMob {
         }
         if (!current(level)) return InteractionResult.PASS;
         if (held.isEmpty()) {
+            if (species().body == Body.CLAM && state() != State.FORAGE) {
+                player.displayClientMessage(Component.translatable("message.sixty_seconds.nest.closed"), true);
+                return InteractionResult.FAIL;
+            }
             ShoreHabitats.gather(player, site, species());
             return InteractionResult.SUCCESS;
         }
@@ -141,6 +149,7 @@ public final class ShoreAnimal extends PathfinderMob {
         var captive = new ShoreAnimal(net.exmo.sixty_seconds.registry.ModEntities.SHORE_ANIMAL.get(), level);
         captive.entityData.set(SPECIES, species().ordinal());
         captive.owner = player.getUUID();
+        captive.setNoGravity(species().flying() || species().body == Body.RAY);
         captive.home = blockPosition();
         captive.moveTo(getX(), getY(), getZ(), getYRot(), 0);
         if (!claim(level)) return InteractionResult.FAIL;
@@ -156,8 +165,73 @@ public final class ShoreAnimal extends PathfinderMob {
 
     private void route(Vec3 goal, double speed) {
         if (!level().hasChunkAt(BlockPos.containing(goal))) return;
-        if (species().flying() || species().body == Body.RAY) target = goal;
-        else getNavigation().moveTo(goal.x, goal.y, goal.z, speed);
+        if (species().flying() || species().body == Body.RAY || species().body == Body.SEAL
+                && level().getFluidState(BlockPos.containing(goal)).is(net.minecraft.tags.FluidTags.WATER)) {
+            getNavigation().stop(); target = goal; return;
+        }
+        long now = level().getGameTime();
+        if (now < nextPathAt || pathGoal != null && pathGoal.distanceToSqr(goal) < 9 && !getNavigation().isDone()) return;
+        if (!(level() instanceof ServerLevel level) || !net.exmo.sixty_seconds.logic.AiWorkBudget.take(
+                level, net.exmo.sixty_seconds.logic.TickWorkBudget.Work.PATH)) return;
+        boolean moved = getNavigation().moveTo(goal.x, goal.y, goal.z, speed);
+        nextPathAt = now + (moved ? 40 : 100);
+        pathGoal = moved ? goal : null;
+    }
+
+    private Vec3 forageGoal(ServerLevel level, ShoreEcology.Profile profile, Player near, boolean fleeing) {
+        Vec3 nest = Vec3.atBottomCenterOf(home);
+        Vec3 away = position().subtract(near.position()).multiply(1, 0, 1).normalize();
+        Vec3 best = nest;
+        double bestScore = -Double.MAX_VALUE;
+        for (int n = 0; n < 6; n++) {
+            double angle = (tickCount / 20 + getUUID().hashCode() % 97 + n) * 2.399963;
+            Vec3 offset = fleeing ? away.scale(5).add(Math.sin(angle) * 2, 0, Math.cos(angle) * 2)
+                    : new Vec3(Math.sin(angle), 0, Math.cos(angle)).scale(2 + profile.wanderRange() * (n + 1) / 6.0);
+            Vec3 center = fleeing ? position() : nest;
+            BlockPos column = BlockPos.containing(center.add(offset));
+            if (!home.closerThan(column.atY(home.getY()), 14) || !level.hasChunkAt(column)) continue;
+            int y = species().aquatic() ? home.getY() : level.getHeight(
+                    profile.habitat() == ShoreEcology.Habitat.CANOPY
+                            ? net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING
+                            : net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ());
+            if (Math.abs(y - home.getY()) > (species().flying() ? 14 : 5)) continue;
+            BlockPos pos = new BlockPos(column.getX(), y, column.getZ());
+            if (species().flying()) pos = pos.above(profile.height());
+            if (species().body == Body.SEAL && fleeing
+                    && level.getFluidState(pos.below()).is(net.minecraft.tags.FluidTags.WATER)) pos = pos.below();
+            boolean swimming = species().aquatic() || species().body == Body.SEAL
+                    && level.getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER);
+            if (swimming) {
+                if (!level.getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER)) continue;
+            } else if (!level.getFluidState(pos).isEmpty() || !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+                    || !level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()) continue;
+            var floor = level.getBlockState(pos.below(species().flying() ? profile.height() + 1 : 1));
+            if (floor.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK) || floor.is(net.minecraft.world.level.block.Blocks.LAVA)) continue;
+            if (!species().flying() && !swimming && !floor.isSolidRender(level, pos.below())) continue;
+            int light = level.getMaxLocalRawBrightness(pos);
+            double score = -n * .01 + (fleeing ? pos.distToCenterSqr(near.position()) * .1 : 0);
+            if (species().body == Body.SEAL && swimming && fleeing) score += 20;
+            switch (profile.habitat()) {
+                case SHADE, QUIET -> score += 15 - light;
+                case CANOPY -> score += floor.is(net.minecraft.tags.BlockTags.LEAVES) ? 12 : 0;
+                case ROCK -> score += floor.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) ? 8 : 0;
+                case SOIL -> score += floor.is(net.minecraft.tags.BlockTags.DIRT) ? 8 : 0;
+                case STRUCTURE -> score += floor.is(net.minecraft.tags.BlockTags.PLANKS)
+                        || floor.is(net.minecraft.world.level.block.Blocks.IRON_BLOCK)
+                        || floor.is(net.minecraft.world.level.block.Blocks.HAY_BLOCK) ? 8 : 0;
+                case OPEN_WATER -> score += level.getFluidState(pos.above()).is(net.minecraft.tags.FluidTags.WATER) ? 8 : 0;
+                case SHORE -> {
+                    for (var direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                        BlockPos edge = pos.relative(direction).atY(home.getY());
+                        if (level.hasChunkAt(edge) && level.getFluidState(edge).is(net.minecraft.tags.FluidTags.WATER)) score += 3;
+                    }
+                }
+            }
+            if (species() == ShoreSpecies.OIL_BIRD && (floor.is(net.minecraft.world.level.block.Blocks.COAL_BLOCK)
+                    || floor.is(net.minecraft.world.level.block.Blocks.BLACK_CONCRETE))) score -= 30;
+            if (score > bestScore) { bestScore = score; best = Vec3.atBottomCenterOf(pos); }
+        }
+        return best;
     }
 
     @Override public void tick() {
@@ -167,8 +241,10 @@ public final class ShoreAnimal extends PathfinderMob {
         if (animal.body == Body.CLAM) setDeltaMovement(Vec3.ZERO);
         if (target != null) {
             Vec3 delta = target.subtract(position());
-            if (delta.lengthSqr() < 1 || !level.hasChunkAt(BlockPos.containing(target))) target = null;
-            else {
+            if (delta.lengthSqr() < 1 || horizontalCollision || !level.hasChunkAt(BlockPos.containing(target))) {
+                target = null;
+                if (animal.flying() || animal.body == Body.RAY) setDeltaMovement(Vec3.ZERO);
+            } else {
                 setDeltaMovement(delta.normalize().scale(state() == State.FLEE ? .24 : .13));
                 setYRot((float) Math.toDegrees(Math.atan2(-delta.x, delta.z)));
             }
@@ -179,35 +255,29 @@ public final class ShoreAnimal extends PathfinderMob {
         if (owner != null) {
             var keeper = level.getPlayerByUUID(owner);
             if (keeper != null && !keeper.isSpectator() && keeper.distanceToSqr(this) < 32 * 32
-                    && keeper.distanceToSqr(this) > 9 && !animal.aquatic()) route(keeper.position(), 1.05);
+                    && keeper.distanceToSqr(this) > 9 && !animal.aquatic()) route(keeper.position().add(0, animal.flying() ? 2 : 0, 0), 1.05);
             return;
         }
         Player near = level.getNearestPlayer(this, 56);
         if (near == null) { getNavigation().stop(); target = null; return; }
-        boolean sensitive = animal == ShoreSpecies.ECHO_MOTH || animal == ShoreSpecies.BLIND_RAY;
-        boolean alarm = near.distanceToSqr(this) < (sensitive ? 16 : 25 + Math.floorMod(site.hashCode(), 24))
-                && !near.isShiftKeyDown() && (!sensitive || near.isSprinting() || near.walkDist != near.walkDistO);
-        if (animal == ShoreSpecies.CRYSTAL_BAT || animal == ShoreSpecies.MUD_MUSSEL) alarm |= level.getMaxLocalRawBrightness(blockPosition()) > 10;
+        var profile = ShoreEcology.profile(animal);
+        boolean alarm = profile.alarm(near.distanceToSqr(this), near.isShiftKeyDown(),
+                near.walkDist != near.walkDistO, near.isSprinting(), level.getMaxLocalRawBrightness(blockPosition()));
         if (animal.body == Body.LIZARD && isOnFire()) alarm = true;
-        State next = !home.closerThan(blockPosition(), 13) ? State.HOME
-                : alarm ? state() == State.ALERT || state() == State.FLEE ? State.FLEE : State.ALERT
-                : !home.closerThan(blockPosition(), 6) ? State.HOME : State.FORAGE;
+        State next = !home.closerThan(blockPosition(), 16) ? State.HOME
+                : alarm ? profile.guardsNest() || state() == State.FORAGE ? State.ALERT : State.FLEE
+                : !home.closerThan(blockPosition(), 11) ? State.HOME : State.FORAGE;
         entityData.set(STATE, next.ordinal());
-        if (next == State.ALERT && animal.body == Body.DOG) playSound(SoundEvents.WOLF_GROWL, .8f, 1);
+        if (next == State.ALERT && animal.body == Body.DOG && level.getGameTime() >= nextAlarmAt) {
+            playSound(SoundEvents.WOLF_GROWL, .8f, 1);
+            nextAlarmAt = level.getGameTime() + 200;
+        }
         if (near instanceof ServerPlayer p && near.distanceToSqr(this) < 16 && tickCount % 100 < interval)
-            p.displayClientMessage(Component.translatable("message.sixty_seconds.nest.hint"), true);
+            p.displayClientMessage(Component.translatable("message.sixty_seconds.nest.hint." + animal.key), true);
         if (animal.body == Body.CLAM) return;
-        double angle = (tickCount + getId()) * .05;
-        var nest = Vec3.atBottomCenterOf(home);
-        Vec3 goal = switch (next) {
-            case FORAGE -> nest.add(3 * Math.sin(angle), animal.flying() ? 1 : 0, 3 * Math.cos(angle));
-            case ALERT -> position();
-            case FLEE -> position().add(position().subtract(near.position()).multiply(1,0,1).normalize().scale(6));
-            case HOME -> nest;
-        };
-        if (animal.flying() && alarm) goal = nest.add(6 * Math.sin(angle), 4, 6 * Math.cos(angle));
-        if (animal.body == Body.RAY && !level.getFluidState(BlockPos.containing(goal)).is(net.minecraft.tags.FluidTags.WATER)) goal = nest;
-        if (next == State.ALERT) getNavigation().stop();
-        else route(goal, next == State.FLEE ? 1.3 : .85);
+        if (next == State.ALERT) { target = null; getNavigation().stop(); return; }
+        Vec3 goal = next == State.HOME ? Vec3.atBottomCenterOf(home).add(0, animal.flying() ? profile.height() : 0, 0)
+                : forageGoal(level, profile, near, next == State.FLEE);
+        route(goal, next == State.FLEE ? 1.3 : .85);
     }
 }

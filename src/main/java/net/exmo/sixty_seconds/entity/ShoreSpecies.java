@@ -72,6 +72,37 @@ public enum ShoreSpecies {
         };
     }
 
+    public Block trace(int terrainVersion) {
+        if (terrainVersion < 7) return trace();
+        return switch (this) {
+            case COCONUT_CRAB -> Blocks.SANDSTONE;
+            case MUD_BIRD -> Blocks.PACKED_MUD;
+            case CINDER_LIZARD -> Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS;
+            case REEF_SCALLOP -> Blocks.DEAD_TUBE_CORAL_BLOCK;
+            case FROST_SEAL -> Blocks.BLUE_ICE;
+            case CRAG_RAM -> Blocks.ANDESITE;
+            case GLIDER -> Blocks.HAY_BLOCK;
+            case RUBBLE_BEETLE -> Blocks.COARSE_DIRT;
+            case STORE_RAT -> Blocks.MUD_BRICKS;
+            case PIPE_RAT -> Blocks.POLISHED_DEEPSLATE;
+            case OIL_BIRD -> Blocks.GRAY_TERRACOTTA;
+            case WATCH_DOG -> Blocks.GRAY_WOOL;
+            case BLIND_RAY -> Blocks.DEAD_BRAIN_CORAL_BLOCK;
+            case RED_LIZARD -> Blocks.CHISELED_POLISHED_BLACKSTONE;
+            case SAIL_GULL -> Blocks.WHITE_WOOL;
+            case CRYSTAL_BAT -> Blocks.CALCITE;
+            case MUD_MUSSEL -> Blocks.MUD;
+            case DUNE_HARE -> Blocks.CUT_SANDSTONE;
+            case ASH_CROW -> Blocks.COAL_BLOCK;
+            case ECHO_MOTH -> Blocks.MOSS_BLOCK;
+            case STONE_CRAB -> Blocks.TUFF;
+            case RIVET_CRAB -> Blocks.OXIDIZED_CUT_COPPER;
+            case MARSH_BIRD -> Blocks.MUDDY_MANGROVE_ROOTS;
+            case CABLE_GULL -> Blocks.LIGHT_GRAY_WOOL;
+            case FILTER_CLAM -> Blocks.DEAD_BUBBLE_CORAL_BLOCK;
+        };
+    }
+
     public Item reward(boolean killed, boolean rare) {
         return switch (this) {
             case COCONUT_CRAB, RIVET_CRAB -> killed ? ModItems.RAW_CRAB_MEAT.get() : ModItems.SHELL_FLAKE.get();

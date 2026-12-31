@@ -953,10 +953,14 @@ public final class SixtySecondsArena {
             int done = 0;
             while (index < work.size() && done < MAX_CHUNKS_PER_TICK) {
                 // 单个工项容错：某块放置抛异常（如 1.21 下模板 NBT 解析异常）只跳过并记日志，
+                long startedNanos = System.nanoTime();
                 try {
                     placeWorkItem(level, work.get(index));
                 } catch (Exception e) {
                     net.exmo.sixty_seconds.SixtySeconds.LOGGER.error("Construction work item failed and skipped：{}", work.get(index), e);
+                } finally {
+                    net.exmo.sixty_seconds.logic.WorkTimings.elapsed(level.getServer(),
+                            net.exmo.sixty_seconds.logic.WorkTimings.Work.CONSTRUCTION, startedNanos);
                 }
                 index++;
                 done++;

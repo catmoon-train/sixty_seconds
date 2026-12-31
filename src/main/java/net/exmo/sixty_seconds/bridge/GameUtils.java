@@ -157,8 +157,15 @@ public final class GameUtils {
     }
 
     public static void tickTaskQueue(MinecraftServer server) {
-        tickList(server, serverTaskQueue);
-        tickList(server, serverAsynTaskLists);
+        if (serverTaskQueue.isEmpty() && serverAsynTaskLists.isEmpty()) return;
+        long start = System.nanoTime();
+        try {
+            tickList(server, serverTaskQueue);
+            tickList(server, serverAsynTaskLists);
+        } finally {
+            net.exmo.sixty_seconds.logic.WorkTimings.elapsed(server,
+                    net.exmo.sixty_seconds.logic.WorkTimings.Work.TASK_QUEUE, start);
+        }
     }
 
     private static void tickList(MinecraftServer server, ArrayList<ServerTaskInfoClasses.ServerTaskInfo> list) {

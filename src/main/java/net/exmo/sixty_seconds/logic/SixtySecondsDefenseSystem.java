@@ -94,8 +94,6 @@ public final class SixtySecondsDefenseSystem {
     private static final Map<ServerLevel, Map<BlockPos, Integer>> TRAP_OWNERS = new WeakHashMap<>();
     /** level → 夜袭怪 UUID。 */
     private static final Map<ServerLevel, List<UUID>> ASSAULT_MOBS = new WeakHashMap<>();
-    /** level → 夜袭期间被强制常加载的区块（ChunkPos.toLong）；清晨/结束时解除。 */
-    private static final Map<ServerLevel, Set<Long>> FORCED_CHUNKS = new WeakHashMap<>();
 
     private SixtySecondsDefenseSystem() {
     }
@@ -717,29 +715,13 @@ public final class SixtySecondsDefenseSystem {
 
     /** 把锚点周围 (2r+1)×(2r+1) 个区块强制常加载（记账以便清晨解除）。 */
     private static void forceChunks(ServerLevel level, BlockPos anchor, int radius) {
-        Set<Long> forced = FORCED_CHUNKS.computeIfAbsent(level, ignored -> new HashSet<>());
         net.minecraft.world.level.ChunkPos center = new net.minecraft.world.level.ChunkPos(anchor);
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                net.minecraft.world.level.ChunkPos pos =
-                        new net.minecraft.world.level.ChunkPos(center.x + dx, center.z + dz);
-                if (forced.add(pos.toLong())) {
-                    level.setChunkForced(pos.x, pos.z, true);
-                }
-            }
-        }
+        SixtySecondsChunkTickets.add(level, "assault", center.x, center.z, radius);
     }
 
     /** 解除本系统强制加载的所有区块（清晨怪消散 / 游戏结束时）。 */
     private static void releaseChunks(ServerLevel level) {
-        Set<Long> forced = FORCED_CHUNKS.remove(level);
-        if (forced == null) {
-            return;
-        }
-        for (long packed : forced) {
-            net.minecraft.world.level.ChunkPos pos = new net.minecraft.world.level.ChunkPos(packed);
-            level.setChunkForced(pos.x, pos.z, false);
-        }
+        SixtySecondsChunkTickets.release(level, "assault");
     }
 
     /** 手持木板/铁锭右键家门加固（{@link ShelterDoorBlock} 调用）。@return 是否消耗了材料。 */

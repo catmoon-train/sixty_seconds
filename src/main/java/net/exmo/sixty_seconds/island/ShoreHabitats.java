@@ -34,7 +34,7 @@ public final class ShoreHabitats {
     }
 
     static void decorate(BulkSectionAccess access, SixtySecondsIsland island, int x, int z,
-                         SixtySecondsIslandGenerator.TerrainColumn[] columns, BitSet reserved) {
+                         SixtySecondsIslandGenerator.TerrainColumn[] columns, BitSet reserved, int version) {
         var species = ShoreSpecies.of(island.type);
         if (species == null || island.isEvacuation) return;
         var at = trace(island);
@@ -43,7 +43,7 @@ public final class ShoreHabitats {
         int n = v * 16 + u;
         var column = columns[n];
         if (column == null || !column.isLand() || column.island() != island || reserved.get(n)) return;
-        SixtySecondsIslandGenerator.setPrimer(access, at.getX(), column.surface(), at.getZ(), species.trace().defaultBlockState());
+        SixtySecondsIslandGenerator.setPrimer(access, at.getX(), column.surface(), at.getZ(), species.trace(version).defaultBlockState());
         reserved.set(n);
     }
 
@@ -90,7 +90,7 @@ public final class ShoreHabitats {
         for (var island : SixtySecondsOceanWorldGen.islandsForChunk(at.getX(), at.getZ(), at.getX(), at.getZ(), world)) {
             var species = ShoreSpecies.of(island.type);
             if (species == null || island.isEvacuation || !trace(island).atY(at.getY()).equals(at)
-                    || !level.getBlockState(at).is(species.trace())) continue;
+                    || !level.getBlockState(at).is(species.trace(world.version()))) continue;
             var column = SixtySecondsIslandGenerator.columnAt(List.of(island), at.getX(), at.getZ());
             if (column != null && column.surface() == at.getY()) {
                 gather(player, key(island), species);

@@ -88,7 +88,7 @@ public final class SixtySecondsOceanFeature extends Feature<NoneFeatureConfigura
                 }
                 var landColumns = SixtySecondsIslandGenerator.buildPatchPrimer(bsa, columns, cx, cz);
                 if (world.version() >= 6) for (var island : islands)
-                    ShoreHabitats.decorate(bsa, island, cx, cz, columns, landMask);
+                    ShoreHabitats.decorate(bsa, island, cx, cz, columns, landMask, world.version());
                 OceanRuinPlanner.trails(bsa, cx, cz, islands, world, columns, landMask);
                 landColumns.forEach((island, owned) -> SixtySecondsIslandGenerator.decorate(
                         new SixtySecondsIslandGenerator.PrimerPlacer(bsa, cx, cz, owned, landMask), island));
@@ -99,6 +99,8 @@ public final class SixtySecondsOceanFeature extends Feature<NoneFeatureConfigura
         land.forEach(plan -> plan.writeTo(chunk, world, serverLevel.registryAccess()));
         var stats = SixtySecondsIslands.get(serverLevel);
         stats.generationNanos.add(System.nanoTime() - start);
+        net.exmo.sixty_seconds.logic.WorkTimings.elapsed(serverLevel.getServer(),
+                net.exmo.sixty_seconds.logic.WorkTimings.Work.OCEAN_GENERATION, start);
         stats.generated.increment();
     }
 }

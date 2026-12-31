@@ -27,12 +27,19 @@ public final class ExpeditionCheck {
                 for (long seed = 0; variants.size() < 6 && seed < 100; seed++) {
                     int room = (int) (OceanGeneration.mix(seed ^ 0x524F4F4DL) & 1);
                     if (!variants.add(CoastalSites.damage(seed) * 2 + room)) continue;
-                    var layout = ExpeditionLayout.build(theme, wet, seed, alt, 6);
-                    for (var rotation : Rotation.values()) {
+                    var legacy = ExpeditionLayout.build(theme, wet, seed, alt, 6);
+                    for (int version : new int[]{6, 7}) for (var rotation : Rotation.values()) {
+                        var layout = version == 6 ? legacy : ExpeditionLayout.build(theme, wet, seed, alt, version);
                         int id = wet ? theme.sea : theme.land;
                         var plan = layout.fit(new RuinPlan.SiteKey(wet, -1, 0, seed, id), id, seed, rotation,
                                 -4096, 16, (x, z) -> wet ? 21 : 81, 80);
                         require(plan != null, "fit " + theme + "/" + wet + "/" + alt + "/" + seed);
+                        if (version == 7) {
+                            var old = legacy.fit(new RuinPlan.SiteKey(wet, -1, 0, seed, id), id, seed, rotation,
+                                    -4096, 16, (x, z) -> wet ? 21 : 81, 80);
+                            require(!plan.blocks().equals(old.blocks()), "missing v7 equipment " + theme);
+                            require(plan.boxes().equals(old.boxes()), "v7 changed loot slots " + theme);
+                        }
                         verify(plan, theme, wet);
                         trials++;
                     }
@@ -43,6 +50,7 @@ public final class ExpeditionCheck {
         }
         worlds(5);
         worlds(6);
+        worlds(7);
     }
 
     private static void verify(RuinPlan p, ExpeditionTheme theme, boolean wet) {
@@ -73,6 +81,18 @@ public final class ExpeditionCheck {
     }
 
     private static void checkHabitats() {
+        var traces = new HashSet<net.minecraft.world.level.block.Block>();
+        for (var species : net.exmo.sixty_seconds.entity.ShoreSpecies.values()) {
+            var profile = net.exmo.sixty_seconds.entity.ShoreEcology.profile(species);
+            require(profile.alarmRange() >= 3 && profile.alarmRange() <= 8
+                    && profile.wanderRange() <= 7 && profile.height() <= 5, "bounded species behavior");
+            require(!profile.alarm(10000, false, true, true, 0), "distant footsteps");
+            require(!profile.alarm(1, true, true, true, 0), "quiet approach");
+            if (profile.soundSensitive()) require(!profile.alarm(1, false, false, false, 0), "standing quietly");
+            if (profile.lightSensitive()) require(profile.alarm(10000, true, false, false, 15), "bright light");
+            require(traces.add(species.trace(7)) && species.trace(6) == species.trace(), "trace uniqueness and legacy preservation");
+        }
+        require(traces.size() == 25, "v7 species traces");
         var found = new HashSet<net.exmo.sixty_seconds.entity.ShoreSpecies>();
         for (var type : SixtySecondsIsland.Type.values()) {
             var species = net.exmo.sixty_seconds.entity.ShoreSpecies.of(type);

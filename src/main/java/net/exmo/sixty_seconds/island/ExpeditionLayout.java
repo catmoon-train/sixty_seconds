@@ -17,6 +17,7 @@ final class ExpeditionLayout {
     private final String salvage;
     private boolean extended;
     private int cabins;
+    private boolean detailed;
 
     private ExpeditionLayout(ExpeditionTheme theme, boolean wet, long seed, boolean alternate) {
         this.theme = theme;
@@ -39,6 +40,7 @@ final class ExpeditionLayout {
     static RuinPlan.Layout build(ExpeditionTheme theme, boolean wet, long seed, boolean alternate, int version) {
         var site = new ExpeditionLayout(theme, wet, seed, alternate);
         site.extended = version >= 6;
+        site.detailed = version >= 7;
         site.cabins = 1 + Math.floorMod(OceanGeneration.mix(seed ^ 0xCA81L), 3);
         site.build();
         return site.plan;
@@ -101,6 +103,7 @@ final class ExpeditionLayout {
             if (wet && theme.land >= 56) seabedEquipment();
             for (int n = 0; n < cabins; n++) cabin(n);
         }
+        if (detailed) ExpeditionDetails.apply(plan, theme, wet, alternate);
         // 三次灾损分别封闭东道、切断东道北口或堵住西侧捷径。中轴始终留三格。
         int side = damage == 2 ? -9 : 9;
         int breakZ = damage == 1 ? -6 : 1;

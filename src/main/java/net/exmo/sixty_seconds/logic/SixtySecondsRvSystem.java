@@ -36,7 +36,7 @@ import java.util.WeakHashMap;
  * <ul>
  *   <li><b>生成</b>：建图完成后按队生成——刷新点优先取 {@link SixtySecondsConfig#rvSpawnPoints}（按队序号，
  *       绝对坐标），未配置则在该队住宅出生点旁找安全落点作为兼容回退。</li>
- *   <li><b>常驻加载</b>：房车所在区块被强制加载（复用 {@code setChunkForced} 记账），无人在旁也保持运行。</li>
+ *   <li><b>常驻加载</b>：房车以队伍独立的运行时票据加载，无人在旁也保持运行。</li>
  *   <li><b>丢失恢复</b>：房车被移除（/kill、掉出世界等）后按刷新点重生。血量归零只停机、实体不消失，
  *       故不会触发重生（见 {@link SixtySecondsRvEntity#die}）。</li>
  *   <li><b>坠坑/虚空</b>：记录最近一次「脚下有支撑」的安全落点，落入深坑或跌至虚空时整车传回该点。</li>
@@ -126,6 +126,7 @@ public final class SixtySecondsRvSystem {
 
     /** 建图完成、玩家已传送进家后调用：清掉上一局残留房车，再按队生成本局房车。 */
     public static void onGameStart(ServerLevel level, SixtySecondsState.Data data) {
+        SixtySecondsChunkTickets.releasePrefix(level, "rv/");
         SixtySecondsConfig config = SixtySecondsConfigStore.current(level).orElse(null);
         boolean ocean = SixtySeconds.isOcean(level);
         // ocean 模式：房车落在各队 1 级港湾岛陆地（避水），回同维度庇护所，不受 rvEnabled 限制
@@ -170,6 +171,7 @@ public final class SixtySecondsRvSystem {
 
     /** 游戏结束/重置：解除本系统的所有强载区块并清除房车实体与相关状态。 */
     public static void reset(ServerLevel level) {
+        SixtySecondsChunkTickets.releasePrefix(level, "rv/");
         SixtySecondsState.Data data = SixtySecondsState.get(level);
         for (SixtySecondsState.TeamData team : data.teams.values()) {
             releaseForced(level, team);
@@ -193,7 +195,8 @@ public final class SixtySecondsRvSystem {
             return;
         }
         SixtySecondsConfig config = SixtySecondsConfigStore.current(level).orElse(null);
-        if (config == null || !config.rvEnabled) {
+        if (config == null || !config.rvEnabled && !SixtySeconds.isOcean(level)) {
+            SixtySecondsChunkTickets.releasePrefix(level, "rv/");
             return;
         }
         // 每局首次巡检：扫除上一把残留的孤立房车（teamId 不属于当前任何队伍）
@@ -205,9 +208,15 @@ public final class SixtySecondsRvSystem {
         for (SixtySecondsState.TeamData team : data.teams.values()) {
             // 冷却递减
             if (team.rvRespawnCooldown > 0) {
-                team.rvRespawnCooldown--;
+                team.rvRespawnCooldown = Math.max(0, team.rvRespawnCooldown - UPKEEP_INTERVAL);
             }
             SixtySecondsRvEntity rv = resolveRv(level, team);
+            // Entity NBT may still be loading after tickets are rebuilt on restore.
+            if (rv == null && team.rvEntityUuid != null && team.rvForcedChunkX != Integer.MIN_VALUE
+                    && !level.areEntitiesLoaded(ChunkPos.asLong(team.rvForcedChunkX, team.rvForcedChunkZ))) {
+                index++;
+                continue;
+            }
             if (rv == null && team.rvRespawnCooldown <= 0) {
                 rv = spawnRv(level, config, data, team, index);
                 // 生成成功→重置冷却；失败→冷却 5 秒防无限重试
@@ -275,6 +284,10 @@ public final class SixtySecondsRvSystem {
         if (team.rvEntityUuid == null) {
             return null;
         }
+        if (team.rvForcedChunkX != Integer.MIN_VALUE) {
+            SixtySecondsChunkTickets.replace(level, "rv/" + team.teamId,
+                    team.rvForcedChunkX, team.rvForcedChunkZ, FORCE_RADIUS);
+        }
         Entity entity = level.getEntity(team.rvEntityUuid);
         if (entity instanceof SixtySecondsRvEntity rv && !rv.isRemoved()) {
             return rv;
@@ -300,7 +313,10 @@ public final class SixtySecondsRvSystem {
         rv.setTeamId(team.teamId);
         rv.moveTo(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, 0.0F, 0.0F);
         rv.setPersistenceRequired(); // 不因距离/难度自然消失
-        level.addFreshEntity(rv);
+        if (!level.addFreshEntity(rv)) {
+            rv.discard();
+            return null;
+        }
         team.rvEntityUuid = rv.getUUID();
         team.rvLastSafePos = spawn;
         return rv;
@@ -308,13 +324,8 @@ public final class SixtySecondsRvSystem {
 
     /** 强制加载目标位置周围 FORCE_RADIUS 环区块。 */
     private static void forceChunksAt(ServerLevel level, SixtySecondsState.TeamData team, BlockPos pos) {
-        releaseForced(level, team);
         ChunkPos cur = new ChunkPos(pos);
-        for (int dx = -FORCE_RADIUS; dx <= FORCE_RADIUS; dx++) {
-            for (int dz = -FORCE_RADIUS; dz <= FORCE_RADIUS; dz++) {
-                level.setChunkForced(cur.x + dx, cur.z + dz, true);
-            }
-        }
+        SixtySecondsChunkTickets.replace(level, "rv/" + team.teamId, cur.x, cur.z, FORCE_RADIUS);
         team.rvForcedChunkX = cur.x;
         team.rvForcedChunkZ = cur.z;
     }
@@ -322,6 +333,16 @@ public final class SixtySecondsRvSystem {
     /** 刷新点：ocean 模式用各队岛屿陆地落点；否则配置的 {@code rvSpawnPoints[index]} 优先，
      *  再回退到<b>住宅/避难所墙体之外的地表</b>（房车宽 4.8、高 3.2，绝不能生成在房子内部）。 */
     private static BlockPos resolveSpawn(ServerLevel level, SixtySecondsConfig config,
+            SixtySecondsState.Data data, SixtySecondsState.TeamData team, int index) {
+        long start = System.nanoTime();
+        try {
+            return resolveSpawnMeasured(level, config, data, team, index);
+        } finally {
+            WorkTimings.elapsed(level.getServer(), WorkTimings.Work.RV_SITE, start);
+        }
+    }
+
+    private static BlockPos resolveSpawnMeasured(ServerLevel level, SixtySecondsConfig config,
             SixtySecondsState.Data data, SixtySecondsState.TeamData team, int index) {
         // ocean 模式优先用各队在岛屿陆地上的自动落点（已在 onGameStart 预计算，避水）
         if (SixtySeconds.isOcean(level) && data.oceanRvSpots.containsKey(team.teamId)) {
@@ -569,35 +590,22 @@ public final class SixtySecondsRvSystem {
     }
 
     // ─────────────────────────────────────────────────────────────────
-    // 强制加载区块（复用 setChunkForced；单车一环，随车移动搬迁）
+    // 独立运行时票据，单车一环，随车移动搬迁
     // ─────────────────────────────────────────────────────────────────
 
-    /** 让强载环跟随房车当前所在区块；跨区块时先解除旧环再强载新环。 */
+    /** 跨区块时先补新区域，再释放不重叠的旧区域。 */
     private static void followForced(ServerLevel level, SixtySecondsState.TeamData team, Entity rv) {
         ChunkPos cur = new ChunkPos(rv.blockPosition());
-        if (team.rvForcedChunkX == cur.x && team.rvForcedChunkZ == cur.z) {
+        if (team.rvForcedChunkX == cur.x && team.rvForcedChunkZ == cur.z
+                && SixtySecondsChunkTickets.held(level, "rv/" + team.teamId)) {
             return;
         }
-        releaseForced(level, team);
-        for (int dx = -FORCE_RADIUS; dx <= FORCE_RADIUS; dx++) {
-            for (int dz = -FORCE_RADIUS; dz <= FORCE_RADIUS; dz++) {
-                level.setChunkForced(cur.x + dx, cur.z + dz, true);
-            }
-        }
-        team.rvForcedChunkX = cur.x;
-        team.rvForcedChunkZ = cur.z;
+        forceChunksAt(level, team, rv.blockPosition());
     }
 
     /** 解除本队房车此前强载的区块环。 */
     private static void releaseForced(ServerLevel level, SixtySecondsState.TeamData team) {
-        if (team.rvForcedChunkX == Integer.MIN_VALUE) {
-            return;
-        }
-        for (int dx = -FORCE_RADIUS; dx <= FORCE_RADIUS; dx++) {
-            for (int dz = -FORCE_RADIUS; dz <= FORCE_RADIUS; dz++) {
-                level.setChunkForced(team.rvForcedChunkX + dx, team.rvForcedChunkZ + dz, false);
-            }
-        }
+        SixtySecondsChunkTickets.release(level, "rv/" + team.teamId);
         team.rvForcedChunkX = Integer.MIN_VALUE;
         team.rvForcedChunkZ = Integer.MIN_VALUE;
     }

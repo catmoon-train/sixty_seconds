@@ -195,6 +195,43 @@ idea {
 }
 
 // 生物美术导出与回归使用当前 NeoForge 测试运行类路径，无需启动游戏世界。
+tasks.register('checkResourceText', JavaExec) {
+    group = 'verification'
+    description = 'Validate resource JSON, translation keys and formatted text.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
+    mainClass = 'net.exmo.sixty_seconds.logic.ResourceTextCheck'
+    workingDir = projectDir
+}
+
+def handoffChecks = [
+        checkOceanExpeditions: 'island.ExpeditionCheck',
+        checkOceanRuins: 'island.OceanRuinCheck',
+        checkEncounters: 'logic.EncounterCheck',
+        checkOceanGeneration: 'island.OceanGenerationCheck',
+        checkIslandTypes: 'island.IslandTypeCheck',
+        checkOceanTech: 'logic.OceanTechCheck'
+]
+handoffChecks.each { taskName, entryPoint ->
+    tasks.register(taskName, JavaExec) {
+        group = 'verification'
+        description = 'Run the ' + entryPoint + ' regression checks.'
+        dependsOn tasks.named('testClasses')
+        classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
+        mainClass = 'net.exmo.sixty_seconds.' + entryPoint
+        def outputDirectory = layout.buildDirectory.dir('handoff-tests/' + taskName).get().asFile
+        workingDir = outputDirectory
+        doFirst { outputDirectory.mkdirs() }
+        systemProperty 'java.awt.headless', 'true'
+    }
+}
+tasks.register('checkHandoff') {
+    group = 'verification'
+    description = 'Run all nine offline handoff regression entry points.'
+    dependsOn handoffChecks.keySet()
+    dependsOn 'checkResourceText', 'checkPerformanceSafety', 'checkCreaturePoses'
+}
+
 tasks.register('exportCreatureMeshes', JavaExec) {
     group = 'verification'
     description = 'Bake creature geometry and UVs for the texture tools.'

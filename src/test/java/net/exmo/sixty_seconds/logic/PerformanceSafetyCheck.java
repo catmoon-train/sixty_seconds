@@ -21,6 +21,8 @@ public final class PerformanceSafetyCheck {
         checkBudgets();
         checkGeometry();
         checkMoves();
+        checkChunkLeases();
+        checkWorkTimings();
         Path directory = Files.createTempDirectory(Path.of("."), "performance-save-check-");
         checkAtomicFiles(directory);
         checkJson(directory);
@@ -33,6 +35,53 @@ public final class PerformanceSafetyCheck {
         assertions++;
         if (!result) throw new AssertionError(description);
     }
+    private static void checkWorkTimings() {
+        var samples = new WorkTimings.Samples();
+        require(samples.snapshot().count() == 0 && samples.snapshot().recentP95Nanos() == 0, "empty timing statistics");
+        for (int i = 1; i <= 100; i++) samples.record(i);
+        require(samples.snapshot().count() == 100 && samples.snapshot().maxNanos() == 100
+                && samples.snapshot().recentP95Nanos() == 95, "timing percentile");
+        samples.record(10000);
+        for (int i = 0; i < 300; i++) samples.record(10);
+        require(samples.snapshot().count() == 401 && samples.snapshot().maxNanos() == 10000
+                && samples.snapshot().recentP95Nanos() == 10, "bounded recent window and lifetime maximum");
+        samples.record(-1);
+        require(samples.snapshot().count() == 402 && samples.snapshot().recentP95Nanos() == 10, "negative duration protection");
+    }
+
+    private static void checkChunkLeases() {
+        var leases = new ChunkLeaseTracker();
+        var actual = new java.util.HashMap<String, java.util.Set<Long>>();
+        var changes = new java.util.ArrayList<Boolean>();
+        ChunkLeaseTracker.Sink sink = (owner, chunk, add) -> {
+            changes.add(add);
+            var held = actual.computeIfAbsent(owner, ignored -> new java.util.HashSet<>());
+            if (add) require(held.add(chunk), "duplicate ticket acquisition");
+            else require(held.remove(chunk), "release of unowned ticket");
+        };
+        leases.replace("rv/1", java.util.Set.of(1L, 2L), sink);
+        leases.add("assault", java.util.Set.of(2L, 3L), sink);
+        leases.replace("rv/2", java.util.Set.of(2L), sink);
+        leases.replace("assault", java.util.Set.of(), sink);
+        require(actual.get("rv/1").contains(2L) && actual.get("rv/2").contains(2L), "assault release isolates RVs");
+        changes.clear();
+        leases.replace("rv/1", java.util.Set.of(2L, 4L), sink);
+        require(changes.equals(java.util.List.of(true, false)), "new region acquired before old region release");
+        changes.clear();
+        leases.replace("rv/1", java.util.Set.of(2L, 4L), sink);
+        require(changes.isEmpty(), "unchanged region does no ticket work");
+        leases.add("assault", java.util.Set.of(4L), sink);
+        leases.releasePrefix("rv/", sink);
+        require(actual.get("rv/1").isEmpty() && actual.get("rv/2").isEmpty()
+                && actual.get("assault").contains(4L), "reset releases only matching owners");
+        var otherDimension = new ChunkLeaseTracker();
+        require(!otherDimension.contains("assault"), "dimension isolation");
+        var restarted = new ChunkLeaseTracker();
+        require(!restarted.contains("rv/1"), "runtime tickets absent after restart");
+        restarted.replace("rv/1", java.util.Set.of(7L), (owner, chunk, add) -> {});
+        require(restarted.contains("rv/1"), "restore reacquires tickets");
+    }
+
     private static void checkBudgets() {
         var budget = new TickWorkBudget();
         for (long tick = 0; tick < 200; tick++) {
