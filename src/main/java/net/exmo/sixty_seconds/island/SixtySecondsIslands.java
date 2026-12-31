@@ -2,6 +2,7 @@ package net.exmo.sixty_seconds.island;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import net.exmo.sixty_seconds.SixtySecondsBalance;
 import net.exmo.sixty_seconds.SixtySecondsMod;
 import net.exmo.sixty_seconds.entity.SixtySecondsMonsterEntity;
@@ -37,6 +38,7 @@ import net.exmo.sixty_seconds.SixtySeconds;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.Reader;
 import net.exmo.sixty_seconds.util.AtomicFileStore;
 import net.exmo.sixty_seconds.util.SaveIoQueue;
 import java.nio.charset.StandardCharsets;
@@ -104,6 +106,27 @@ public final class SixtySecondsIslands {
         public float evacuationChance;
         public boolean enabled = false;
         public List<SixtySecondsIsland> islands = new ArrayList<>();
+
+        /** Reject incomplete metadata before applying defaults, allowing backup recovery. */
+        static SaveData parse(Gson gson, Reader reader) throws IOException {
+            try {
+                JsonObject object = gson.fromJson(reader, JsonObject.class);
+                if (object == null || !object.has("enabled")
+                        || !object.get("enabled").isJsonPrimitive()
+                        || !object.getAsJsonPrimitive("enabled").isBoolean()
+                        || !object.has("islands") || !object.get("islands").isJsonArray()) {
+                    throw new IOException("Island metadata requires boolean enabled and array islands");
+                }
+                SaveData value = gson.fromJson(object, SaveData.class);
+                if (value.islands == null || value.islands.contains(null)
+                        || !Float.isFinite(value.evacuationChance)) {
+                    throw new IOException("Invalid island metadata values");
+                }
+                return value;
+            } catch (RuntimeException e) {
+                throw new IOException("Invalid island JSON", e);
+            }
+        }
     }
 
     /** 每世界运行态。 */
@@ -1152,11 +1175,8 @@ public final class SixtySecondsIslands {
             SaveData loaded = AtomicFileStore.read(file, candidate -> {
                 if (Files.size(candidate) > 32L * 1024 * 1024) throw new IOException("Island metadata too large");
                 try (BufferedReader reader = Files.newBufferedReader(candidate, StandardCharsets.UTF_8)) {
-                    SaveData value = GSON.fromJson(reader, SaveData.class);
-                    if (value == null || value.islands == null || value.islands.contains(null))
-                        throw new IOException("Invalid island metadata");
-                    return value;
-                } catch (RuntimeException e) { throw new IOException("Invalid island JSON", e); }
+                    return SaveData.parse(GSON, reader);
+                }
             });
             String expected = level.dimension().location().toString();
             String owner = loaded.dimension != null ? loaded.dimension

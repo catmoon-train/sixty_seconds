@@ -1,5 +1,7 @@
 package net.exmo.sixty_seconds.island;
 
+import com.google.gson.Gson;
+import net.exmo.sixty_seconds.util.AtomicFileStore;
 import net.minecraft.nbt.CompoundTag;
 import net.exmo.sixty_seconds.entity.OceanFloorMonsterEntity;
 import net.exmo.sixty_seconds.entity.SixtySecondsMonsterEntity.Variant;
@@ -12,6 +14,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.io.IOException;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.BitSet;
 import java.util.HashMap;
@@ -20,11 +27,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** 独立 Java 21 回归入口；只在内存中生成，不需要服务器或玩家存档。 */
+/** 独立 Java 21 回归入口，仅使用内存和临时文件，不访问服务器或玩家存档。 */
 public final class OceanRuinCheck {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        checkIslandMetadata();
         checkConstraints();
         checkCoastalSites();
         int checked = 0, boxes = 0;
@@ -342,6 +350,78 @@ public final class OceanRuinCheck {
         for (int i = 0; i < plans.size(); i++) for (int j = 0; j < i; j++) {
             require(!plans.get(i).bounds().intersects(plans.get(j).bounds()), "overlap");
         }
+    }
+
+    private static void checkIslandMetadata() throws IOException {
+        Gson gson = new Gson();
+        String legacy = "{\"enabled\":true,\"islands\":[]}";
+        var v0 = SixtySecondsIslands.SaveData.parse(gson, new StringReader(legacy));
+        require(v0.enabled && v0.islands.isEmpty() && v0.terrainVersion == 0
+                && v0.dimension == null && v0.seed == null, "legacy v0 metadata defaults");
+        String modern = "{\"enabled\":false,\"islands\":[],\"terrainVersion\":6,"
+                + "\"oceanSeaY\":63,\"evacuationChance\":0.25,"
+                + "\"dimension\":\"sixty_seconds:ocean\",\"seed\":2026}";
+        var v6 = SixtySecondsIslands.SaveData.parse(gson, new StringReader(modern));
+        require(!v6.enabled && v6.terrainVersion == 6 && v6.oceanSeaY == 63
+                && v6.evacuationChance == 0.25F && v6.seed == 2026L
+                && "sixty_seconds:ocean".equals(v6.dimension), "v6 metadata headers");
+        var roundTrip = SixtySecondsIslands.SaveData.parse(gson, new StringReader(gson.toJson(v6)));
+        require(gson.toJson(v6).equals(gson.toJson(roundTrip)), "metadata Gson round trip");
+
+        String[] invalid = {
+                "{}", "null", "[]", "true", "", "{",
+                "{\"enabled\":true}", "{\"islands\":[]}",
+                "{\"enabled\":null,\"islands\":[]}",
+                "{\"enabled\":\"true\",\"islands\":[]}",
+                "{\"enabled\":1,\"islands\":[]}",
+                "{\"enabled\":true,\"islands\":null}",
+                "{\"enabled\":true,\"islands\":{}}",
+                "{\"enabled\":true,\"islands\":[null]}",
+                "{\"enabled\":true,\"islands\":[1]}",
+                "{\"enabled\":true,\"islands\":[],\"evacuationChance\":\"NaN\"}",
+                "{\"enabled\":true,\"islands\":[],\"evacuationChance\":1e1000}",
+                "{\"enabled\":true,\"islands\":[],\"evacuationChance\":-1e1000}"
+        };
+        Path directory = Files.createTempDirectory(Path.of("."), "island-metadata-check-");
+        AtomicFileStore.Decoder<SixtySecondsIslands.SaveData> decoder = file -> {
+            try (var reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+                return SixtySecondsIslands.SaveData.parse(gson, reader);
+            }
+        };
+        for (int i = 0; i < invalid.length; i++) {
+            try {
+                SixtySecondsIslands.SaveData.parse(gson, new StringReader(invalid[i]));
+                throw new AssertionError("accepted invalid metadata fixture " + i);
+            } catch (IOException expected) {
+                // Semantic and syntax errors must take the same backup recovery path.
+            }
+            Path primary = directory.resolve("invalid-" + i + ".json");
+            Files.writeString(primary, invalid[i], StandardCharsets.UTF_8);
+            Files.writeString(AtomicFileStore.backup(primary), legacy, StandardCharsets.UTF_8);
+            var recovered = AtomicFileStore.read(primary, decoder);
+            require(recovered.enabled && recovered.terrainVersion == 0, "backup recovery " + i);
+            require(!Files.exists(primary) && Files.readString(AtomicFileStore.backup(primary)).equals(legacy),
+                    "recovery preserves valid backup " + i);
+            try (var files = Files.list(directory)) {
+                String prefix = primary.getFileName() + ".corrupt-";
+                var quarantined = files.filter(path -> path.getFileName().toString().startsWith(prefix)).toList();
+                require(quarantined.size() == 1 && Files.readString(quarantined.getFirst()).equals(invalid[i]),
+                        "recovery retains corrupt primary " + i);
+            }
+        }
+        Path unreadable = directory.resolve("both-invalid.json");
+        Files.writeString(unreadable, "{}", StandardCharsets.UTF_8);
+        Files.writeString(AtomicFileStore.backup(unreadable), "{}", StandardCharsets.UTF_8);
+        try {
+            AtomicFileStore.read(unreadable, decoder);
+            throw new AssertionError("accepted corrupt primary and backup");
+        } catch (IOException expected) {
+            require(Files.readString(unreadable).equals("{}")
+                    && Files.readString(AtomicFileStore.backup(unreadable)).equals("{}"),
+                    "failed recovery preserves both files");
+        }
+        System.out.println("Island metadata checked, 3 valid fixtures, " + invalid.length
+                + " invalid fixtures and backup recoveries, unrecoverable files preserved");
     }
 
     private static void require(boolean condition, String message) {

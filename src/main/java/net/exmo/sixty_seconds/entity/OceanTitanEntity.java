@@ -453,7 +453,7 @@ public class OceanTitanEntity extends OceanCreatureEntity implements BossActor {
             Vec3 dir = combat.direction();
             clientParticle(ParticleTypes.END_ROD, getX(), getEyeY(), getZ(), 4);
             for (ServerPlayer p : linePlayers(level, 20, 1.8)) {
-                
+
                 p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 20 * 3, 0));
             }
             playSound(SoundEvents.END_PORTAL_FRAME_FILL, 0.8F, 1.0F);
@@ -607,7 +607,7 @@ public class OceanTitanEntity extends OceanCreatureEntity implements BossActor {
             clientParticle(ParticleTypes.SPLASH, getX(), getEyeY(), getZ(), 4);
             for (ServerPlayer p : linePlayers(level, 18, 1.8)) {
                 p.hurt(damageSources().mobAttack(this), lvlDmg(12.0F));
-                
+
             }
             playSound(SoundEvents.TRIDENT_THROW.value(), 1.2F, 0.7F);
         } else if (slot == 1) {            // 海皇之怒：远程酸液弹幕
