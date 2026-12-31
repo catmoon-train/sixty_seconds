@@ -20,6 +20,9 @@ public final class SixtySecondsOceanWorldGen {
     private SixtySecondsOceanWorldGen() {
     }
 
+    /** 新建群岛写入的版本。已有群岛始终沿用存档中的 terrainVersion。 */
+    public static final int CURRENT_VERSION = 4;
+
     /** 单区域边长（区块数，旧常量，保留以备兼容）。 */
     public static final int REGION = 32;
     /** 海洋维度单区域边长（方块数）：每 4096×4096 方块区域确定性地生成 6~10 座岛屿（按区域随机、不等数量）。
@@ -56,8 +59,13 @@ public final class SixtySecondsOceanWorldGen {
         return result;
     }
 
+    static OceanGeneration newWorld(long seed, SixtySecondsConfig config) {
+        var settings = OceanGeneration.of(seed, config, true);
+        return new OceanGeneration(seed, settings.seaY(), settings.evacuationChance(), CURRENT_VERSION);
+    }
+
     public static List<SixtySecondsIsland> planRegion(int regionX, int regionZ, SixtySecondsConfig config, long worldSeed) {
-        return planRegion(regionX, regionZ, OceanGeneration.of(worldSeed, config, true));
+        return planRegion(regionX, regionZ, newWorld(worldSeed, config));
     }
 
     public static List<SixtySecondsIsland> planRegion(int regionX, int regionZ, OceanGeneration world) {
@@ -124,6 +132,18 @@ public final class SixtySecondsOceanWorldGen {
         }
     }
 
+    /** v4 三、四星各有 12 个候选。独立抽取新增的 3 席，其余 9 席保留原抽签结果。 */
+    private static SixtySecondsIsland.Type islandType(OceanGeneration world, SixtySecondsIsland island,
+                                                       SixtySecondsIsland.Type original) {
+        if (world.version() < 4 || (island.level != 3 && island.level != 4)) return original;
+        return switch (Math.floorMod(OceanGeneration.mix(island.seed ^ 0x54595045L), 12)) {
+            case 0 -> SixtySecondsIsland.Type.MARSH;
+            case 1 -> SixtySecondsIsland.Type.CORAL;
+            case 2 -> SixtySecondsIsland.Type.SWAMP;
+            default -> original;
+        };
+    }
+
     private static List<SixtySecondsIsland> drawIslands(RegionKey key) {
         int regionX = key.x(), regionZ = key.z();
         long hash = hashRegion(regionX, regionZ, key.world.seed());
@@ -175,8 +195,9 @@ public final class SixtySecondsOceanWorldGen {
             island.nameSuffix = rng.nextInt(SixtySecondsIsland.NAME_SUFFIX_COUNT);
             island.seed = rng.nextLong();
             island.seaY = seaY;
-            // 生态类型（首岛恒为热带，新手友好）
-            island.type = SixtySecondsIslandGenerator.assignType(rng, island.level, i == 0);
+            // 必须先按原顺序消耗区域随机数，避免改变半径、后续岛心和撤离岛抽签。
+            var original = SixtySecondsIslandGenerator.assignType(rng, island.level, i == 0);
+            island.type = islandType(key.world, island, original);
             SixtySecondsIsland.Size sz = island.size;
             island.radius = (int) (base * sz.radiusMult)
                     + island.level * sz.levelRadiusBonus

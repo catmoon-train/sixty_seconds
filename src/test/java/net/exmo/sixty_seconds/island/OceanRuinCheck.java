@@ -195,7 +195,7 @@ public final class OceanRuinCheck {
         require(!waterChunk.containsKey(new BlockPos(19, 79, 8)), "water filled");
     }
 
-    private static void check(RuinPlan plan, boolean sea) {
+    static void check(RuinPlan plan, boolean sea) {
         var b = plan.bounds();
         int width = (b.x1() >> 4) - (b.x0() >> 4) + 1;
         int chunks = width * ((b.z1() >> 4) - (b.z0() >> 4) + 1);
@@ -285,7 +285,7 @@ public final class OceanRuinCheck {
         var config = new SixtySecondsConfig();
         int land = 0, sea = 0;
         for (long seed : new long[]{1, 73, 1337, 2026}) {
-            OceanGeneration world = OceanGeneration.of(seed, config, true);
+            OceanGeneration world = SixtySecondsOceanWorldGen.newWorld(seed, config);
             Set<String> keys = new HashSet<>();
             for (var island : SixtySecondsOceanWorldGen.planRegion(-1, 0, world)) {
                 List<RuinPlan> plans = OceanRuinPlanner.planIsland(island, world);

@@ -1107,7 +1107,7 @@ public final class SixtySecondsIslands {
     private static void load(ServerLevel level, Data data) {
         Path file = path(level);
         if (!Files.exists(file)) {
-            if (level.dimension().equals(SixtySeconds.OCEAN_DIMENSION)) data.save.terrainVersion = OceanGeneration.CURRENT;
+            if (level.dimension().equals(SixtySeconds.OCEAN_DIMENSION)) data.save.terrainVersion = SixtySecondsOceanWorldGen.CURRENT_VERSION;
             return;
         }
         try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
