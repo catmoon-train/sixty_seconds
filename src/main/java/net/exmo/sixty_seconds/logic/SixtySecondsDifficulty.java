@@ -18,11 +18,9 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import net.exmo.sixty_seconds.util.JsonFileStore;
+import net.exmo.sixty_seconds.util.AtomicFileStore;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -124,9 +122,9 @@ public final class SixtySecondsDifficulty {
 
     private static int loadOrDefault(MinecraftServer server) {
         Path path = server.getWorldPath(LevelResource.ROOT).resolve(FILE_NAME);
-        if (Files.exists(path)) {
-            try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-                Data data = GSON.fromJson(reader, Data.class);
+        if (AtomicFileStore.exists(path)) {
+            try {
+                Data data = JsonFileStore.read(GSON, path, Data.class, v -> true);
                 if (data != null) {
                     return Mth.clamp(data.difficulty, MIN, MAX_LEVEL);
                 }
@@ -142,10 +140,7 @@ public final class SixtySecondsDifficulty {
         Data data = new Data();
         data.difficulty = value;
         try {
-            Files.createDirectories(path.getParent());
-            try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
-                GSON.toJson(data, writer);
-            }
+            JsonFileStore.write(GSON, path, data);
         } catch (IOException e) {
             SixtySeconds.LOGGER.warn("[60s] Failed to write {}: {}", FILE_NAME, e.toString());
         }

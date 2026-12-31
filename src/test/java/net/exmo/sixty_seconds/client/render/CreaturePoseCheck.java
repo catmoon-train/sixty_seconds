@@ -57,6 +57,11 @@ public final class CreaturePoseCheck {
                 boolean hover = key.equals("apex") || key.equals("specter") || key.equals("voidweaver") || key.equals("stormherald");
                 landPose.invoke(bosses, id, stride, amount, age, yaw, pitch, hover);
                 check("boss/" + key, bosses, bossRoot.getChild(key));
+                for (boolean winding : new boolean[]{true, false}) {
+                    landPose.invoke(bosses, id, stride, amount, age, yaw, pitch, hover);
+                    bosses.applyCombatPose(BossMove.Kind.values()[frame % BossMove.Kind.values().length], winding, frame % 8 / 7F);
+                    check("boss-cast/" + key, bosses, bossRoot.getChild(key));
+                }
             }
             for (var v : OceanFaunaEntity.Variant.values()) {
                 fauna.setupPose(v, stride, amount, age, yaw, pitch, hurt);
@@ -69,6 +74,11 @@ public final class CreaturePoseCheck {
             for (var v : OceanTitanEntity.Variant.values()) {
                 titans.setupPose(v, stride, amount, age, yaw, pitch, hurt);
                 check("titan/" + v, titans, titanRoot.getChild(key(v)));
+                for (boolean winding : new boolean[]{true, false}) {
+                    titans.setupPose(v, stride, amount, age, yaw, pitch, hurt);
+                    titans.applyCombatPose(BossMove.Kind.values()[frame % BossMove.Kind.values().length], winding, frame % 8 / 7F);
+                    check("titan-cast/" + v, titans, titanRoot.getChild(key(v)));
+                }
             }
             for (var v : OceanSeaMonsterEntity.Variant.values()) {
                 sea.setupPose(v, stride, amount, age, yaw, pitch, hurt);
@@ -78,6 +88,11 @@ public final class CreaturePoseCheck {
                     default -> key(v);
                 };
                 check("sea/" + v, sea, seaRoot.getChild(key));
+                for (boolean winding : new boolean[]{true, false}) {
+                    sea.setupPose(v, stride, amount, age, yaw, pitch, hurt);
+                    sea.applyCombatPose(BossMove.Kind.values()[frame % BossMove.Kind.values().length], winding, frame % 8 / 7F);
+                    check("sea-cast/" + v, sea, seaRoot.getChild(key));
+                }
             }
             for (var v : OceanSharkEntity.Variant.values()) {
                 sharks.attackTime = attack;

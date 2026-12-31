@@ -3,7 +3,6 @@ package net.exmo.sixty_seconds.logic;
 import net.exmo.sixty_seconds.island.IslandEncounters;
 import net.exmo.sixty_seconds.island.SixtySecondsIslands;
 import net.exmo.sixty_seconds.SixtySeconds;
-import net.exmo.sixty_seconds.bridge.GameUtils;
 import net.exmo.sixty_seconds.SixtySecondsBalance;
 import net.exmo.sixty_seconds.SixtySecondsDayCycle;
 import net.exmo.sixty_seconds.arena.SixtySecondsSearchZones;
@@ -412,6 +411,10 @@ public final class SixtySecondsPveSystem {
      * （防止 Boss 无限堆小弟形成怪海）。
      */
     public static void spawnMinion(ServerLevel level, SixtySecondsBossEntity owner, Variant variant) {
+        owner.queueMinion(variant);
+    }
+
+    public static void spawnMinionNow(ServerLevel level, SixtySecondsBossEntity owner, Variant variant) {
         BlockPos around = owner.blockPosition();
         // 周围怪物数量上限检查
         List<SixtySecondsMonsterEntity> nearby = level.getEntitiesOfClass(SixtySecondsMonsterEntity.class,
@@ -426,6 +429,7 @@ public final class SixtySecondsPveSystem {
         var minion = createMonster(level, spot, variant, 1.0, 1.0);
         if (minion != null) {
             minion.getPersistentData().putUUID("60sSummoner", owner.getUUID());
+            minion.getPersistentData().putLong("60sMinionExpires", level.getGameTime() + 1200);
             if (owner.isGarrisonBoss()) EncounterState.station(minion, owner.getRestrictCenter(), 48);
         }
     }

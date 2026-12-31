@@ -41,7 +41,7 @@ import net.exmo.sixty_seconds.SixtySeconds;
  *   <tr><td>LEVIATHAN 利维坦</td><td>~20格</td><td>2500</td><td>70</td><td>水流爆破、咆哮、召唤鱼群、终焉漩涡</td></tr>
  * </table>
  */
-public class OceanSeaMonsterEntity extends OceanCreatureEntity {
+public class OceanSeaMonsterEntity extends OceanCreatureEntity implements BossActor {
 
     public enum Variant {
         /** 克拉肯：触手扫击 + 墨云致盲 + 漩涡拖拽 */
@@ -83,6 +83,11 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
         }
     }
 
+    private static final BossCombat.Sync CAST = BossCombat.Sync.create(OceanSeaMonsterEntity.class);
+    private final BossCombat combat = new BossCombat(this, CAST);
+    @Override public BossCombat bossCombat() { return combat; }
+    @Override public boolean blocksMovement() { return channel != 0 || combat.busy(); }
+
     private final ServerBossEvent bossEvent = new ServerBossEvent(
             Component.translatable("entity.sixty_seconds.ocean_sea_monster"),
             BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_20);
@@ -121,6 +126,7 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
     private int channel = 0;
     /** 引导结束时间。 */
     private long channelEndTick = 0;
+    private long channelStartTick = 0;
     /** 触手林：开场捕获的各玩家落点标记（引导期冒泡预警，结束齐爆）。 */
     private final java.util.List<Vec3> fieldMarks = new java.util.ArrayList<>();
     /** 缠绕绞杀：被缠住的目标。 */
@@ -141,6 +147,7 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
     protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(BOSS_LEVEL, 1);
+        CAST.define(builder);
     }
 
     public int bossLevel() { return this.entityData.get(BOSS_LEVEL); }
@@ -179,14 +186,7 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
 
     /** 客户端局部粒子：仅在渲染该实体的客户端生成（无网络开销），数量受控以保性能。 */
     private void clientParticle(ParticleOptions pt, double x, double y, double z, int n) {
-        if (level().isClientSide()) {
-            for (int i = 0; i < n; i++) {
-                double ox = (level().random.nextDouble() - 0.5) * 0.6;
-                double oy = level().random.nextDouble() * 0.8;
-                double oz = (level().random.nextDouble() - 0.5) * 0.6;
-                level().addParticle(pt, x + ox, y + oy, z + oz, 0, 0.05, 0);
-            }
-        }
+        BossCombat.particles(this, pt, x, y, z, n);
     }
 
     public ResourceLocation textureLocation() {
@@ -277,6 +277,7 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
 
     /** 狂暴反击：小范围击退 + 扎刺伤害，惩罚贴脸输出。 */
     private void enrageRetaliate(ServerLevel sl) {
+        if (combat.prepare(BossMove.SEA_RETALIATE, getTarget(), () -> enrageRetaliate(sl))) return;
         playSound(SoundEvents.ELDER_GUARDIAN_CURSE, 0.8F, 1.2F);
         double r = 6.0;
         clientParticle(ParticleTypes.BUBBLE_COLUMN_UP, getX(), getY() + 1.0, getZ(), 5);
@@ -291,8 +292,9 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
 
     @Override
     public boolean doHurtTarget(Entity target) {
+        if (channel != 0 || combat.busy()) return false;
         if (!(level() instanceof ServerLevel) || !(target instanceof ServerPlayer player)
-                || !isValidOceanPrey(player)) {
+                || player.level() != level() || !isValidOceanPrey(player)) {
             setTarget(null);
             return false;
         }
@@ -314,6 +316,7 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
     @Override
     public void tick() {
         super.tick();
+        if (level().isClientSide()) { combat.tick(); return; }
         if (!(level() instanceof ServerLevel serverLevel) || isRemoved()) return;
 
         if ((tickCount + getId()) % 20 == 0 && !getTags().contains(SixtySecondsMonsterEntity.ADMIN_SPAWN_TAG)) {
@@ -330,7 +333,7 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
             }
         }
 
-        bossEvent.setProgress(getHealth() / getMaxHealth());
+        if ((tickCount + getId()) % 5 == 0) bossEvent.setProgress(getHealth() / getMaxHealth());
 
         long now = serverLevel.getGameTime();
 
@@ -345,6 +348,7 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
             return;
         }
 
+        if (combat.tick()) return;
         // ③ 深海压迫光环（被动，与是否锁定无关）：靠近就受压
         if (now >= nextAuraTick) {
             nextAuraTick = now + AURA_INTERVAL;
@@ -491,6 +495,7 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
      * 引导期演出预警、到点在 {@link #tickChannel} 结算。返回是否开启。
      */
     private boolean tryStartUltimate(ServerLevel sl, LivingEntity target, long now, double distSqr) {
+        if (!net.exmo.sixty_seconds.logic.AiWorkBudget.take(sl, net.exmo.sixty_seconds.logic.TickWorkBudget.Work.CAST_START)) return true;
         switch (getVariant()) {
             case KRAKEN -> {
                 if (distSqr <= 22 * 22) {
@@ -530,6 +535,17 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
 
     /** 引导期每 tick 推进：演出预警 / 持续作用；到点结算收尾。 */
     private void tickChannel(ServerLevel sl, long now) {
+        if (!isAlive() || !hasNearbyPrey(sl, 96)) { clearChannel(); combat.cancel(); return; }
+        getNavigation().stop();
+        getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0);
+        setDeltaMovement(getDeltaMovement().scale(.25));
+
+        if (now >= channelEndTick) {
+            if (now > channelEndTick + 20) { clearChannel(); combat.cancel(); return; }
+            if (!net.exmo.sixty_seconds.logic.AiWorkBudget.take(sl, net.exmo.sixty_seconds.logic.TickWorkBudget.Work.CAST_RELEASE)) return;
+            finishChannel(sl);
+            return;
+        }
         switch (channel) {
             case 1 -> tentacleFieldTelegraph(sl);
             case 2 -> constrictTick(sl, now);
@@ -538,9 +554,6 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
             case 5 -> trenchMawTick(sl, now);
             case 6 -> sunkenMaelstromTick(sl, now);
             default -> { }
-        }
-        if (now >= channelEndTick) {
-            finishChannel(sl);
         }
     }
 
@@ -554,6 +567,11 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
             case 6 -> sunkenMaelstromDetonate(sl);
             default -> { }
         }
+        combat.endChannel();
+        clearChannel();
+    }
+
+    private void clearChannel() {
         channel = 0;
         fieldMarks.clear();
         constrictTarget = null;
@@ -563,24 +581,23 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
     // ── 克拉肯招牌：触手林（各玩家脚下预警 1.5s 后齐爆）──────────────────
     private void startTentacleField(ServerLevel sl, long now) {
         channel = 1;
+        channelStartTick = now;
         channelEndTick = now + 30; // 1.5s 预警
         nextUltTick = now + cd(20 * 24);
         fieldMarks.clear();
         for (ServerPlayer player : sl.players()) {
             if (isValidOceanPrey(player) && distanceToSqr(player) <= 24 * 24) {
-                fieldMarks.add(player.position());
+                if (fieldMarks.size() < 16) fieldMarks.add(player.position());
                 player.displayClientMessage(Component.translatable(
                         "message.sixty_seconds.ocean.tentacle_field").withStyle(ChatFormatting.DARK_PURPLE), true);
             }
         }
         playSound(SoundEvents.ELDER_GUARDIAN_AMBIENT_LAND, 1.0F, 0.6F);
+        combat.showChannel(BossMove.SEA_TENTACLE_FIELD, 30, fieldMarks);
     }
 
     private void tentacleFieldTelegraph(ServerLevel sl) {
         // 每个标记处冒起水柱预警——脚下起水柱就是「快躲开」的信号
-        for (Vec3 mark : fieldMarks) {
-            clientParticle(ParticleTypes.BUBBLE_COLUMN_UP, mark.x, mark.y, mark.z, 1);
-        }
         // 预警期周期性低鸣，强化「危险将至」的听觉提示
         if (sl.getGameTime() % 10 == 0) {
             playSound(SoundEvents.ELDER_GUARDIAN_AMBIENT, 0.4F, 1.4F);
@@ -590,12 +607,13 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
     private void tentacleFieldErupt(ServerLevel sl) {
         playSound(SoundEvents.ELDER_GUARDIAN_HURT, 1.2F, 0.4F);
         double hitR = 3.5;
+        java.util.Set<java.util.UUID> hit = new java.util.HashSet<>();
         for (Vec3 mark : fieldMarks) {
             clientParticle(ParticleTypes.EXPLOSION, mark.x, mark.y + 0.5, mark.z, 2);
             clientParticle(ParticleTypes.BUBBLE_COLUMN_UP, mark.x, mark.y, mark.z, 6);
             for (ServerPlayer player : sl.players()) {
                 if (!isValidOceanPrey(player)) continue;
-                if (player.position().distanceToSqr(mark) <= hitR * hitR) {
+                if (player.position().distanceToSqr(mark) <= hitR * hitR && hit.add(player.getUUID())) {
                     SixtySecondsHealthSystem.applyInjury(player, null, injuryNow(getVariant().injury + 10));
                     player.setDeltaMovement(player.getDeltaMovement().x, 1.1, player.getDeltaMovement().z);
                     player.hurtMarked = true;
@@ -607,28 +625,33 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
     // ── 海蛇招牌：缠绕绞杀（锁定一人，3s 反复拖拽 + 逐秒加伤）───────────────
     private void startConstrict(ServerLevel sl, long now, ServerPlayer p) {
         channel = 2;
-        channelEndTick = now + 60; // 3s
+        channelStartTick = now;
+        channelEndTick = now + 80; // 3s
         nextUltTick = now + cd(20 * 20);
         constrictTarget = p.getUUID();
         constrictSeconds = 0;
         playSound(SoundEvents.PHANTOM_BITE, 0.9F, 0.6F);
         p.displayClientMessage(Component.translatable("message.sixty_seconds.ocean.constrict")
                 .withStyle(ChatFormatting.DARK_GREEN), true);
+        combat.showChannel(BossMove.SEA_CONSTRICT, 80, java.util.List.of(p.position()));
     }
 
     private void constrictTick(ServerLevel sl, long now) {
         ServerPlayer p = constrictTarget == null ? null
                 : sl.getServer().getPlayerList().getPlayer(constrictTarget);
-        if (p == null || !isValidOceanPrey(p)) {
+        if (p == null || p.serverLevel() != sl || !isValidOceanPrey(p) || distanceToSqr(p) > 28 * 28 || !hasLineOfSight(p)) {
             channelEndTick = now; // 目标没了：立即松开
             return;
         }
+        if (now - channelStartTick < 20) return;
+        if (now - channelStartTick == 20 && !combat.atLockedAim(p, 3)) { channelEndTick = now; return; }
+        if ((now - channelStartTick) % 4 != 0) return;
         // 持续把目标拖向自身（挣不脱），每秒结算一次递增伤害 + 缠绕粒子
         Vec3 toward = position().subtract(p.position()).normalize();
         p.setDeltaMovement(toward.x * 0.35, toward.y * 0.2 + 0.02, toward.z * 0.35);
         p.hurtMarked = true;
         clientParticle(ParticleTypes.ITEM_SLIME, p.getX(), p.getY() + 1.0, p.getZ(), 2);
-        if (now % 20 == 0) {
+        if ((now - channelStartTick) % 20 == 0) {
             constrictSeconds++;
             // 逐秒加伤：第 1/2/3 秒 = 基础 ×0.6 / ×0.9 / ×1.3，绞得越久越痛
             double ramp = 0.3 + 0.3 * constrictSeconds;
@@ -643,6 +666,7 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
     // ── 利维坦招牌：终焉漩涡（4s 引导，卷入全域玩家、逐秒加伤，结束引爆）──────
     private void startMaelstrom(ServerLevel sl, long now) {
         channel = 3;
+        channelStartTick = now;
         channelEndTick = now + 80; // 4s
         nextUltTick = now + cd(20 * 30);
         playSound(SoundEvents.ELDER_GUARDIAN_CURSE, 1.4F, 0.4F);
@@ -653,15 +677,19 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
             player.displayClientMessage(Component.translatable("message.sixty_seconds.ocean.maelstrom")
                     .withStyle(ChatFormatting.DARK_RED), true);
         }
+        combat.showChannel(BossMove.SEA_MAELSTROM, 80, java.util.List.of());
     }
 
     private void maelstromTick(ServerLevel sl, long now) {
+        long elapsed = now - channelStartTick;
+        if (elapsed < 20 || elapsed % 4 != 0) return;
+
         double r = 30.0;
-        if (now % 8 == 0) {
+        if ((now - channelStartTick) % 8 == 0) {
             clientParticle(ParticleTypes.BUBBLE_COLUMN_UP, getX(), getY(), getZ(), 4);
         }
         // 漩涡卷入期周期性轰鸣，配合视觉强化压迫感
-        if (now % 16 == 0) {
+        if ((now - channelStartTick) % 16 == 0) {
             playSound(SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_AMBIENT, 0.7F, 0.4F);
         }
         for (ServerPlayer player : sl.players()) {
@@ -671,7 +699,7 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
             player.setDeltaMovement(player.getDeltaMovement().scale(0.6).add(
                     toward.x * 0.35, toward.y * 0.12, toward.z * 0.35));
             player.hurtMarked = true;
-            if (now % 20 == 0) {
+            if (elapsed % 20 == 0) {
                 SixtySecondsHealthSystem.applyInjury(player, null, injuryNow(getVariant().injury / 2));
             }
         }
@@ -709,13 +737,14 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
         else if (now >= nextInkTick && distSqr <= 13 * 13) abyssBlind(sl, now);
     }
     private void abyssSlam(ServerLevel sl, long now) {
+        if (combat.prepare(BossMove.SEA_ABYSS_SLAM, getTarget(), () -> abyssSlam(sl, sl.getGameTime()))) return;
         nextSlamTick = now + cd(20 * 9);
         swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         double r = 9.0;
         clientParticle(ParticleTypes.BUBBLE_COLUMN_UP, getX(), getY() + 1.0, getZ(), 4);
         playSound(SoundEvents.ELDER_GUARDIAN_HURT, 0.9F, 0.5F);
         for (ServerPlayer player : sl.players()) {
-            if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
+            if (!isValidOceanPrey(player) || player.position().distanceToSqr(combat.origin()) > r * r) continue;
             SixtySecondsHealthSystem.applyInjury(player, null, injuryNow(getVariant().injury));
             Vec3 away = player.position().subtract(position()).normalize();
             player.setDeltaMovement(away.x * 0.7, 0.4, away.z * 0.7);
@@ -726,12 +755,13 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
         oceanWarn(sl, r, "abyss_slam", ChatFormatting.DARK_PURPLE);
     }
     private void abyssVortex(ServerLevel sl, long now) {
+        if (combat.prepare(BossMove.SEA_ABYSS_VORTEX, getTarget(), () -> abyssVortex(sl, sl.getGameTime()))) return;
         nextPullTick = now + cd(20 * 14);
         playSound(SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, 0.6F, 0.8F);
         double r = 16.0;
         clientParticle(ParticleTypes.BUBBLE_COLUMN_UP, getX(), getY(), getZ(), 3);
         for (ServerPlayer player : sl.players()) {
-            if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
+            if (!isValidOceanPrey(player) || player.position().distanceToSqr(combat.origin()) > r * r) continue;
             Vec3 toward = position().subtract(player.position()).normalize();
             player.setDeltaMovement(player.getDeltaMovement().add(toward.x * 0.18, toward.y * 0.1, toward.z * 0.18));
             player.hurtMarked = true;
@@ -739,12 +769,13 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
         oceanWarn(sl, r, "abyss_vortex", ChatFormatting.DARK_PURPLE);
     }
     private void abyssBlind(ServerLevel sl, long now) {
+        if (combat.prepare(BossMove.SEA_ABYSS_BLIND, getTarget(), () -> abyssBlind(sl, sl.getGameTime()))) return;
         nextInkTick = now + cd(20 * 18);
         playSound(SoundEvents.SQUID_SQUIRT, 0.7F, 0.6F);
         double r = 12.0;
         clientParticle(ParticleTypes.SMOKE, getX(), getY(), getZ(), 8);
         for (ServerPlayer player : sl.players()) {
-            if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
+            if (!isValidOceanPrey(player) || player.position().distanceToSqr(combat.origin()) > r * r) continue;
             player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 20 * 4, 0));
             player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 20 * 4, 0));
         }
@@ -752,32 +783,32 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
     }
     private void startAbyssMaw(ServerLevel sl, long now) {
         channel = 4;
+        channelStartTick = now;
         channelEndTick = now + 40;
         nextUltTick = now + cd(20 * 26);
         fieldMarks.clear();
         for (ServerPlayer player : sl.players()) {
             if (isValidOceanPrey(player) && distanceToSqr(player) <= 26 * 26) {
-                fieldMarks.add(player.position());
+                if (fieldMarks.size() < 16) fieldMarks.add(player.position());
                 player.displayClientMessage(Component.translatable("message.sixty_seconds.ocean.abyss_maw").withStyle(ChatFormatting.DARK_PURPLE), true);
             }
         }
         playSound(SoundEvents.WARDEN_SONIC_BOOM, 1.0F, 0.7F);
+        combat.showChannel(BossMove.SEA_ABYSS_MAW, 40, fieldMarks);
     }
     private void abyssMawTelegraph(ServerLevel sl) {
-        for (Vec3 mark : fieldMarks) {
-            clientParticle(ParticleTypes.SMOKE, mark.x, mark.y, mark.z, 1);
-        }
         if (sl.getGameTime() % 10 == 0) playSound(SoundEvents.ELDER_GUARDIAN_AMBIENT, 0.5F, 1.2F);
     }
     private void abyssMawErupt(ServerLevel sl) {
         playSound(SoundEvents.WARDEN_SONIC_BOOM, 1.6F, 0.6F);
         double hitR = 4.5;
+        java.util.Set<java.util.UUID> hit = new java.util.HashSet<>();
         for (Vec3 mark : fieldMarks) {
             clientParticle(ParticleTypes.EXPLOSION, mark.x, mark.y + 0.5, mark.z, 2);
             clientParticle(ParticleTypes.SMOKE, mark.x, mark.y, mark.z, 5);
             for (ServerPlayer player : sl.players()) {
                 if (!isValidOceanPrey(player)) continue;
-                if (player.position().distanceToSqr(mark) <= hitR * hitR) {
+                if (player.position().distanceToSqr(mark) <= hitR * hitR && hit.add(player.getUUID())) {
                     SixtySecondsHealthSystem.applyInjury(player, null, injuryNow(getVariant().injury + 16));
                     Vec3 toward = position().subtract(player.position()).normalize();
                     player.setDeltaMovement(toward.x * 1.0, 0.6, toward.z * 1.0);
@@ -795,12 +826,13 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
         else if (now >= nextRoarTick && distSqr <= 22 * 22) trenchRoar(sl, now);
     }
     private void trenchCoil(ServerLevel sl, long now) {
+        if (combat.prepare(BossMove.SEA_TRENCH_COIL, getTarget(), () -> trenchCoil(sl, sl.getGameTime()))) return;
         nextSlamTick = now + cd(20 * 10);
         playSound(SoundEvents.PHANTOM_SWOOP, 0.8F, 1.4F);
         double r = 10.0;
         clientParticle(ParticleTypes.ITEM_SLIME, getX(), getY() + 0.5, getZ(), 3);
         for (ServerPlayer player : sl.players()) {
-            if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
+            if (!isValidOceanPrey(player) || player.position().distanceToSqr(combat.origin()) > r * r) continue;
             SixtySecondsHealthSystem.applyInjury(player, null, injuryNow(getVariant().injury - 6));
             Vec3 away = player.position().subtract(position()).normalize();
             player.setDeltaMovement(away.x * 1.0, 0.8, away.z * 1.0);
@@ -810,23 +842,25 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
         oceanWarn(sl, r, "trench_coil", ChatFormatting.DARK_GREEN);
     }
     private void trenchFume(ServerLevel sl, long now) {
+        if (combat.prepare(BossMove.SEA_TRENCH_FUME, getTarget(), () -> trenchFume(sl, sl.getGameTime()))) return;
         nextInkTick = now + cd(20 * 16);
         playSound(SoundEvents.SQUID_SQUIRT, 0.5F, 0.8F);
         double r = 10.0;
         clientParticle(ParticleTypes.SNEEZE, getX(), getY(), getZ(), 6);
         for (ServerPlayer player : sl.players()) {
-            if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
+            if (!isValidOceanPrey(player) || player.position().distanceToSqr(combat.origin()) > r * r) continue;
             player.addEffect(new MobEffectInstance(MobEffects.POISON, 20 * 5, 1));
         }
         oceanWarn(sl, r, "trench_fume", ChatFormatting.DARK_GREEN);
     }
     private void trenchRoar(ServerLevel sl, long now) {
+        if (combat.prepare(BossMove.SEA_TRENCH_ROAR, getTarget(), () -> trenchRoar(sl, sl.getGameTime()))) return;
         nextRoarTick = now + cd(20 * 14);
         playSound(SoundEvents.WARDEN_SONIC_BOOM, 1.0F, 0.6F);
         clientParticle(ParticleTypes.SMOKE, getX(), getEyeY(), getZ(), 4);
         double r = 22.0;
         for (ServerPlayer player : sl.players()) {
-            if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
+            if (!isValidOceanPrey(player) || player.position().distanceToSqr(combat.origin()) > r * r) continue;
             player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20 * 5, 1));
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * 3, 0));
             clientParticle(ParticleTypes.SMOKE, player.getX(), player.getY() + 1.0, player.getZ(), 2);
@@ -838,6 +872,7 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
     }
     private void startTrenchMaw(ServerLevel sl, long now) {
         channel = 5;
+        channelStartTick = now;
         channelEndTick = now + 70;
         nextUltTick = now + cd(20 * 24);
         double r = 28.0;
@@ -847,19 +882,23 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
             player.displayClientMessage(Component.translatable("message.sixty_seconds.ocean.trench_constrict").withStyle(ChatFormatting.DARK_GREEN), true);
         }
         playSound(SoundEvents.PHANTOM_BITE, 1.2F, 0.6F);
+        combat.showChannel(BossMove.SEA_TRENCH_MAW, 70, java.util.List.of());
     }
     private void trenchMawTick(ServerLevel sl, long now) {
+        long elapsed = now - channelStartTick;
+        if (elapsed < 20 || elapsed % 4 != 0) return;
+
         double r = 28.0;
-        if (now % 8 == 0) {
+        if ((now - channelStartTick) % 8 == 0) {
             clientParticle(ParticleTypes.ITEM_SLIME, getX(), getY(), getZ(), 4);
         }
-        if (now % 16 == 0) playSound(SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_AMBIENT, 0.7F, 0.4F);
+        if ((now - channelStartTick) % 16 == 0) playSound(SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_AMBIENT, 0.7F, 0.4F);
         for (ServerPlayer player : sl.players()) {
             if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
             Vec3 toward = position().subtract(player.position()).normalize();
             player.setDeltaMovement(player.getDeltaMovement().scale(0.6).add(toward.x * 0.3, toward.y * 0.1, toward.z * 0.3));
             player.hurtMarked = true;
-            if (now % 20 == 0) {
+            if (elapsed % 20 == 0) {
                 SixtySecondsHealthSystem.applyInjury(player, null, injuryNow((int) (getVariant().injury * 0.7)));
                 SixtySecondsStatsComponent stats = SixtySecondsStatsComponent.KEY.get(player);
                 stats.pollution = Math.min(100, stats.pollution + scalePollution(5));
@@ -876,13 +915,14 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
         else if (now >= nextPullTick && distSqr > 4 * 4 && distSqr <= 22 * 22) sunkenPull(sl, now);
     }
     private void sunkenSlam(ServerLevel sl, long now) {
+        if (combat.prepare(BossMove.SEA_SUNKEN_SLAM, getTarget(), () -> sunkenSlam(sl, sl.getGameTime()))) return;
         nextSlamTick = now + cd(20 * 9);
         swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         double r = 11.0;
         clientParticle(ParticleTypes.BUBBLE_COLUMN_UP, getX(), getY() + 1.0, getZ(), 4);
         playSound(SoundEvents.ELDER_GUARDIAN_HURT, 0.9F, 0.5F);
         for (ServerPlayer player : sl.players()) {
-            if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
+            if (!isValidOceanPrey(player) || player.position().distanceToSqr(combat.origin()) > r * r) continue;
             SixtySecondsHealthSystem.applyInjury(player, null, injuryNow(getVariant().injury));
             Vec3 away = player.position().subtract(position()).normalize();
             player.setDeltaMovement(away.x * 0.8, 0.5, away.z * 0.8);
@@ -892,23 +932,25 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
         oceanWarn(sl, r, "sunken_slam", ChatFormatting.DARK_RED);
     }
     private void sunkenBreath(ServerLevel sl, long now) {
+        if (combat.prepare(BossMove.SEA_SUNKEN_BREATH, getTarget(), () -> sunkenBreath(sl, sl.getGameTime()))) return;
         nextBoltTick = now + cd(20 * 12);
         playSound(SoundEvents.ELDER_GUARDIAN_CURSE, 1.0F, 0.5F);
         double r = 13.0;
         clientParticle(ParticleTypes.REVERSE_PORTAL, getX(), getY(), getZ(), 6);
         for (ServerPlayer player : sl.players()) {
-            if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
+            if (!isValidOceanPrey(player) || player.position().distanceToSqr(combat.origin()) > r * r) continue;
             player.addEffect(new MobEffectInstance(MobEffects.WITHER, 20 * 4, 1));
         }
         oceanWarn(sl, r, "sunken_breath", ChatFormatting.DARK_RED);
     }
     private void sunkenRoar(ServerLevel sl, long now) {
+        if (combat.prepare(BossMove.SEA_SUNKEN_ROAR, getTarget(), () -> sunkenRoar(sl, sl.getGameTime()))) return;
         nextRoarTick = now + cd(20 * 13);
         playSound(SoundEvents.ELDER_GUARDIAN_CURSE, 1.4F, 0.4F);
         clientParticle(ParticleTypes.REVERSE_PORTAL, getX(), getEyeY(), getZ(), 4);
         double r = 20.0;
         for (ServerPlayer player : sl.players()) {
-            if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
+            if (!isValidOceanPrey(player) || player.position().distanceToSqr(combat.origin()) > r * r) continue;
             player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20 * 5, 1));
             player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 20 * 4, 0));
             clientParticle(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1.0, player.getZ(), 2);
@@ -919,12 +961,13 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
         oceanWarn(sl, r, "sunken_roar", ChatFormatting.DARK_RED);
     }
     private void sunkenPull(ServerLevel sl, long now) {
+        if (combat.prepare(BossMove.SEA_SUNKEN_PULL, getTarget(), () -> sunkenPull(sl, sl.getGameTime()))) return;
         nextPullTick = now + cd(20 * 14);
         playSound(SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, 0.6F, 0.8F);
         double r = 20.0;
         clientParticle(ParticleTypes.BUBBLE_COLUMN_UP, getX(), getY(), getZ(), 3);
         for (ServerPlayer player : sl.players()) {
-            if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
+            if (!isValidOceanPrey(player) || player.position().distanceToSqr(combat.origin()) > r * r) continue;
             Vec3 toward = position().subtract(player.position()).normalize();
             player.setDeltaMovement(player.getDeltaMovement().add(toward.x * 0.2, toward.y * 0.12, toward.z * 0.2));
             player.hurtMarked = true;
@@ -933,6 +976,7 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
     }
     private void startSunkenMaelstrom(ServerLevel sl, long now) {
         channel = 6;
+        channelStartTick = now;
         channelEndTick = now + 90;
         nextUltTick = now + cd(20 * 32);
         double r = 32.0;
@@ -942,19 +986,23 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
             player.displayClientMessage(Component.translatable("message.sixty_seconds.ocean.sunken_maelstrom").withStyle(ChatFormatting.DARK_RED), true);
         }
         playSound(SoundEvents.ELDER_GUARDIAN_CURSE, 1.6F, 0.4F);
+        combat.showChannel(BossMove.SEA_SUNKEN_MAELSTROM, 90, java.util.List.of());
     }
     private void sunkenMaelstromTick(ServerLevel sl, long now) {
+        long elapsed = now - channelStartTick;
+        if (elapsed < 20 || elapsed % 4 != 0) return;
+
         double r = 32.0;
-        if (now % 8 == 0) {
+        if ((now - channelStartTick) % 8 == 0) {
             clientParticle(ParticleTypes.BUBBLE_COLUMN_UP, getX(), getY(), getZ(), 4);
         }
-        if (now % 16 == 0) playSound(SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_AMBIENT, 0.8F, 0.4F);
+        if ((now - channelStartTick) % 16 == 0) playSound(SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_AMBIENT, 0.8F, 0.4F);
         for (ServerPlayer player : sl.players()) {
             if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
             Vec3 toward = position().subtract(player.position()).normalize();
             player.setDeltaMovement(player.getDeltaMovement().scale(0.6).add(toward.x * 0.4, toward.y * 0.14, toward.z * 0.4));
             player.hurtMarked = true;
-            if (now % 20 == 0) SixtySecondsHealthSystem.applyInjury(player, null, injuryNow(getVariant().injury / 2));
+            if (elapsed % 20 == 0) SixtySecondsHealthSystem.applyInjury(player, null, injuryNow(getVariant().injury / 2));
         }
     }
     private void sunkenMaelstromDetonate(ServerLevel sl) {
@@ -975,13 +1023,14 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
 
     // ── 克拉肯：触手拍击（仅克拉肯）──────────────────────────────
     private void krakenTentacleSmash(ServerLevel sl, long now) {
+        if (combat.prepare(BossMove.SEA_KRAKEN_TENTACLE_SMASH, getTarget(), () -> krakenTentacleSmash(sl, sl.getGameTime()))) return;
         nextSlamTick = now + cd(20 * 9);
         swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         double r = 7.0;
         clientParticle(ParticleTypes.BUBBLE_COLUMN_UP, getX(), getY() + 1.0, getZ(), 4);
         playSound(SoundEvents.ELDER_GUARDIAN_HURT, 0.7F, 0.5F);
         for (ServerPlayer player : sl.players()) {
-            if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
+            if (!isValidOceanPrey(player) || player.position().distanceToSqr(combat.origin()) > r * r) continue;
             SixtySecondsHealthSystem.applyInjury(player, null, injuryNow(getVariant().injury));
             Vec3 away = player.position().subtract(position()).normalize();
             player.setDeltaMovement(away.x * 0.7, 0.4, away.z * 0.7);
@@ -991,11 +1040,12 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
 
     // ── 克拉肯：触手拽拉（仅克拉肯）──────────────────────────────
     private void krakenDrag(ServerLevel sl, long now, LivingEntity target) {
+        if (combat.prepare(BossMove.SEA_KRAKEN_DRAG, target, () -> krakenDrag(sl, sl.getGameTime(), target))) return;
         nextPullTick = now + cd(20 * 14);
         playSound(SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, 0.5F, 0.8F);
         double r = 14.0;
         for (ServerPlayer player : sl.players()) {
-            if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
+            if (!isValidOceanPrey(player) || player.position().distanceToSqr(combat.origin()) > r * r) continue;
             Vec3 toward = position().subtract(player.position()).normalize();
             player.setDeltaMovement(player.getDeltaMovement().add(
                     toward.x * 0.15, toward.y * 0.08, toward.z * 0.15));
@@ -1006,28 +1056,30 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
 
     // ── 海蛇：水炮（仅海蛇）──────────────────────────────────────
     private void serkerWaterJet(ServerLevel sl, long now, LivingEntity target) {
+        if (combat.prepare(BossMove.SEA_SERKER_WATER_JET, target, () -> serkerWaterJet(sl, sl.getGameTime(), target))) return;
         nextBoltTick = now + cd(20 * 7);
         playSound(SoundEvents.DOLPHIN_SPLASH, 0.5F, 1.6F);
         getLookControl().setLookAt(target, 30.0F, 30.0F);
         SixtySecondsAcidSpitEntity bolt = new SixtySecondsAcidSpitEntity(sl, this);
-        double dx = target.getX() - getX();
-        double dy = target.getY(0.4) - bolt.getY();
-        double dz = target.getZ() - getZ();
+        double dx = combat.aim().x - getX();
+        double dy = combat.aim().y + target.getBbHeight() * .4 - bolt.getY();
+        double dz = combat.aim().z - getZ();
         double horizontal = Math.sqrt(dx * dx + dz * dz);
         bolt.shoot(dx, dy + horizontal * 0.1, dz, 2.0F, 3.0F);
         bolt.setNoGravity(false);
-        sl.addFreshEntity(bolt);
+        combat.launch(bolt);
         clientParticle(ParticleTypes.BUBBLE, getX(), getEyeY(), getZ(), 2);
     }
 
     // ── 海蛇：尾部横扫（仅海蛇）──────────────────────────────────
     private void serkerTailSweep(ServerLevel sl, long now) {
+        if (combat.prepare(BossMove.SEA_SERKER_TAIL_SWEEP, getTarget(), () -> serkerTailSweep(sl, sl.getGameTime()))) return;
         nextSlamTick = now + cd(20 * 11);
         playSound(SoundEvents.PHANTOM_SWOOP, 0.6F, 1.4F);
         double r = 10.0;
         clientParticle(ParticleTypes.SPLASH, getX(), getY() + 0.5, getZ(), 3);
         for (ServerPlayer player : sl.players()) {
-            if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
+            if (!isValidOceanPrey(player) || player.position().distanceToSqr(combat.origin()) > r * r) continue;
             SixtySecondsHealthSystem.applyInjury(player, null, injuryNow(getVariant().injury - 10));
             Vec3 away = player.position().subtract(position()).normalize();
             player.setDeltaMovement(away.x * 1.2, 0.9, away.z * 1.2);
@@ -1037,12 +1089,13 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
 
     // ── 海蛇：毒息（仅海蛇）──────────────────────────────────────
     private void serkerVenomBreath(ServerLevel sl, long now) {
+        if (combat.prepare(BossMove.SEA_SERKER_VENOM_BREATH, getTarget(), () -> serkerVenomBreath(sl, sl.getGameTime()))) return;
         nextInkTick = now + cd(20 * 16);
         playSound(SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, 0.3F, 0.5F);
         double r = 11.0;
         clientParticle(ParticleTypes.ITEM_SLIME, getX(), getY() + 1.0, getZ(), 8);
         for (ServerPlayer player : sl.players()) {
-            if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
+            if (!isValidOceanPrey(player) || player.position().distanceToSqr(combat.origin()) > r * r) continue;
             int injury = injuryNow(getVariant().injury - 15);
             SixtySecondsHealthSystem.applyInjury(player, null, Math.max(10, injury));
             SixtySecondsStatsComponent stats = SixtySecondsStatsComponent.KEY.get(player);
@@ -1054,12 +1107,13 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
 
     // ── 克拉肯：墨云（仅克拉肯）──────────────────────────────────
     private void krakenInkCloud(ServerLevel sl, long now) {
+        if (combat.prepare(BossMove.SEA_KRAKEN_INK_CLOUD, getTarget(), () -> krakenInkCloud(sl, sl.getGameTime()))) return;
         nextInkTick = now + cd(20 * 20);
         playSound(SoundEvents.SQUID_SQUIRT, 0.6F, 0.6F);
         double r = 8.0;
         clientParticle(ParticleTypes.SQUID_INK, getX(), getY() + 1.5, getZ(), 10);
         for (ServerPlayer player : sl.players()) {
-            if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
+            if (!isValidOceanPrey(player) || player.position().distanceToSqr(combat.origin()) > r * r) continue;
             player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 20 * 4, 0));
             player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 20 * 3, 0));
         }
@@ -1067,13 +1121,14 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
 
     // ── 利维坦：巨尾横扫（仅利维坦）──────────────────────────────
     private void leviathanTailSweep(ServerLevel sl, long now) {
+        if (combat.prepare(BossMove.SEA_LEVIATHAN_TAIL_SWEEP, getTarget(), () -> leviathanTailSweep(sl, sl.getGameTime()))) return;
         nextSlamTick = now + cd(20 * 9);
         swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         double r = 10.0;
         clientParticle(ParticleTypes.BUBBLE_COLUMN_UP, getX(), getY() + 1.0, getZ(), 5);
         playSound(SoundEvents.ELDER_GUARDIAN_HURT, 0.9F, 0.4F);
         for (ServerPlayer player : sl.players()) {
-            if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
+            if (!isValidOceanPrey(player) || player.position().distanceToSqr(combat.origin()) > r * r) continue;
             SixtySecondsHealthSystem.applyInjury(player, null, injuryNow(getVariant().injury));
             Vec3 away = player.position().subtract(position()).normalize();
             player.setDeltaMovement(away.x * 0.9, 0.7, away.z * 0.9);
@@ -1083,11 +1138,12 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
 
     // ── 利维坦：深渊漩涡牵引（仅利维坦）──────────────────────────
     private void leviathanMaelstromPull(ServerLevel sl, long now, LivingEntity target) {
+        if (combat.prepare(BossMove.SEA_LEVIATHAN_MAELSTROM_PULL, target, () -> leviathanMaelstromPull(sl, sl.getGameTime(), target))) return;
         nextPullTick = now + cd(20 * 14);
         playSound(SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, 0.5F, 0.8F);
         double r = 20.0;
         for (ServerPlayer player : sl.players()) {
-            if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
+            if (!isValidOceanPrey(player) || player.position().distanceToSqr(combat.origin()) > r * r) continue;
             Vec3 toward = position().subtract(player.position()).normalize();
             player.setDeltaMovement(player.getDeltaMovement().add(
                     toward.x * 0.18, toward.y * 0.1, toward.z * 0.18));
@@ -1098,28 +1154,30 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
 
     // ── 利维坦：喉部水炮（仅利维坦远程）──────────────────────────
     private void leviathanSpout(ServerLevel sl, long now, LivingEntity target) {
+        if (combat.prepare(BossMove.SEA_LEVIATHAN_SPOUT, target, () -> leviathanSpout(sl, sl.getGameTime(), target))) return;
         nextBoltTick = now + cd(20 * 4);
         playSound(SoundEvents.DOLPHIN_SPLASH, 0.6F, 1.4F);
         getLookControl().setLookAt(target, 30.0F, 30.0F);
         SixtySecondsAcidSpitEntity bolt = new SixtySecondsAcidSpitEntity(sl, this);
-        double dx = target.getX() - getX();
-        double dy = target.getY(0.4) - bolt.getY();
-        double dz = target.getZ() - getZ();
+        double dx = combat.aim().x - getX();
+        double dy = combat.aim().y + target.getBbHeight() * .4 - bolt.getY();
+        double dz = combat.aim().z - getZ();
         double horizontal = Math.sqrt(dx * dx + dz * dz);
         bolt.shoot(dx, dy + horizontal * 0.1, dz, 2.2F, 2.0F);
         bolt.setNoGravity(false);
-        sl.addFreshEntity(bolt);
+        combat.launch(bolt);
         clientParticle(ParticleTypes.BUBBLE, getX(), getEyeY(), getZ(), 2);
     }
 
     // ── 利维坦咆哮 ────────────────────────────────────────────────
     private void leviathanRoar(ServerLevel sl, long now) {
+        if (combat.prepare(BossMove.SEA_LEVIATHAN_ROAR, getTarget(), () -> leviathanRoar(sl, sl.getGameTime()))) return;
         nextRoarTick = now + cd(20 * 22);
         playSound(SoundEvents.ELDER_GUARDIAN_AMBIENT, 1.0F, 0.6F);
         double r = 22.0;
         clientParticle(ParticleTypes.SONIC_BOOM, getX(), getEyeY(), getZ(), 2);
         for (ServerPlayer player : sl.players()) {
-            if (!isValidOceanPrey(player) || distanceToSqr(player) > r * r) continue;
+            if (!isValidOceanPrey(player) || player.position().distanceToSqr(combat.origin()) > r * r) continue;
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * 6, 2));
             player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20 * 5, 1));
             player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 20 * 6, 0));
@@ -1134,6 +1192,7 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
 
     // ── 召唤小弟（利维坦）─────────────────────────────────────────
     private void leviathanSummon(ServerLevel sl, long now) {
+        if (combat.prepare(BossMove.SEA_LEVIATHAN_SUMMON, getTarget(), () -> leviathanSummon(sl, sl.getGameTime()))) return;
         nextSummonTick = now + cd(20 * 30);
         playSound(SoundEvents.PUFFER_FISH_BLOW_OUT, 0.5F, 0.4F);
         net.exmo.sixty_seconds.logic.OceanPopulation.summon(sl, this, true);
@@ -1243,6 +1302,7 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putInt("OceanBossLevel", bossLevel());
         tag.putBoolean("OceanEnraged", enraged);
         if (spawnDay >= 0) tag.putInt("OceanSpawnDay", spawnDay);
     }
@@ -1250,6 +1310,9 @@ public class OceanSeaMonsterEntity extends OceanCreatureEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        setBossLevel(tag.contains("OceanBossLevel") ? tag.getInt("OceanBossLevel") : 1);
+        bossEvent.setName(getCustomName() != null ? getCustomName()
+                : Component.translatable(getVariant().nameKey()).append(Component.literal(" Lv." + bossLevel())));
         if (tag.contains("OceanSpawnDay")) spawnDay = tag.getInt("OceanSpawnDay");
         // 重载后若还在狂暴血线以内，恢复狂暴血条外观（属性倍率已随存档的 base 值走，不重复叠加）
         if (tag.getBoolean("OceanEnraged")) {

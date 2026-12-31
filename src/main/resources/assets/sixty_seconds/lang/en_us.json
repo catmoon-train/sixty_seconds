@@ -3561,4 +3561,8 @@
   "message.sixty_seconds.sixty_seconds.hotline_type_rescue": "Rescue Hotline",
   "message.sixty_seconds.sixty_seconds.hotline_type_shop": "Shopping Hotline",
   "message.sixty_seconds.sixty_seconds.npc.sell_no_item": "You don't have enough %s (need %s).",
-  "message.sixty_seconds.sixty_seconds.npc.sold": "Bought %s x%s, paid %s coins."}
+  "message.sixty_seconds.sixty_seconds.npc.sold": "Bought %s x%s, paid %s coins.",
+  "command.sixty_seconds.performance.io": "Average tick %s ms, save IO active %s, queued files %s, failures %s, last/max write %s/%s ms",
+  "command.sixty_seconds.performance.ai": "Dimension %s, loaded chunks %s, bosses %s. Deferred AI totals for paths/starts/releases/summons/projectiles/particles %s/%s/%s/%s/%s/%s",
+  "message.sixty_seconds.sixty_seconds.save_failed": "Save failed or timed out. Check server logs and file permissions."
+}

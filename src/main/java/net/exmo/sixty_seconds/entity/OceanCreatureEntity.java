@@ -2,8 +2,6 @@ package net.exmo.sixty_seconds.entity;
 
 import net.exmo.sixty_seconds.logic.OceanPopulation;
 import net.exmo.sixty_seconds.logic.EncounterState;
-import net.exmo.sixty_seconds.component.SixtySecondsStatsComponent;
-import net.exmo.sixty_seconds.logic.SixtySecondsHealthSystem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -12,7 +10,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -27,7 +24,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumSet;
 
@@ -215,6 +211,7 @@ public abstract class OceanCreatureEntity extends PathfinderMob {
 
     @Override
     public boolean canAttack(LivingEntity target) {
+        if (target.level() != level()) return false;
         return (!(target instanceof ServerPlayer p) || isValidOceanPrey(p)) && EncounterState.inPatrol(this, target.blockPosition()) && super.canAttack(target);
     }
 
@@ -393,14 +390,14 @@ public abstract class OceanCreatureEntity extends PathfinderMob {
         @Override
         public boolean canUse() {
             LivingEntity t = target();
-            return t != null && t.isAlive() && mob.isInWater()
+            return t != null && t.isAlive() && t.level() == mob.level() && mob.isInWater()
                     && (!pauseWhenMobIdle || !mob.isPassenger());
         }
 
         @Override
         public boolean canContinueToUse() {
             LivingEntity t = target();
-            return t != null && t.isAlive() && mob.isInWater();
+            return t != null && t.isAlive() && t.level() == mob.level() && mob.isInWater();
         }
 
         @Override
@@ -416,7 +413,11 @@ public abstract class OceanCreatureEntity extends PathfinderMob {
         @Override
         public void tick() {
             LivingEntity t = target();
-            if (t == null || !mob.canAttack(t)) {
+            if (mob instanceof BossActor boss && boss.blocksMovement()) {
+                mob.getMoveControl().setWantedPosition(mob.getX(), mob.getY(), mob.getZ(), 0);
+                return;
+            }
+            if (t == null || t.level() != mob.level() || !mob.canAttack(t)) {
                 mob.setTarget(null);
                 return;
             }

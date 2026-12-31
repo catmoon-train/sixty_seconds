@@ -180,9 +180,6 @@ public final class SixtySecondsDefenseSystem {
                 spawnAssault(level, data, mobs);
             }
         }
-        if (now % 20 != 0) {
-            return;
-        }
         tickAssault(level, data, mobs, now);
     }
 
@@ -237,10 +234,9 @@ public final class SixtySecondsDefenseSystem {
             if (moved <= 0) {
                 continue;
             }
-            SixtySecondsState.TeamData target;
-            do {
-                target = active.get(level.getRandom().nextInt(active.size()));
-            } while (target == team);
+            int self = active.indexOf(team);
+            int choice = level.getRandom().nextInt(active.size() - 1);
+            SixtySecondsState.TeamData target = active.get(choice >= self ? choice + 1 : choice);
             counts.merge(team.teamId, -moved, Integer::sum);
             counts.merge(target.teamId, moved, Integer::sum);
             notifyTeam(level, target, Component.translatable(
@@ -483,7 +479,9 @@ public final class SixtySecondsDefenseSystem {
     private static void tickAssault(ServerLevel level, SixtySecondsState.Data data, List<UUID> mobs, long now) {
         Map<BlockPos, Integer> barricades = BARRICADE_HP.computeIfAbsent(level, ignored -> new HashMap<>());
         for (Iterator<UUID> it = mobs.iterator(); it.hasNext();) {
-            Entity entity = level.getEntity(it.next());
+            UUID id = it.next();
+            if (Math.floorMod(id.hashCode(), 20) != Math.floorMod(now, 20)) continue;
+            Entity entity = level.getEntity(id);
             // 按 Mob 而非 Zombie 判定：夜袭队伍里除自研怪（Zombie 系）外还有 NPC 强盗
             //（PathfinderMob）。判 Zombie 会把强盗每 tick 踢出追踪表 → 刷得出来但不冲门、清晨不消散。
             if (!(entity instanceof Mob mob) || !mob.isAlive()) {
@@ -497,7 +495,7 @@ public final class SixtySecondsDefenseSystem {
                     SixtySecondsBalance.ASSAULT_AGGRO_RANGE_SQR);
             if (aggro != null) {
                 mob.setTarget(aggro);
-                mob.getNavigation().moveTo(aggro, 1.1D);
+                if (!(mob instanceof SixtySecondsMonsterEntity)) AiWorkBudget.navigate(level, mob, aggro.position(), 1.1);
                 continue;
             }
             // 冲击工事：优先打最近路障，其次打家门
@@ -522,7 +520,7 @@ public final class SixtySecondsDefenseSystem {
                 ServerPlayer hunt = nearestAliveMember(level, team, mob);
                 if (hunt != null) {
                     mob.setTarget(hunt);
-                    mob.getNavigation().moveTo(hunt, 1.0D);
+                    if (!(mob instanceof SixtySecondsMonsterEntity)) AiWorkBudget.navigate(level, mob, hunt.position(), 1.0);
                 }
                 continue;
             }
@@ -533,7 +531,7 @@ public final class SixtySecondsDefenseSystem {
             }
             if (mob.distanceToSqr(door.getX() + 0.5, door.getY() + 0.5, door.getZ() + 0.5)
                     > SixtySecondsBalance.ASSAULT_DOOR_RANGE_SQR) {
-                mob.getNavigation().moveTo(door.getX() + 0.5, door.getY(), door.getZ() + 0.5, 1.0D);
+                AiWorkBudget.navigate(level, mob, net.minecraft.world.phys.Vec3.atBottomCenterOf(door), 1.0);
                 continue;
             }
             int rawDps = doorDpsOf(mob);

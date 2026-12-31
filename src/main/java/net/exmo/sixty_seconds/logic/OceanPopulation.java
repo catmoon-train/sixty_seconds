@@ -30,6 +30,8 @@ import java.util.WeakHashMap;
 public final class OceanPopulation {
     private static final Map<ServerLevel, Set<UUID>> LOADED = new WeakHashMap<>();
     private static final Map<ServerLevel, Set<UUID>> MAJOR = new WeakHashMap<>();
+    private record SummonRequest(UUID owner, boolean sharks, int remaining) {}
+    private static final Map<ServerLevel, java.util.ArrayDeque<SummonRequest>> SUMMONS = new WeakHashMap<>();
     private static final String OWNER = "60sSummoner";
     private OceanPopulation() {}
 
@@ -118,6 +120,15 @@ public final class OceanPopulation {
         return false;
     }
 
+    public static java.util.List<Entity> loadedBosses(ServerLevel level) {
+        var result = new java.util.ArrayList<Entity>();
+        for (var id : MAJOR.getOrDefault(level, Set.of())) {
+            Entity entity = level.getEntity(id);
+            if (entity != null && entity.isAlive() && !entity.isRemoved()) result.add(entity);
+        }
+        return result;
+    }
+
     static boolean coastalThreat(ServerLevel level, BlockPos pos) {
         return !level.getEntities((Entity) null, new AABB(pos).inflate(56), entity -> entity.isAlive()
                 && (entity instanceof OceanSharkEntity || entity instanceof SixtySecondsNpcEntity npc
@@ -158,19 +169,40 @@ public final class OceanPopulation {
 
     public static void summon(ServerLevel level, OceanCreatureEntity owner, boolean sharks) {
         if (!EncounterState.playing(level) || !EncounterState.rules(level).ocean() || !EncounterState.rules(level).pve()) return;
+        var queue = SUMMONS.computeIfAbsent(level, key -> new java.util.ArrayDeque<>());
+        if (queue.size() < 16) queue.addLast(new SummonRequest(owner.getUUID(), sharks, 3));
+    }
+
+    public static void tickSummons(ServerLevel level) {
+        var queue = SUMMONS.get(level);
+        if (queue == null || queue.isEmpty()) return;
+        if (!EncounterState.playing(level) || !EncounterState.rules(level).ocean() || !EncounterState.rules(level).pve()) {
+            queue.clear(); return;
+        }
+        for (int attempt = 0; attempt < 4 && !queue.isEmpty(); attempt++) {
+            SummonRequest request = queue.removeFirst();
+            if (!(level.getEntity(request.owner) instanceof OceanCreatureEntity owner) || !owner.isAlive()
+                    || owner.getTarget() == null || !owner.canAttack(owner.getTarget())) continue;
+            if (!AiWorkBudget.take(level, TickWorkBudget.Work.SUMMON)) { queue.addFirst(request); return; }
+            if (summonOne(level, owner, request.sharks) && request.remaining > 1)
+                queue.addLast(new SummonRequest(request.owner, request.sharks, request.remaining - 1));
+        }
+    }
+
+    private static boolean summonOne(ServerLevel level, OceanCreatureEntity owner, boolean sharks) {
         int cap = sharks ? Sixty_seconds.SHARK_AREA_CAP : 5;
         int nearby = level.getEntitiesOfClass(OceanCreatureEntity.class, owner.getBoundingBox().inflate(sharks ? Sixty_seconds.SHARK_AREA_RADIUS : 64),
                 e -> e.isAlive() && (sharks ? e instanceof OceanSharkEntity : e instanceof OceanFaunaEntity)).size();
         int room = Math.min(3, cap - nearby);
         if (sharks) room = Math.min(room, Sixty_seconds.SHARK_GLOBAL_CAP - count(level, OceanSharkEntity.class, false));
-        for (int i = 0; i < room; i++) {
-            double angle = level.random.nextDouble() * Math.PI * 2;
-            double r = owner.getBbWidth() * 0.5 + 5;
-            var pos = BlockPos.containing(owner.getX() + Math.cos(angle) * r, owner.getY() + 1, owner.getZ() + Math.sin(angle) * r);
-            if (!level.hasChunkAt(pos)) continue;
-            OceanCreatureEntity child = sharks ? OceanCreatureSpawner.spawnShark(level, pos, level.random, 0.5, true)
-                    : OceanCreatureSpawner.spawnOceanFauna(level, pos, level.random, true, null);
-            if (child != null) child.getPersistentData().putUUID(OWNER, owner.getUUID());
-        }
+        if (room <= 0) return false;
+        double angle = level.random.nextDouble() * Math.PI * 2;
+        double r = owner.getBbWidth() * 0.5 + 5;
+        var pos = BlockPos.containing(owner.getX() + Math.cos(angle) * r, owner.getY() + 1, owner.getZ() + Math.sin(angle) * r);
+        if (!level.hasChunkAt(pos)) return true;
+        OceanCreatureEntity child = sharks ? OceanCreatureSpawner.spawnShark(level, pos, level.random, 0.5, true)
+                : OceanCreatureSpawner.spawnOceanFauna(level, pos, level.random, true, null);
+        if (child != null) child.getPersistentData().putUUID(OWNER, owner.getUUID());
+        return true;
     }
 }

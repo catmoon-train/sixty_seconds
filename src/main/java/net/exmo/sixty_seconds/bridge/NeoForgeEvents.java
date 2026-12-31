@@ -84,6 +84,7 @@ public final class NeoForgeEvents {
             SixtySecGameWorldComponent.KEY.get(level).serverTick();
             // 停局后 DAY 调度停止，仍需回收已加载但不再模拟的自然海怪。
             if (level.getGameTime() % 100 == 0) OceanPopulation.sweep(level);
+            OceanPopulation.tickSummons(level);
             // Boss 轮廓只在 64 格内开启，并且每 10 tick 检查一次，避免全实体高频扫描。
             net.exmo.sixty_seconds.logic.SixtySecondsBossOutlineSystem.tick(level);
             // 海洋（海岛）维度：独立于主世界对局，自行驱动海洋生物刷新、海盗 NPC 与海岛登岛检测
@@ -99,7 +100,7 @@ public final class NeoForgeEvents {
             }
             // 潜水服套装效果：穿戴全套时获得水下呼吸
             for (net.minecraft.world.entity.player.Player player : level.players()) {
-                if (isFullDivingSuit(player)) {
+                if ((level.getGameTime() + player.getId()) % 20 == 0 && isFullDivingSuit(player)) {
                     player.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                             net.minecraft.world.effect.MobEffects.WATER_BREATHING, 240, 0, false, false));
                 }
@@ -299,7 +300,7 @@ public final class NeoForgeEvents {
             }
             // In singleplayer this callback is earlier than server shutdown;
             // save while the round component is still unfinished.
-            net.exmo.sixty_seconds.logic.SixtySecondsSaveManager.saveIfUnfinished(player.serverLevel());
+            net.exmo.sixty_seconds.logic.SixtySecondsSaveManager.queueIfUnfinished(player.serverLevel());
         }
     }
 

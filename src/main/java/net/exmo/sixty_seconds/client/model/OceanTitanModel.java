@@ -452,11 +452,14 @@ public class OceanTitanModel extends EntityModel<OceanTitanEntity> {
     public void setupAnim(OceanTitanEntity entity, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
         setupPose(entity.getVariant(), limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, entity.hurtTime);
+        var combat = entity.bossCombat();
+        if (combat.move() != null) applyCombatPose(combat.move().kind, combat.windingUp(), combat.progress());
     }
 
     /** 动画姿态单独计算，供客户端和离线美术检查共用。 */
     public void setupPose(OceanTitanEntity.Variant v, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch, int hurtTicks) {
+        root.xRot = root.zRot = 0;
         for (ModelPart g : groups) g.visible = false;
 
         float t = ageInTicks * 0.12F;
@@ -529,6 +532,10 @@ public class OceanTitanModel extends EntityModel<OceanTitanEntity> {
                 tridentHead.yRot = Mth.sin(t * 0.6F) * 0.10F;
             }
         }
+    }
+
+    public void applyCombatPose(net.exmo.sixty_seconds.entity.BossMove.Kind kind, boolean windingUp, float progress) {
+        BossPoses.aquatic(root, kind, windingUp, progress);
     }
 
     @Override

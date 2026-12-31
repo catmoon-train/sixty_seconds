@@ -7,7 +7,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -31,7 +30,8 @@ public final class ModNetwork {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("2");
+        // Boss synced entity data gained cast stages and warning geometry. Both peers must update.
+        PayloadRegistrar registrar = event.registrar("3");
         registrar.playToServer(BreakInExecuteC2SPacket.ID, adapt(BreakInExecuteC2SPacket.CODEC), (payload, ctx) -> handleC2S(payload, ctx));
         registrar.playToClient(ComponentSyncS2CPacket.ID, adapt(ComponentSyncS2CPacket.CODEC), (payload, ctx) -> handleS2C(payload, ctx));
         registrar.playToClient(CreateClientMarkingAreaPacket.ID, adapt(CreateClientMarkingAreaPacket.CODEC), (payload, ctx) -> handleS2C(payload, ctx));

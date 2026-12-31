@@ -7,6 +7,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.IOException;
+import net.exmo.sixty_seconds.SixtySeconds;
+import net.exmo.sixty_seconds.util.AtomicFileStore;
+import net.exmo.sixty_seconds.util.SaveIoQueue;
+import java.time.Duration;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,10 +23,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 星图「已发现建筑」登记表（服务端）。
@@ -43,16 +43,6 @@ public final class SixtySecondsDiscoveredBuildings {
     /** 按维度持有登记表。仅服务端主线程访问（LevelTick / 拼包 / ServerStopping），服务器停止时显式清空。 */
     private static final Map<ServerLevel, Store> STORES = new HashMap<>();
 
-    /** 写盘执行器：单线程串行化，daemon 不阻止 JVM 退出。 */
-    private static final ExecutorService IO = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "sixty-seconds-discovered-save");
-        t.setDaemon(true);
-        return t;
-    });
-
-    /** 是否有在途写盘；有则本次变更并入下一轮，避免任务堆积。 */
-    private static final AtomicBoolean SAVING = new AtomicBoolean(false);
-
     /** 一个已踏入的建筑区块格：建筑 id（多区块建筑为父 id）+ 星级。 */
     private record Cell(String id, int star) {
     }
@@ -67,6 +57,7 @@ public final class SixtySecondsDiscoveredBuildings {
         };
         boolean loaded = false;
         boolean dirty = false;
+        boolean readOnly = false;
     }
 
     /** 磁盘格式：种子头 + 平行数组（键/建筑id/星级），紧凑且解析零反射开销。 */
@@ -225,7 +216,7 @@ public final class SixtySecondsDiscoveredBuildings {
         }
         Saved snapshot;
         synchronized (store.cells) {
-            if (!store.dirty) {
+            if (!store.dirty || store.readOnly) {
                 return;
             }
             snapshot = snapshot(level, store);
@@ -234,40 +225,20 @@ public final class SixtySecondsDiscoveredBuildings {
         submitSave(store, fileFor(level), snapshot);
     }
 
-    /** 服务器停止：把所有维度立即落盘（同步等待完成，保证退出前写完）。 */
+    /** 服务器停止时提交各维度最新快照，并有限等待串行写盘完成。 */
     public static void saveAllNow() {
-        // 先等在途异步写结束（有界 2s），避免旧快照落盘覆盖新数据
-        long deadline = System.currentTimeMillis() + 2000;
-        while (SAVING.get() && System.currentTimeMillis() < deadline) {
-            Thread.onSpinWait();
-        }
-        for (Map.Entry<ServerLevel, Store> e : List.copyOf(STORES.entrySet())) {
-            ServerLevel level = e.getKey();
-            Store store = e.getValue();
-            Saved snapshot;
-            synchronized (store.cells) {
-                if (!store.dirty) {
-                    continue;
-                }
-                snapshot = snapshot(level, store);
-                store.dirty = false;
-            }
-            try {
-                Files.createDirectories(fileFor(level).getParent());
-                Files.writeString(fileFor(level), GSON.toJson(snapshot), StandardCharsets.UTF_8);
-            } catch (IOException | RuntimeException ignored) {
-                // 落盘失败不阻断关服：LostCities 布局由种子确定，大不了玩家重探一次
-            }
+        for (Map.Entry<ServerLevel, Store> e : List.copyOf(STORES.entrySet())) saveIfDirty(e.getKey());
+        if (!SaveIoQueue.flush(Duration.ofSeconds(10))) {
+            SixtySeconds.LOGGER.error("[60s] Discovery save IO pending after shutdown wait");
         }
     }
 
     /** 服务器完全停止后清空内存（单人换世界不残留上一个维度的静态状态）。 */
     public static void resetAll() {
         STORES.clear();
-        SAVING.set(false);
     }
 
-    /** 主线程：脏时做一次纯数组快照（O(cells)，≤4096 项，微秒级）。 */
+    /** 主线程在脏时制作纯数组快照，最多 4096 项。 */
     private static Saved snapshot(ServerLevel level, Store store) {
         Saved s = new Saved();
         s.seed = level.getSeed();
@@ -287,33 +258,16 @@ public final class SixtySecondsDiscoveredBuildings {
         return s;
     }
 
-    /** 后台写盘（在途合并：已有写盘任务时把脏标记还回去，等下一轮）。 */
+    /** 后台串行写盘，同路径合并尚未开始的快照，失败时保留脏标记。 */
     private static void submitSave(Store store, Path file, Saved snapshot) {
-        if (!SAVING.compareAndSet(false, true)) {
-            synchronized (store.cells) {
-                store.dirty = true;
-            }
-            return;
-        }
-        try {
-            IO.execute(() -> {
-                try {
-                    Files.createDirectories(file.getParent());
-                    Files.writeString(file, GSON.toJson(snapshot), StandardCharsets.UTF_8);
-                } catch (IOException | RuntimeException ignored) {
-                    synchronized (store.cells) {
-                        store.dirty = true; // 写失败保留脏标记，下一轮重试
+        SaveIoQueue.submit(file, () -> AtomicFileStore.write(file,
+                out -> out.write(GSON.toJson(snapshot).getBytes(StandardCharsets.UTF_8))))
+                .whenComplete((ok, error) -> {
+                    if (error != null) {
+                        synchronized (store.cells) { store.dirty = true; }
+                        SixtySeconds.LOGGER.error("[60s] Failed to write discovered buildings {}", file, error);
                     }
-                } finally {
-                    SAVING.set(false);
-                }
-            });
-        } catch (RejectedExecutionException e) {
-            SAVING.set(false);
-            synchronized (store.cells) {
-                store.dirty = true;
-            }
-        }
+                });
     }
 
     /** 首次触碰时惰性加载本维度存档；种子不符（删档/换世界）整份作废。 */
@@ -323,11 +277,20 @@ public final class SixtySecondsDiscoveredBuildings {
         }
         store.loaded = true;
         Path file = fileFor(level);
-        if (!Files.isRegularFile(file)) {
+        if (!AtomicFileStore.exists(file)) {
             return;
         }
         try {
-            Saved s = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), Saved.class);
+            Saved s = AtomicFileStore.read(file, candidate -> {
+                if (Files.size(candidate) > 8L * 1024 * 1024) throw new IOException("Discovery file too large");
+                try {
+                    Saved loaded = GSON.fromJson(Files.readString(candidate, StandardCharsets.UTF_8), Saved.class);
+                    if (loaded == null || loaded.keys == null || loaded.ids == null || loaded.stars == null
+                            || loaded.keys.length != loaded.ids.length || loaded.keys.length != loaded.stars.length)
+                        throw new IOException("Invalid discovery arrays");
+                    return loaded;
+                } catch (RuntimeException e) { throw new IOException("Invalid discovery JSON", e); }
+            });
             if (s == null || s.ids == null || s.keys == null
                     || s.ids.length != s.keys.length || s.stars == null
                     || s.stars.length != s.keys.length) {
@@ -340,11 +303,13 @@ public final class SixtySecondsDiscoveredBuildings {
                 // 超限时只保留最近写入的 MAX_CELLS 项（文件尾部）
                 int start = Math.max(0, s.keys.length - MAX_CELLS);
                 for (int i = start; i < s.keys.length; i++) {
-                    store.cells.put(s.keys[i], new Cell(s.ids[i], s.stars[i]));
+                    if (s.ids[i] != null && s.stars[i] >= 1 && s.stars[i] <= 5)
+                        store.cells.put(s.keys[i], new Cell(s.ids[i], s.stars[i]));
                 }
             }
-        } catch (IOException | RuntimeException ignored) {
-            // 读取失败：当作空表处理，不影响游戏
+        } catch (IOException | RuntimeException error) {
+            store.readOnly = true;
+            SixtySeconds.LOGGER.error("[60s] Unreadable discovery file preserved {}", file, error);
         }
     }
 

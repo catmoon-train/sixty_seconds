@@ -136,6 +136,13 @@ public class SixtySecondsMonsterEntity extends Zombie implements SixtySecondsDoo
     }
 
     @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        goalSelector.removeAllGoals(goal -> goal instanceof net.minecraft.world.entity.ai.goal.MeleeAttackGoal);
+        goalSelector.addGoal(2, new BoundedMeleeGoal(this));
+    }
+
+    @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(VARIANT, Variant.SHAMBLER.id);
@@ -227,6 +234,7 @@ public class SixtySecondsMonsterEntity extends Zombie implements SixtySecondsDoo
     /** 近战命中：绕过原版伤害链（和平难度清零），直接按变体伤害结算健康值。 */
     @Override
     public boolean doHurtTarget(Entity target) {
+        if (target.level() != level()) return false;
         if (level() instanceof ServerLevel serverLevel && EncounterState.active(serverLevel)
                 && target instanceof ServerPlayer player) {
             if (!isValidPrey(player)) {
@@ -283,6 +291,7 @@ public class SixtySecondsMonsterEntity extends Zombie implements SixtySecondsDoo
      */
     @Override
     public boolean canAttack(LivingEntity target) {
+        if (target.level() != level()) return false;
         if (target instanceof ServerPlayer player && !isValidPrey(player)) {
             return false;
         }
@@ -297,6 +306,14 @@ public class SixtySecondsMonsterEntity extends Zombie implements SixtySecondsDoo
         }
         // 模式已结束：全部自毁（免游戏外残留；reset 的按 tag 清扫是二重兜底）
         boolean pulse = (tickCount + getId()) % 20 == 0;
+        if (pulse && getPersistentData().contains("60sMinionExpires")) {
+            long expires = getPersistentData().getLong("60sMinionExpires");
+            if (serverLevel.getGameTime() >= expires || getPersistentData().hasUUID("60sSummoner")
+                    && !(serverLevel.getEntity(getPersistentData().getUUID("60sSummoner")) instanceof SixtySecondsBossEntity)) {
+                discard();
+                return;
+            }
+        }
         if ((pulse || tickCount == 1) && !getTags().contains(ADMIN_SPAWN_TAG) && EncounterState.expiredLand(serverLevel, this)) {
             discard();
             return;
@@ -311,7 +328,8 @@ public class SixtySecondsMonsterEntity extends Zombie implements SixtySecondsDoo
                 setTarget(null);
                 setLastHurtByMob(null);
                 if ((tickCount + getId()) % 10 == 0 && getNavigation().isDone()) {
-                    getNavigation().moveTo(t[0] + 0.5, t[1], t[2] + 0.5, 1.25);
+                    net.exmo.sixty_seconds.logic.AiWorkBudget.navigate(serverLevel, this,
+                            new net.minecraft.world.phys.Vec3(t[0] + .5, t[1], t[2] + .5), 1.25);
                 }
             } else {
                 getPersistentData().remove("sixty_seconds_decoy_target");

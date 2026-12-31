@@ -37,7 +37,8 @@ import net.exmo.sixty_seconds.SixtySeconds;
 
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.Writer;
+import net.exmo.sixty_seconds.util.AtomicFileStore;
+import net.exmo.sixty_seconds.util.SaveIoQueue;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -55,7 +56,7 @@ import java.util.WeakHashMap;
  * 60s 海岛远征总控（指令开关，独立于对局；对局中提供玩法钩子）：
  * <ul>
  *   <li><b>生成/还原</b>：{@code /60s island start|stop} 异步建造/回滚整片群岛
- *       （{@link SixtySecondsIslandGenerator}）；元数据落盘 {@code sixty_seconds_islands.json}，重启不丢。</li>
+ *       （{@link SixtySecondsIslandGenerator}）；元数据按维度落盘，兼容读取旧 {@code sixty_seconds_islands.json}。</li>
  *   <li><b>登岛提示</b>：踏上新岛 → SubTitle 报幕岛名+危险等级，4 级以上红色特别警报 + 音效；
  *       首次登岛为全队解锁该岛并刷一小队守岛怪。</li>
  *   <li><b>海图</b>：{@link SixtySecondsSeaChartS2CPacket} 把岛屿元数据（含解锁迷雾）同步给客户端
@@ -95,6 +96,8 @@ public final class SixtySecondsIslands {
 
     /** 落盘部分（Gson）。 */
     public static class SaveData {
+        public String dimension;
+        public Long seed;
         // Gson 读取缺字段的旧群岛时为 0；仅首次创建的海洋启用新版。
         public int terrainVersion;
         public int oceanSeaY;
@@ -133,6 +136,7 @@ public final class SixtySecondsIslands {
         public final LinkedHashMap<BlockPos, SixtySecondsIslandGenerator.Snapshot> snapshots =
                 new LinkedHashMap<>();
         private boolean loaded = false;
+        private boolean migrateAfterLoad;
         OceanGeneration world;
         // 按维度随运行态回收。区块装饰可能并行，统计不参与抽签或存档。
         final java.util.concurrent.atomic.LongAdder generated = new java.util.concurrent.atomic.LongAdder();
@@ -185,6 +189,10 @@ public final class SixtySecondsIslands {
                 data.world = OceanGeneration.configured(level, false);
             }
             data.loaded = true;
+            if (data.migrateAfterLoad) {
+                data.migrateAfterLoad = false;
+                save(level, data);
+            }
         }
         return data;
     }
@@ -1127,17 +1135,42 @@ public final class SixtySecondsIslands {
     // ── 落盘 ────────────────────────────────────────────────────────────
 
     private static Path path(ServerLevel level) {
-        return level.getServer().getWorldPath(LevelResource.ROOT).resolve(FILE_NAME);
+        var dimension = level.dimension().location();
+        return AtomicFileStore.dimensionFile(level.getServer().getWorldPath(LevelResource.ROOT),
+                "sixty_seconds_islands", dimension.getNamespace(), dimension.getPath());
     }
 
     private static void load(ServerLevel level, Data data) {
         Path file = path(level);
-        if (!Files.exists(file)) {
+        boolean legacy = !AtomicFileStore.exists(file);
+        if (legacy) file = level.getServer().getWorldPath(LevelResource.ROOT).resolve(FILE_NAME);
+        if (!AtomicFileStore.exists(file)) {
             if (level.dimension().equals(SixtySeconds.OCEAN_DIMENSION)) data.save.terrainVersion = SixtySecondsOceanWorldGen.CURRENT_VERSION;
             return;
         }
-        try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-            SaveData loaded = GSON.fromJson(reader, SaveData.class);
+        try {
+            SaveData loaded = AtomicFileStore.read(file, candidate -> {
+                if (Files.size(candidate) > 32L * 1024 * 1024) throw new IOException("Island metadata too large");
+                try (BufferedReader reader = Files.newBufferedReader(candidate, StandardCharsets.UTF_8)) {
+                    SaveData value = GSON.fromJson(reader, SaveData.class);
+                    if (value == null || value.islands == null || value.islands.contains(null))
+                        throw new IOException("Invalid island metadata");
+                    return value;
+                } catch (RuntimeException e) { throw new IOException("Invalid island JSON", e); }
+            });
+            String expected = level.dimension().location().toString();
+            String owner = loaded.dimension != null ? loaded.dimension
+                    : loaded.terrainVersion >= 1 ? SixtySeconds.OCEAN_DIMENSION.location().toString() : expected;
+            if (legacy && loaded.dimension == null && loaded.terrainVersion == 0)
+                SixtySeconds.LOGGER.warn("[60s] Legacy v0 islands have no dimension header, preserving their settings separately for {}", expected);
+            if (legacy && !expected.equals(owner)) {
+                if (level.dimension().equals(SixtySeconds.OCEAN_DIMENSION)) data.save.terrainVersion = SixtySecondsOceanWorldGen.CURRENT_VERSION;
+                return;
+            }
+            if (!expected.equals(owner) || loaded.seed != null && loaded.seed != level.getSeed())
+                throw new IOException("Island metadata belongs to another dimension or seed");
+            if (loaded.terrainVersion > SixtySecondsOceanWorldGen.CURRENT_VERSION || loaded.terrainVersion < 0)
+                throw new AtomicFileStore.UnsupportedFormatException("Unsupported terrain version " + loaded.terrainVersion);
             if (loaded != null) {
                 data.save.terrainVersion = loaded.terrainVersion;
                 data.save.oceanSeaY = loaded.oceanSeaY;
@@ -1145,21 +1178,22 @@ public final class SixtySecondsIslands {
                 data.save.enabled = loaded.enabled;
                 data.save.islands = loaded.islands != null ? loaded.islands : new ArrayList<>();
                 for (var island : data.save.islands) island.applyTerrainVersion(loaded.terrainVersion);
+                data.migrateAfterLoad = legacy;
             }
         } catch (IOException | RuntimeException e) {
             SixtySeconds.LOGGER.warn("[60s] Failed to read {}: {}", FILE_NAME, e.toString());
+            throw new IllegalStateException("Island metadata could not be recovered, refusing to regenerate with different terrain settings", e);
         }
     }
 
     public static void save(ServerLevel level, Data data) {
         Path file = path(level);
-        try {
-            Files.createDirectories(file.getParent());
-            try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-                GSON.toJson(data.save, writer);
-            }
-        } catch (IOException e) {
-            SixtySeconds.LOGGER.warn("[60s] Failed to write {}: {}", FILE_NAME, e.toString());
-        }
+        data.save.dimension = level.dimension().location().toString();
+        data.save.seed = level.getSeed();
+        byte[] snapshot = GSON.toJson(data.save).getBytes(StandardCharsets.UTF_8);
+        SaveIoQueue.submit(file, () -> AtomicFileStore.write(file, out -> out.write(snapshot)))
+                .whenComplete((ok, error) -> {
+                    if (error != null) SixtySeconds.LOGGER.error("[60s] Failed to write island metadata {}", file, error);
+                });
     }
 }

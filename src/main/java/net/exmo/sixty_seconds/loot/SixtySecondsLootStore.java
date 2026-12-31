@@ -7,14 +7,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.LevelResource;
 import net.exmo.sixty_seconds.SixtySeconds;
 
-import java.io.BufferedReader;
 import java.io.IOException;
+import net.exmo.sixty_seconds.util.JsonFileStore;
+import net.exmo.sixty_seconds.util.AtomicFileStore;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -46,9 +45,9 @@ public final class SixtySecondsLootStore {
 
     private static SixtySecondsLootTable loadOrDefault(ServerLevel level) {
         Path path = path(level);
-        if (Files.exists(path)) {
-            try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-                SixtySecondsLootTable table = GSON.fromJson(reader, SixtySecondsLootTable.class);
+        if (AtomicFileStore.exists(path)) {
+            try {
+                SixtySecondsLootTable table = JsonFileStore.read(GSON, path, SixtySecondsLootTable.class, v -> v.categories != null);
                 if (table != null && table.categories != null) {
                     return table;
                 }
@@ -57,7 +56,7 @@ public final class SixtySecondsLootStore {
             }
         }
         SixtySecondsLootTable table = loadBuiltinDefault();
-        writeFile(level, table);
+        if (!AtomicFileStore.exists(path)) writeFile(level, table);
         return table;
     }
 
@@ -81,10 +80,7 @@ public final class SixtySecondsLootStore {
     private static void writeFile(ServerLevel level, SixtySecondsLootTable table) {
         Path path = path(level);
         try {
-            Files.createDirectories(path.getParent());
-            try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
-                GSON.toJson(table, writer);
-            }
+            JsonFileStore.write(GSON, path, table);
         } catch (IOException e) {
             SixtySeconds.LOGGER.warn("[60s] Failed to write {}: {}", FILE_NAME, e.toString());
         }

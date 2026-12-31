@@ -6,14 +6,12 @@ import net.exmo.sixty_seconds.component.SixtySecondsStatsComponent;
 import net.exmo.sixty_seconds.state.SixtySecondsState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import java.util.*;
@@ -213,9 +211,14 @@ public final class SixtySecondsNewspaper {
         List<Integer> picked = new ArrayList<>();
         for (int i = 0; i < NEWS_PER_DAY; i++) {
             if (st.used.size() >= NEWS_COUNT) st.used.clear();
-            int n;
-            do { n = 1 + level.getRandom().nextInt(NEWS_COUNT); }
-            while (st.used.contains(n) || picked.contains(n));
+            List<Integer> available = new ArrayList<>();
+            for (int n = 1; n <= NEWS_COUNT; n++) if (!st.used.contains(n) && !picked.contains(n)) available.add(n);
+            if (available.isEmpty()) {
+                st.used.clear();
+                for (int n = 1; n <= NEWS_COUNT; n++) if (!picked.contains(n)) available.add(n);
+            }
+            if (available.isEmpty()) break;
+            int n = available.get(level.getRandom().nextInt(available.size()));
             st.used.add(n);
             picked.add(n);
         }
@@ -503,8 +506,10 @@ public final class SixtySecondsNewspaper {
 
         List<Integer> picked = new ArrayList<>();
         for (int i = 0; i < NEWS_PER_DAY; i++) {
-            int n = 1 + rand.nextInt(NEWS_COUNT);
-            while (picked.contains(n)) n = 1 + rand.nextInt(NEWS_COUNT);
+            List<Integer> available = new ArrayList<>();
+            for (int n = 1; n <= NEWS_COUNT; n++) if (!picked.contains(n)) available.add(n);
+            if (available.isEmpty()) break;
+            int n = available.get(rand.nextInt(available.size()));
             picked.add(n);
         }
 

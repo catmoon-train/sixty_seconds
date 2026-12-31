@@ -13,7 +13,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
@@ -39,7 +38,28 @@ import net.minecraft.world.entity.player.Player;
  * <p>生成方式与既有 Boss 一致：通过 {@code SixtySecondsPveSystem.spawnBoss}
  * 风格的指令/自然刷新入口调用 {@link #spawn}，并自带血条 Boss 事件与全服公告。
  */
-public class OceanTitanEntity extends OceanCreatureEntity {
+public class OceanTitanEntity extends OceanCreatureEntity implements BossActor {
+    private static final BossCombat.Sync CAST = BossCombat.Sync.create(OceanTitanEntity.class);
+    private final BossCombat combat = new BossCombat(this, CAST);
+    private Vec3 ramDirection = Vec3.ZERO;
+    @Override public BossCombat bossCombat() { return combat; }
+    @Override public boolean blocksMovement() { return combat.busy() || ramTicks > 0; }
+
+    private static BossMove titanMove(Variant v, int slot) {
+        return TITAN_MOVES[v.id][slot];
+    }
+    private static final BossMove[][] TITAN_MOVES = {
+        {BossMove.TITAN_WHALE_0, BossMove.TITAN_WHALE_1, BossMove.TITAN_WHALE_2},
+        {BossMove.TITAN_EEL_0, BossMove.TITAN_EEL_1, BossMove.TITAN_EEL_2},
+        {BossMove.TITAN_BARNACLE_0, BossMove.TITAN_BARNACLE_1, BossMove.TITAN_BARNACLE_2},
+        {BossMove.TITAN_ANGLER_0, BossMove.TITAN_ANGLER_1, BossMove.TITAN_ANGLER_2},
+        {BossMove.TITAN_CRAB_0, BossMove.TITAN_CRAB_1, BossMove.TITAN_CRAB_2},
+        {BossMove.TITAN_MEDUSA_0, BossMove.TITAN_MEDUSA_1, BossMove.TITAN_MEDUSA_2},
+        {BossMove.TITAN_MAW_0, BossMove.TITAN_MAW_1, BossMove.TITAN_MAW_2},
+        {BossMove.TITAN_CORAL_0, BossMove.TITAN_CORAL_1, BossMove.TITAN_CORAL_2},
+        {BossMove.TITAN_WRAITH_0, BossMove.TITAN_WRAITH_1, BossMove.TITAN_WRAITH_2},
+        {BossMove.TITAN_TRIDENT_0, BossMove.TITAN_TRIDENT_1, BossMove.TITAN_TRIDENT_2}
+    };
 
     /**
      * 海洋霸主招式设计原则：每个变体拥有<b>完全独立</b>的招式集合（不共享通用池）。
@@ -117,6 +137,7 @@ public class OceanTitanEntity extends OceanCreatureEntity {
     protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(BOSS_LEVEL, 1);
+        CAST.define(builder);
     }
 
     public int bossLevel() { return this.entityData.get(BOSS_LEVEL); }
@@ -166,7 +187,8 @@ public class OceanTitanEntity extends OceanCreatureEntity {
     @Override
     public void aiStep() {
         super.aiStep();
-        this.bossEvent.setProgress(Mth.clamp(this.getHealth() / this.getMaxHealth(), 0.0F, 1.0F));
+        if (level().isClientSide()) { combat.tick(); return; }
+        if ((tickCount + getId()) % 5 == 0) this.bossEvent.setProgress(Mth.clamp(this.getHealth() / this.getMaxHealth(), 0.0F, 1.0F));
         if (!(level() instanceof ServerLevel serverLevel) || isRemoved()) return;
 
         if ((tickCount + getId()) % 20 == 0 && !getTags().contains(SixtySecondsMonsterEntity.ADMIN_SPAWN_TAG)) {
@@ -188,17 +210,18 @@ public class OceanTitanEntity extends OceanCreatureEntity {
                 clientParticle(ParticleTypes.CLOUD, getX(), getY() + 0.5, getZ(), 1);
             }
             LivingEntity t = getTarget();
-            if (t != null) {
-                Vec3 dir = t.position().subtract(position()).normalize();
+            if (t != null && t.isAlive() && t.level() == level() && canAttack(t) && !horizontalCollision) {
+                Vec3 dir = ramDirection;
                 setDeltaMovement(dir.x * 0.55, getDeltaMovement().y * 0.5 + 0.02, dir.z * 0.55);
                 if (distanceToSqr(t) < 9.0 && canAttack(t) && hasLineOfSight(t)) {
                     variantRamImpact(t);
                     ramTicks = 0;
                 }
-            }
+            } else { ramTicks = 0; }
             return;
         }
 
+        if (combat.tick()) return;
         if (moveCooldown > 0) { moveCooldown--; return; }
 
         // 需要目标才释放大部分招式
@@ -210,8 +233,7 @@ public class OceanTitanEntity extends OceanCreatureEntity {
 
         // 每变体独立招式集：按 0/1/2 槽循环释放自己的 3 个专属招式
         castVariantMove(serverLevel, v, target, moveIndex % 3);
-        moveIndex++;
-        moveCooldown = 100 + random.nextInt(60);
+
     }
 
     // ══════════════════════ 寿命 / 远离退场 ══════════════════════
@@ -241,6 +263,7 @@ public class OceanTitanEntity extends OceanCreatureEntity {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putInt("OceanBossLevel", bossLevel());
         if (titanSpawnDay >= 0) tag.putInt("TitanSpawnDay", titanSpawnDay);
         tag.putInt("TitanMoveIndex", moveIndex);
         tag.putInt("TitanMoveCooldown", moveCooldown);
@@ -250,25 +273,25 @@ public class OceanTitanEntity extends OceanCreatureEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        setBossLevel(tag.contains("OceanBossLevel") ? tag.getInt("OceanBossLevel") : 1);
+        bossEvent.setName(getCustomName() != null ? getCustomName()
+                : Component.translatable(getVariant().nameKey()).append(Component.literal(" Lv." + bossLevel())));
         titanSpawnDay = tag.contains("TitanSpawnDay") ? tag.getInt("TitanSpawnDay") : -1;
-        moveIndex = tag.getInt("TitanMoveIndex");
-        moveCooldown = tag.getInt("TitanMoveCooldown");
+        moveIndex = Math.floorMod(tag.getInt("TitanMoveIndex"), 3);
+        moveCooldown = Mth.clamp(tag.getInt("TitanMoveCooldown"), 40, 160);
     }
 
     /** 客户端局部粒子：仅在渲染该实体的客户端生成（无网络开销），数量受控以保性能。 */
     private void clientParticle(ParticleOptions pt, double x, double y, double z, int n) {
-        if (level().isClientSide()) {
-            for (int i = 0; i < n; i++) {
-                double ox = (level().random.nextDouble() - 0.5) * 0.6;
-                double oy = level().random.nextDouble() * 0.8;
-                double oz = (level().random.nextDouble() - 0.5) * 0.6;
-                level().addParticle(pt, x + ox, y + oy, z + oz, 0, 0.05, 0);
-            }
-        }
+        BossCombat.particles(this, pt, x, y, z, n);
     }
 
     /** 按变体分发：释放该变体独立招式集中的第 slot(0/1/2) 招。 */
     private void castVariantMove(ServerLevel level, Variant v, LivingEntity target, int slot) {
+        if (combat.prepare(titanMove(v, slot), target, () -> castVariantMove(level, v, target, slot))) return;
+        moveIndex = (slot + 1) % 3;
+        moveCooldown = 100 + random.nextInt(60);
+        ramDirection = combat.direction();
         switch (v) {
             case ABYSS_WHALE     -> whaleMove(level, target, slot);
             case TEMPEST_EEL     -> eelMove(level, target, slot);
@@ -327,20 +350,11 @@ public class OceanTitanEntity extends OceanCreatureEntity {
             }
             playSound(SoundEvents.DOLPHIN_SPLASH, 1.4F, 0.5F);
         } else if (slot == 1) {            // 潮汐喷涌：朝目标直线冲击（逐格伤害 + 击退）
-            Vec3 dir = target.position().subtract(position()).normalize();
+            Vec3 dir = combat.direction();
             clientParticle(ParticleTypes.SPLASH, getX(), getEyeY(), getZ(), 4);
-            for (int step = 1; step <= 14; step += 2) {
-                BlockPos at = blockPosition().offset((int)(dir.x*step*1.5), 0, (int)(dir.z*step*1.5));
-                clientParticle(ParticleTypes.BUBBLE, at.getX()+0.5, getY()+1.0, at.getZ()+0.5, 1);
-                for (net.minecraft.world.entity.player.Player pl : level.getNearbyPlayers(
-                        net.minecraft.world.entity.ai.targeting.TargetingConditions.DEFAULT,
-                        null, new AABB(at).inflate(1.5))) {
-                    if (!(pl instanceof ServerPlayer candidate) || !isValidOceanPrey(candidate)) continue;
-                    pl.hurt(damageSources().mobAttack(this), lvlDmg(7.0F));
-                    Vec3 away = pl.position().subtract(position()).normalize();
-                    pl.setDeltaMovement(away.x * 0.8, 0.3, away.z * 0.8);
-                    pl.hurtMarked = true;
-                }
+            for (ServerPlayer p : linePlayers(level, 21, 1.8)) {
+                p.hurt(damageSources().mobAttack(this), lvlDmg(7.0F));
+                p.setDeltaMovement(dir.x * 1.2, .5, dir.z * 1.2); p.hurtMarked = true;
             }
             playSound(SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_AMBIENT, 1.0F, 0.6F);
         } else {                            // 深渊俯冲：突进（走 ramTicks 框架）
@@ -406,12 +420,10 @@ public class OceanTitanEntity extends OceanCreatureEntity {
             clientParticle(ParticleTypes.ENCHANTED_HIT, getX(), getY()+0.5, getZ(), 4);
             playSound(SoundEvents.SLIME_SQUISH, 1.0F, 0.6F);
         } else {                            // 藤壶酸雨：目标上空持续伤害区
-            BlockPos c = target.blockPosition();
+            BlockPos c = BlockPos.containing(combat.aim());
             clientParticle(ParticleTypes.ITEM_SLIME, c.getX()+0.5, c.getY()+6.0, c.getZ()+0.5, 6);
-            for (net.minecraft.world.entity.player.Player pl : level.getNearbyPlayers(
-                    net.minecraft.world.entity.ai.targeting.TargetingConditions.DEFAULT,
-                    null, new AABB(c).inflate(8))) {
-                    if (!(pl instanceof ServerPlayer candidate) || !isValidOceanPrey(candidate)) continue;
+            for (ServerPlayer pl : level.players()) {
+                if (!isValidOceanPrey(pl) || pl.position().distanceToSqr(combat.aim()) > 8 * 8 || !hasLineOfSight(pl)) continue;
                 pl.addEffect(new MobEffectInstance(MobEffects.POISON, 20*6, 1));
                 pl.hurt(damageSources().mobAttack(this), lvlDmg(5.0F));
             }
@@ -438,17 +450,11 @@ public class OceanTitanEntity extends OceanCreatureEntity {
             clientParticle(ParticleTypes.ITEM_SLIME, getX(), getEyeY(), getZ(), 4);
             playSound(SoundEvents.GENERIC_EAT, 1.0F, 0.6F);
         } else {                            // 磷光致盲弹：朝目标发射致盲冲击波（范围致盲）
-            Vec3 dir = target.position().subtract(position()).normalize();
+            Vec3 dir = combat.direction();
             clientParticle(ParticleTypes.END_ROD, getX(), getEyeY(), getZ(), 4);
-            for (int step = 1; step <= 10; step += 2) {
-                BlockPos at = blockPosition().offset((int)(dir.x*step*2), 0, (int)(dir.z*step*2));
-                clientParticle(ParticleTypes.END_ROD, at.getX()+0.5, getY()+1.0, at.getZ()+0.5, 1);
-                for (net.minecraft.world.entity.player.Player pl : level.getNearbyPlayers(
-                        net.minecraft.world.entity.ai.targeting.TargetingConditions.DEFAULT,
-                        null, new AABB(at).inflate(1.8))) {
-                    if (!(pl instanceof ServerPlayer candidate) || !isValidOceanPrey(candidate)) continue;
-                    pl.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 20*3, 0));
-                }
+            for (ServerPlayer p : linePlayers(level, 20, 1.8)) {
+                
+                p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 20 * 3, 0));
             }
             playSound(SoundEvents.END_PORTAL_FRAME_FILL, 0.8F, 1.0F);
         }
@@ -528,18 +534,11 @@ public class OceanTitanEntity extends OceanCreatureEntity {
             }
             playSound(SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_AMBIENT, 1.2F, 0.6F);
         } else {                            // 喉部喷涌：朝目标直线伤害（毒 + 击退）
-            Vec3 dir = target.position().subtract(position()).normalize();
+            Vec3 dir = combat.direction();
             clientParticle(ParticleTypes.ITEM_SLIME, getX(), getEyeY(), getZ(), 4);
-            for (int step = 1; step <= 12; step += 2) {
-                BlockPos at = blockPosition().offset((int)(dir.x*step*1.5), 0, (int)(dir.z*step*1.5));
-                clientParticle(ParticleTypes.ITEM_SLIME, at.getX()+0.5, getY()+1.0, at.getZ()+0.5, 1);
-                for (net.minecraft.world.entity.player.Player pl : level.getNearbyPlayers(
-                        net.minecraft.world.entity.ai.targeting.TargetingConditions.DEFAULT,
-                        null, new AABB(at).inflate(1.5))) {
-                    if (!(pl instanceof ServerPlayer candidate) || !isValidOceanPrey(candidate)) continue;
-                    pl.hurt(damageSources().mobAttack(this), lvlDmg(8.0F));
-                    pl.addEffect(new MobEffectInstance(MobEffects.POISON, 20*3, 0));
-                }
+            for (ServerPlayer p : linePlayers(level, 18, 1.8)) {
+                p.hurt(damageSources().mobAttack(this), lvlDmg(8.0F));
+                p.addEffect(new MobEffectInstance(MobEffects.POISON, 20 * 3, 0));
             }
             playSound(SoundEvents.SQUID_SQUIRT, 0.8F, 1.0F);
         }
@@ -548,12 +547,10 @@ public class OceanTitanEntity extends OceanCreatureEntity {
     // ════════════════ 珊瑚巨偶（酸雨 + 尖啸 + 棘刺） ════════════════
     private void coralMove(ServerLevel level, LivingEntity target, int slot) {
         if (slot == 0) {                   // 珊瑚酸雨：目标上空持续伤害区
-            BlockPos c = target.blockPosition();
+            BlockPos c = BlockPos.containing(combat.aim());
             clientParticle(ParticleTypes.ITEM_SLIME, c.getX()+0.5, c.getY()+6.0, c.getZ()+0.5, 6);
-            for (net.minecraft.world.entity.player.Player pl : level.getNearbyPlayers(
-                    net.minecraft.world.entity.ai.targeting.TargetingConditions.DEFAULT,
-                    null, new AABB(c).inflate(8))) {
-                    if (!(pl instanceof ServerPlayer candidate) || !isValidOceanPrey(candidate)) continue;
+            for (ServerPlayer pl : level.players()) {
+                if (!isValidOceanPrey(pl) || pl.position().distanceToSqr(combat.aim()) > 8 * 8 || !hasLineOfSight(pl)) continue;
                 pl.addEffect(new MobEffectInstance(MobEffects.POISON, 20*6, 1));
                 pl.hurt(damageSources().mobAttack(this), lvlDmg(5.0F));
             }
@@ -606,27 +603,21 @@ public class OceanTitanEntity extends OceanCreatureEntity {
     // ════════════════ 海皇三叉戟（远程审判 + 弹幕 + 潮汐） ════════════════
     private void tridentMove(ServerLevel level, LivingEntity target, int slot) {
         if (slot == 0) {                   // 三叉戟审判：直线穿透伤害
-            Vec3 dir = target.position().subtract(position()).normalize();
+            Vec3 dir = combat.direction();
             clientParticle(ParticleTypes.SPLASH, getX(), getEyeY(), getZ(), 4);
-            for (int step = 1; step <= 12; step += 2) {
-                BlockPos at = blockPosition().offset((int)(dir.x*step*1.5), 0, (int)(dir.z*step*1.5));
-                clientParticle(ParticleTypes.BUBBLE, at.getX()+0.5, getY()+1.0, at.getZ()+0.5, 1);
-                for (net.minecraft.world.entity.player.Player pl : level.getNearbyPlayers(
-                        net.minecraft.world.entity.ai.targeting.TargetingConditions.DEFAULT,
-                        null, new AABB(at).inflate(1.5))) {
-                    if (!(pl instanceof ServerPlayer candidate) || !isValidOceanPrey(candidate)) continue;
-                    pl.hurt(damageSources().mobAttack(this), lvlDmg(12.0F));
-                }
+            for (ServerPlayer p : linePlayers(level, 18, 1.8)) {
+                p.hurt(damageSources().mobAttack(this), lvlDmg(12.0F));
+                
             }
             playSound(SoundEvents.TRIDENT_THROW.value(), 1.2F, 0.7F);
         } else if (slot == 1) {            // 海皇之怒：远程酸液弹幕
             for (int i = 0; i < 3; i++) {
-                Vec3 vel = target.position().subtract(position()).normalize()
+                Vec3 vel = combat.aim().subtract(position()).normalize()
                         .scale(1.1).add(new Vec3((random.nextDouble()-0.5)*0.3, 0.1, (random.nextDouble()-0.5)*0.3));
                 SixtySecondsAcidSpitEntity spit = new SixtySecondsAcidSpitEntity(level, this);
                 spit.moveTo(getX(), getEyeY(), getZ());
                 spit.shoot(vel.x, vel.y, vel.z, 1.1F, 0.0F);
-                level.addFreshEntity(spit);
+                combat.launch(spit);
             }
             clientParticle(ParticleTypes.ITEM_SLIME, getX(), getEyeY(), getZ(), 4);
             playSound(SoundEvents.SPLASH_POTION_THROW, 1.0F, 0.8F);
@@ -644,6 +635,18 @@ public class OceanTitanEntity extends OceanCreatureEntity {
     }
 
     /** 把玩家拉向自己。 */
+    private java.util.List<ServerPlayer> linePlayers(ServerLevel level, double length, double halfWidth) {
+        var out = new java.util.ArrayList<ServerPlayer>();
+        Vec3 dir = combat.direction();
+        for (ServerPlayer player : level.players()) {
+            if (!isValidOceanPrey(player)) continue;
+            Vec3 delta = player.position().subtract(combat.origin());
+            if (net.exmo.sixty_seconds.logic.AttackGeometry.inLine(delta.x, delta.y, delta.z,
+                    dir.x, dir.z, length, halfWidth, 2.5) && hasLineOfSight(player)) out.add(player);
+        }
+        return out;
+    }
+
     private void pull(ServerPlayer player, double power) {
         Vec3 toward = position().subtract(player.position()).normalize();
         player.setDeltaMovement(toward.x * power, toward.y * power * 0.4, toward.z * power);
@@ -653,10 +656,8 @@ public class OceanTitanEntity extends OceanCreatureEntity {
     /** 取范围内的<b>服务器玩家</b>（{@code getNearbyPlayers} 返回 Player，需过滤转型）。 */
     private java.util.List<ServerPlayer> radiusPlayers(ServerLevel level, double radius) {
         java.util.List<ServerPlayer> out = new java.util.ArrayList<>();
-        for (net.minecraft.world.entity.player.Player p : level.getNearbyPlayers(
-                net.minecraft.world.entity.ai.targeting.TargetingConditions.DEFAULT,
-                this, getBoundingBox().inflate(radius))) {
-            if (p instanceof ServerPlayer sp && isValidOceanPrey(sp)) out.add(sp);
+        for (ServerPlayer p : level.players()) {
+            if (isValidOceanPrey(p) && p.position().distanceToSqr(combat.origin()) <= radius * radius && hasLineOfSight(p)) out.add(p);
         }
         return out;
     }
@@ -665,6 +666,7 @@ public class OceanTitanEntity extends OceanCreatureEntity {
 
     @Override
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+        if (blocksMovement() || !(target instanceof LivingEntity living) || !canAttack(living)) return false;
         if (!(level() instanceof ServerLevel serverLevel) || !(target instanceof ServerPlayer player)) {
             return super.doHurtTarget(target);
         }

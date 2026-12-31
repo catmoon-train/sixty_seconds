@@ -25,14 +25,17 @@ public final class SixtySecondsSaveCommand {
                                 .executes(context -> {
                                     CommandSourceStack source = context.getSource();
                                     ServerLevel level = source.getLevel();
-                                    ServerLevel main = level.getServer().getLevel(net.minecraft.world.level.Level.OVERWORLD);
-                                    if (!SixtySecondsMod.RUNNING || main == null || !SixtySecondsMod.isActive(main)) {
+                                    ServerLevel game = net.exmo.sixty_seconds.logic.SixtySecondsSaveManager.currentGameLevel(level);
+                                    if (!SixtySecondsMod.RUNNING || !SixtySecondsMod.isActive(game)) {
                                         source.sendFailure(Component.translatable(
                                                 "message.sixty_seconds.sixty_seconds.save_no_game")
                                                 .withStyle(ChatFormatting.RED));
                                         return 0;
                                     }
-                                    net.exmo.sixty_seconds.logic.SixtySecondsSaveManager.save(level);
+                                    if (!net.exmo.sixty_seconds.logic.SixtySecondsSaveManager.save(game)) {
+                                        source.sendFailure(Component.translatable("message.sixty_seconds.sixty_seconds.save_failed"));
+                                        return 0;
+                                    }
                                     source.sendSuccess(
                                             () -> Component.translatable(
                                                     "message.sixty_seconds.sixty_seconds.save_done")

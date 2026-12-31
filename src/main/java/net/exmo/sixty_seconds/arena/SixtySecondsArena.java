@@ -9,9 +9,7 @@ import net.exmo.sixty_seconds.bridge.ServerTaskInfoClasses.ServerTaskInfo;
 import net.exmo.sixty_seconds.config.SixtySecondsConfig;
 import net.exmo.sixty_seconds.state.SixtySecondsState;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
@@ -518,7 +516,7 @@ public final class SixtySecondsArena {
         Path nbtPath = dir.resolve(name + ".nbt");
         if (Files.exists(nbtPath)) {
             try (java.io.InputStream in = Files.newInputStream(nbtPath)) {
-                return NbtIo.readCompressed(in, new NbtAccounter(Long.MAX_VALUE, Integer.MAX_VALUE));
+                return NbtIo.readCompressed(in, NbtAccounter.create(64L * 1024 * 1024));
             } catch (Exception e) {
                 SixtySeconds.LOGGER.warn("[60s] Failed to load template {}: {}", name, e.getMessage());
             }
@@ -528,7 +526,7 @@ public final class SixtySecondsArena {
                 .getResourceAsStream("/data/sixty_seconds/templates/" + name + ".nbt")) {
             if (in != null) {
                 SixtySeconds.LOGGER.info("[60s] Using built-in mod template: {}", name);
-                return NbtIo.readCompressed(in, new NbtAccounter(Long.MAX_VALUE, Integer.MAX_VALUE));
+                return NbtIo.readCompressed(in, NbtAccounter.create(64L * 1024 * 1024));
             }
         } catch (Exception e) {
             SixtySeconds.LOGGER.warn("[60s] Failed to load built-in template {}: {}", name, e.getMessage());

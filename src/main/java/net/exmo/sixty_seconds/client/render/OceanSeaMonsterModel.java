@@ -542,6 +542,12 @@ public class OceanSeaMonsterModel extends EntityModel<OceanSeaMonsterEntity> {
     public void setupAnim(OceanSeaMonsterEntity entity, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
         setupPose(entity.getVariant(), limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, entity.hurtTime);
+        var combat = entity.bossCombat();
+        if (combat.move() != null) applyCombatPose(combat.move().kind, combat.windingUp(), combat.progress());
+    }
+
+    public void applyCombatPose(net.exmo.sixty_seconds.entity.BossMove.Kind kind, boolean windingUp, float progress) {
+        net.exmo.sixty_seconds.client.model.BossPoses.aquatic(root, kind, windingUp, progress);
     }
 
     /** 动画姿态单独计算，供客户端和离线美术检查共用。 */

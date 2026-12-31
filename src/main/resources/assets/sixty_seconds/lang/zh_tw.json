@@ -4399,4 +4399,8 @@
   "building.sixty_seconds.sixty_seconds.common_empty": "空置地塊",
   "key.sixty_seconds.team_ping": "隊伍信號",
   "message.sixty_seconds.sixty_seconds.npc.sell_no_item": "你出售的 %s 數量不足，至少還需 %s 個。",
-  "message.sixty_seconds.sixty_seconds.npc.sold": "已收購 %s ×%s，支付 %s 遊戲幣。"}
+  "message.sixty_seconds.sixty_seconds.npc.sold": "已收購 %s ×%s，支付 %s 遊戲幣。",
+  "command.sixty_seconds.performance.io": "平均每刻 %s 毫秒，存檔執行緒運行 %s，排隊檔案 %s，寫入失敗 %s 次，最近／最長寫入 %s／%s 毫秒",
+  "command.sixty_seconds.performance.ai": "維度 %s，已載入區塊 %s，Boss %s。尋路／起手／釋放／召喚／彈幕／粒子累計延後 %s／%s／%s／%s／%s／%s 次",
+  "message.sixty_seconds.sixty_seconds.save_failed": "儲存失敗或等待逾時，請查看伺服器日誌與存檔檔案權限。"
+}

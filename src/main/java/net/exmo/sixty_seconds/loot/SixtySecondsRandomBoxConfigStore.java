@@ -7,11 +7,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.LevelResource;
 import net.exmo.sixty_seconds.SixtySeconds;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import net.exmo.sixty_seconds.util.JsonFileStore;
+import net.exmo.sixty_seconds.util.AtomicFileStore;
 import java.nio.file.Path;
 import java.util.*;
 
@@ -55,9 +53,9 @@ public final class SixtySecondsRandomBoxConfigStore {
 
     private static Data loadOrDefault(ServerLevel level) {
         Path path = path(level);
-        if (Files.exists(path)) {
-            try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-                Data data = GSON.fromJson(reader, Data.class);
+        if (AtomicFileStore.exists(path)) {
+            try {
+                Data data = JsonFileStore.read(GSON, path, Data.class, v -> v.tierEnabled != null);
                 if (data != null) {
                     return data;
                 }
@@ -66,17 +64,14 @@ public final class SixtySecondsRandomBoxConfigStore {
             }
         }
         Data data = defaultConfig();
-        writeFile(level, data);
+        if (!AtomicFileStore.exists(path)) writeFile(level, data);
         return data;
     }
 
     private static void writeFile(ServerLevel level, Data data) {
         Path path = path(level);
         try {
-            Files.createDirectories(path.getParent());
-            try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
-                GSON.toJson(data, writer);
-            }
+            JsonFileStore.write(GSON, path, data);
         } catch (IOException e) {
             SixtySeconds.LOGGER.warn("[60s] Failed to write {}: {}", FILE_NAME, e.toString());
         }

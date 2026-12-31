@@ -5,6 +5,8 @@ import com.google.gson.JsonObject;
 import net.minecraft.server.MinecraftServer;
 
 import java.nio.file.Files;
+import net.exmo.sixty_seconds.util.JsonFileStore;
+import net.exmo.sixty_seconds.util.AtomicFileStore;
 import java.nio.file.Path;
 
 /**
@@ -44,7 +46,7 @@ public final class SixtySecondsLootFormConfig {
         }
         Path path = dir.resolve(FILE_NAME);
         try {
-            Files.writeString(path, GSON.toJson(data));
+            JsonFileStore.write(GSON, path, data);
         } catch (Exception ignored) {
         }
     }
@@ -56,9 +58,9 @@ public final class SixtySecondsLootFormConfig {
 
     private static Data load(MinecraftServer server) {
         Path path = server.getServerDirectory().resolve("serverconfig").resolve(FILE_NAME);
-        if (Files.exists(path)) {
+        if (AtomicFileStore.exists(path)) {
             try {
-                JsonObject obj = GSON.fromJson(Files.readString(path), JsonObject.class);
+                JsonObject obj = JsonFileStore.read(GSON, path, JsonObject.class, v -> true);
                 Data d = new Data();
                 if (obj != null && obj.has("form")) {
                     String form = obj.get("form").getAsString();

@@ -84,14 +84,8 @@ public final class SixtySecondsLootSearch {
             }
             ServerPlayer player = level.getServer().getPlayerList().getPlayer(e.getKey());
             // 玩家掉线/死亡/旁观 → 中断
-            if (player == null || !player.isAlive() || player.isSpectator()) {
+            if (player == null || !player.isAlive() || player.isSpectator() || player.serverLevel() != level) {
                 notify(player, session.pos, SupplySearchS2CPacket.STATE_CANCEL);
-                it.remove();
-                continue;
-            }
-            // 箱被破坏 → 中断
-            if (!(level.getBlockEntity(session.pos) instanceof SupplyBoxBlockEntity box)) {
-                cancel(player, session.pos);
                 it.remove();
                 continue;
             }
@@ -99,7 +93,13 @@ public final class SixtySecondsLootSearch {
             double dx = player.getX() - (session.pos.getX() + 0.5);
             double dy = player.getY() - session.pos.getY();
             double dz = player.getZ() - (session.pos.getZ() + 0.5);
-            if (dx * dx + dy * dy + dz * dz > SixtySecondsBalance.SUPPLY_SEARCH_MAX_DIST_SQR) {
+            if (dx * dx + dy * dy + dz * dz > SixtySecondsBalance.SUPPLY_SEARCH_MAX_DIST_SQR
+                    || !level.hasChunkAt(session.pos)) {
+                cancel(player, session.pos);
+                it.remove();
+                continue;
+            }
+            if (!(level.getBlockEntity(session.pos) instanceof SupplyBoxBlockEntity box)) {
                 cancel(player, session.pos);
                 it.remove();
                 continue;

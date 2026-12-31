@@ -401,10 +401,18 @@ public final class SixtySecondsRuins {
 
     /** 从 allowed 模板池随机取一个尚未使用的模板；用尽返回 -1。 */
     private static int pickUnused(RandomSource rng, java.util.Set<Integer> used, java.util.List<Integer> allowed) {
-        if (used.size() >= allowed.size()) return -1;
-        int t;
-        do { t = allowed.get(rng.nextInt(allowed.size())); } while (used.contains(t));
-        return t;
+        if (allowed.isEmpty()) return -1;
+        int remaining = 0;
+        for (int t : allowed) if (!used.contains(t)) remaining++;
+        if (remaining == 0) return -1;
+        // Keep the existing random sequence for ordinary generation, with a finite fallback.
+        for (int attempt = 0; attempt < allowed.size() * 4; attempt++) {
+            int t = allowed.get(rng.nextInt(allowed.size()));
+            if (!used.contains(t)) return t;
+        }
+        int chosen = rng.nextInt(remaining);
+        for (int t : allowed) if (!used.contains(t) && chosen-- == 0) return t;
+        return -1;
     }
 
     /** 建指定编号的模板（origin = 地表空气格）。 */

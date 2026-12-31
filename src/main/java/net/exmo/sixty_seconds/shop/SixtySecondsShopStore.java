@@ -7,11 +7,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.LevelResource;
 import net.exmo.sixty_seconds.SixtySeconds;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import net.exmo.sixty_seconds.util.JsonFileStore;
+import net.exmo.sixty_seconds.util.AtomicFileStore;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -47,9 +45,9 @@ public final class SixtySecondsShopStore {
 
     private static SixtySecondsShopTable loadOrDefault(ServerLevel level) {
         Path path = path(level);
-        if (Files.exists(path)) {
-            try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-                SixtySecondsShopTable table = GSON.fromJson(reader, SixtySecondsShopTable.class);
+        if (AtomicFileStore.exists(path)) {
+            try {
+                SixtySecondsShopTable table = JsonFileStore.read(GSON, path, SixtySecondsShopTable.class, v -> v.profiles != null);
                 if (table != null && table.profiles != null) {
                     return table;
                 }
@@ -58,17 +56,14 @@ public final class SixtySecondsShopStore {
             }
         }
         SixtySecondsShopTable table = SixtySecondsShopTable.defaultTable();
-        writeFile(level, table);
+        if (!AtomicFileStore.exists(path)) writeFile(level, table);
         return table;
     }
 
     private static void writeFile(ServerLevel level, SixtySecondsShopTable table) {
         Path path = path(level);
         try {
-            Files.createDirectories(path.getParent());
-            try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
-                GSON.toJson(table, writer);
-            }
+            JsonFileStore.write(GSON, path, table);
         } catch (IOException e) {
             SixtySeconds.LOGGER.warn("[60s] Failed to write {}: {}", FILE_NAME, e.toString());
         }

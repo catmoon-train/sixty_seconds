@@ -21,9 +21,8 @@ import java.util.WeakHashMap;
 /**
  * 让 Boss 在玩家接近时显示轮廓。
  *
- * <p>实体的 glowing 标记是服务端同步的，因此这里采用「附近至少有一名玩家」
- * 的策略：没有玩家靠近时关闭轮廓，避免让整张地图的 Boss 永久高亮，也避免
- * 每个客户端额外维护一套实体描边状态。</p>
+ * <p>复用已加载 Boss 的 UUID 索引，按玩家错峰同步附近的轮廓状态。
+ * 不加载额外区块，保留定期刷新以兼容原版实体共享标记更新。</p>
  */
 public final class SixtySecondsBossOutlineSystem {
     private static final int CHECK_INTERVAL = 10;
@@ -38,12 +37,10 @@ public final class SixtySecondsBossOutlineSystem {
     }
 
     public static void tick(ServerLevel level) {
-        if (level.getGameTime() % CHECK_INTERVAL != 0) {
-            return;
-        }
-
         Map<UUID, Set<Integer>> activeByPlayer = ACTIVE.computeIfAbsent(level, ignored -> new java.util.HashMap<>());
+        java.util.List<Entity> bosses = null;
         for (ServerPlayer player : level.players()) {
+            if ((level.getGameTime() + player.getId()) % CHECK_INTERVAL != 0) continue;
             if (player.isSpectator()) {
                 Set<Integer> previous = activeByPlayer.remove(player.getUUID());
                 if (previous != null) {
@@ -58,9 +55,8 @@ public final class SixtySecondsBossOutlineSystem {
             }
             Set<Integer> shouldGlow = new HashSet<>();
             AABB search = player.getBoundingBox().inflate(OUTLINE_RADIUS);
-            collect(level, search, SixtySecondsBossEntity.class, shouldGlow);
-            collect(level, search, OceanSeaMonsterEntity.class, shouldGlow);
-            collect(level, search, OceanTitanEntity.class, shouldGlow);
+            if (bosses == null) bosses = OceanPopulation.loadedBosses(level);
+            for (Entity boss : bosses) if (search.intersects(boss.getBoundingBox())) shouldGlow.add(boss.getId());
 
             Set<Integer> previous = activeByPlayer.getOrDefault(player.getUUID(), Set.of());
             for (int id : previous) {
@@ -79,7 +75,10 @@ public final class SixtySecondsBossOutlineSystem {
             }
             activeByPlayer.put(player.getUUID(), shouldGlow);
         }
-        activeByPlayer.keySet().removeIf(uuid -> level.getServer().getPlayerList().getPlayer(uuid) == null);
+        activeByPlayer.keySet().removeIf(uuid -> {
+            ServerPlayer player = level.getServer().getPlayerList().getPlayer(uuid);
+            return player == null || player.serverLevel() != level;
+        });
     }
 
     private static <T extends Entity> void collect(ServerLevel level, AABB box, Class<T> type,

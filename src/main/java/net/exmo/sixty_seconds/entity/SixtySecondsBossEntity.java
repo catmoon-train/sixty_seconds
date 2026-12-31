@@ -5,7 +5,6 @@ import net.exmo.sixty_seconds.logic.SixtySecondsAreaLevels;
 import net.exmo.sixty_seconds.logic.EncounterState;
 import net.minecraft.core.BlockPos;
 import net.exmo.sixty_seconds.SixtySecondsBalance;
-import net.exmo.sixty_seconds.SixtySecondsMod;
 import net.exmo.sixty_seconds.component.SixtySecondsStatsComponent;
 import net.exmo.sixty_seconds.logic.SixtySecondsAreaBossSystem;
 import net.exmo.sixty_seconds.logic.SixtySecondsDifficulty;
@@ -33,7 +32,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -51,7 +49,30 @@ import net.minecraft.world.entity.player.Player;
  *   <li><b>鬼魅 SPECTER</b> — 暗杀刺客：暗影突袭 / 潜行 / 鬼魅瞬击 / 幻影分身 / 死亡标记（终焉）</li>
  * </ul>
  */
-public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
+public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity implements BossActor {
+
+    private static final BossCombat.Sync CAST = BossCombat.Sync.create(SixtySecondsBossEntity.class);
+    private final BossCombat combat = new BossCombat(this, CAST);
+    private final java.util.ArrayDeque<Variant> minionQueue = new java.util.ArrayDeque<>();
+    private long nextMinionTick;
+    @Override public BossCombat bossCombat() { return combat; }
+
+    public void queueMinion(Variant variant) {
+        if (minionQueue.size() < 8) minionQueue.addLast(variant);
+    }
+
+    private void tickMinions(ServerLevel level) {
+        if (minionQueue.isEmpty() || level.getGameTime() < nextMinionTick) return;
+        nextMinionTick = level.getGameTime() + 5 + getId() % 3;
+        if (!isAlive() || getTarget() == null || !canAttack(getTarget())) { minionQueue.clear(); return; }
+        if (!net.exmo.sixty_seconds.logic.AiWorkBudget.take(level,
+                net.exmo.sixty_seconds.logic.TickWorkBudget.Work.SUMMON)) return;
+        net.exmo.sixty_seconds.logic.SixtySecondsPveSystem.spawnMinionNow(level, this, minionQueue.removeFirst());
+    }
+
+    @Override public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+        return !combat.busy() && super.doHurtTarget(target);
+    }
 
     // ── Boss 变体枚举 ─────────────────────────────────────────────────
     public enum BossVariant {
@@ -149,6 +170,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+        CAST.define(builder);
         builder.define(BOSS_LEVEL, 1);
         builder.define(APEX, false);
         builder.define(BOSS_VARIANT, BossVariant.RAVAGER.id);
@@ -321,27 +343,26 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     // ══════════════════════════════════════════════════════════════════
     /** 客户端局部粒子：仅在渲染该实体的客户端生成（无网络开销），数量受控以保性能。 */
     private void clientParticle(ParticleOptions pt, double x, double y, double z, int n) {
-        if (level().isClientSide()) {
-            for (int i = 0; i < n; i++) {
-                double ox = (level().random.nextDouble() - 0.5) * 0.6;
-                double oy = level().random.nextDouble() * 0.8;
-                double oz = (level().random.nextDouble() - 0.5) * 0.6;
-                level().addParticle(pt, x + ox, y + oy, z + oz, 0, 0.05, 0);
-            }
-        }
+        BossCombat.particles(this, pt, x, y, z, n);
     }
 
     public void tick() {
         super.tick();
+        if (level().isClientSide()) { combat.tick(); return; }
         if (!(level() instanceof ServerLevel serverLevel) || isRemoved()) {
             return;
         }
-        tickMark(serverLevel);
-        bossEvent.setProgress(getHealth() / getMaxHealth());
+        tickMinions(serverLevel);
+        if ((tickCount + getId()) % 5 == 0) bossEvent.setProgress(getHealth() / getMaxHealth());
         // 仅在玩家攻击后的短时间内显示血条；长时间未受攻击则隐藏
-        bossEvent.setVisible(serverLevel.getGameTime() - lastPlayerDamageTick < BOSS_BAR_HIDE_TICKS);
+        bossEvent.setVisible(lastPlayerDamageTick != Long.MIN_VALUE
+                && serverLevel.getGameTime() - lastPlayerDamageTick < BOSS_BAR_HIDE_TICKS);
+        if (vanishCooldown > 0) vanishCooldown--;
+        if (combat.tick()) return;
+        tickMark(serverLevel);
+        if (markedTarget != null || combat.busy()) return;
         LivingEntity target = getTarget();
-        if (target == null || tickCount % 2 != 0) {
+        if (target == null || (tickCount + getId()) % 5 != 0) {
             return;
         }
         long now = serverLevel.getGameTime();
@@ -354,12 +375,10 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
             tickFrenzy();
         }
         // 疫病者腐化光环
-        if (variant == BossVariant.PLAGUEBEARER && tickCount % 20 == 0) {
+        if (variant == BossVariant.PLAGUEBEARER && (tickCount + getId()) % 20 == 0) {
             tickCorruptionAura(serverLevel);
         }
         // 鬼魅潜行冷却
-        if (vanishCooldown > 0) vanishCooldown--;
-
         double distSqr = distanceToSqr(target);
 
         switch (variant) {
@@ -489,7 +508,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
             colossusBulwark(serverLevel, now, lvl, apex); // 铁壁
         } else if (lvl >= 3 && now >= nextSlamTick && distSqr >= 5 * 5 && distSqr <= 18 * 18) {
             colossusQuake(serverLevel, now, target, lvl);  // 裂地震波
-            nextSlamTick = now + SixtySecondsBalance.BOSS_SLAM_COOLDOWN_TICKS / 2;
+
         } else if (lvl >= 4 && now >= nextChargeTick && distSqr >= 8 * 8 && distSqr <= 24 * 24) {
             colossusCharge(serverLevel, now, target);  // 碾压冲撞
         } else if (apex && now >= nextRoarTick && distSqr <= 10 * 10) {
@@ -509,12 +528,13 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
         } else if (now >= nextSpearTick && distSqr >= 6 * 6 && distSqr <= 22 * 22
                 && hasLineOfSight(target)) {
             necroSpear(serverLevel, now, target, lvl);
+        } else if (apex && now >= nextSummonTick && getHealth() < getMaxHealth() * 0.5) {
+            necroLegion(serverLevel, now, lvl);
         } else if (lvl >= 2 && now >= nextSummonTick) {
             necroRaise(serverLevel, now, lvl);
         } else if (lvl >= 3 && now >= nextRoarTick && distSqr <= 12 * 12) {
             necroRoar(serverLevel, now, lvl);
-        } else if (apex && now >= nextSummonTick && getHealth() < getMaxHealth() * 0.5) {
-            necroLegion(serverLevel, now, lvl);        // 亡者大军
+
         }
     }
 
@@ -568,13 +588,14 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     // ══════════════════════════════════════════════════════════════════
     /** 践踏震波：近身环形伤害 + 击飞。 */
     private void ravagerQuake(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.RAVAGER_QUAKE, getTarget(), () -> ravagerQuake(sl, sl.getGameTime(), lvl))) return;
         nextSlamTick = now + SixtySecondsBalance.BOSS_SLAM_COOLDOWN_TICKS;
         swing(InteractionHand.MAIN_HAND, true);
         clientParticle(ParticleTypes.EXPLOSION, getX(), getY() + 0.2, getZ(), 3);
         playSound(SoundEvents.GENERIC_EXPLODE.value(), 0.9F, 0.7F);
         int injury = skillInjury((SixtySecondsBalance.BOSS_SLAM_INJURY + 4 * (lvl - 1)) * (frenzied ? 2 : 1));
         for (ServerPlayer p : sl.players()) {
-            if (!isValidPrey(p) || distanceToSqr(p) > 5.5 * 5.5) continue;
+            if (!isValidPrey(p) || p.position().distanceToSqr(combat.origin()) > 5.5 * 5.5) continue;
             SixtySecondsHealthSystem.applyInjury(p, null, injury);
             Vec3 away = p.position().subtract(position()).normalize();
             p.setDeltaMovement(away.x * 0.9, 0.6, away.z * 0.9);
@@ -583,12 +604,13 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 战吼：自身加速 + 范围减速（压迫感）。 */
     private void ravagerRoar(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.RAVAGER_ROAR, getTarget(), () -> ravagerRoar(sl, sl.getGameTime(), lvl))) return;
         nextRoarTick = now + SixtySecondsBalance.BOSS_ROAR_COOLDOWN_TICKS;
         playSound(SoundEvents.RAVAGER_ROAR, 1.5F, 0.8F);
         clientParticle(ParticleTypes.SONIC_BOOM, getX(), getEyeY(), getZ(), 2);
         addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20 * 8, 0));
         for (ServerPlayer p : sl.players()) {
-            if (!isValidPrey(p) || distanceToSqr(p) > 12 * 12) continue;
+            if (!isValidPrey(p) || p.position().distanceToSqr(combat.origin()) > 12 * 12) continue;
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * 4, 1));
             p.displayClientMessage(Component.translatable("message.sixty_seconds.sixty_seconds.boss_roar")
                     .withStyle(ChatFormatting.DARK_PURPLE), true);
@@ -596,22 +618,24 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 投掷巨石：远程酸石弹幕。 */
     private void ravagerVolley(ServerLevel sl, long now, LivingEntity target, int lvl) {
+        if (combat.prepare(BossMove.RAVAGER_VOLLEY, target, () -> ravagerVolley(sl, sl.getGameTime(), target, lvl))) return;
         nextBarrageTick = now + SixtySecondsBalance.BOSS_ROAR_COOLDOWN_TICKS;
         playSound(SoundEvents.LLAMA_SPIT, 1.6F, 0.5F);
         int shots = 4 + lvl / 2;
         for (int i = 0; i < shots; i++) {
             SixtySecondsAcidSpitEntity spit = new SixtySecondsAcidSpitEntity(sl, this);
-            double dx = target.getX() - getX() + (sl.random.nextDouble() - 0.5) * 4.0;
-            double dy = target.getY(0.4) - spit.getY();
-            double dz = target.getZ() - getZ() + (sl.random.nextDouble() - 0.5) * 4.0;
+            double dx = combat.aim().x - getX() + (sl.random.nextDouble() - 0.5) * 4.0;
+            double dy = (combat.aim().y + target.getBbHeight() * .4) - spit.getY();
+            double dz = combat.aim().z - getZ() + (sl.random.nextDouble() - 0.5) * 4.0;
             double h = Math.sqrt(dx * dx + dz * dz);
             spit.shoot(dx, dy + h * 0.14, dz, 1.0F, 6.0F);
-            sl.addFreshEntity(spit);
+            combat.launch(spit);
         }
         clientParticle(ParticleTypes.ITEM_SLIME, getX(), getEyeY(), getZ(), 3);
     }
     /** 召唤野猪兽：召唤地面小怪助战。 */
     private void ravagerCall(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.RAVAGER_CALL, getTarget(), () -> ravagerCall(sl, sl.getGameTime(), lvl))) return;
         nextSummonTick = now + SixtySecondsBalance.BOSS_SUMMON_COOLDOWN_TICKS;
         playSound(SoundEvents.ZOMBIE_AMBIENT, 1.4F, 0.5F);
         int count = 2 + lvl / 2;
@@ -624,9 +648,10 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 蛮力冲撞：冲向目标造成伤害 + 击退。 */
     private void ravagerCharge(ServerLevel sl, long now, LivingEntity target) {
+        if (combat.prepare(BossMove.RAVAGER_CHARGE, target, () -> ravagerCharge(sl, sl.getGameTime(), target))) return;
         nextChargeTick = now + SixtySecondsBalance.BOSS_CHARGE_COOLDOWN_TICKS;
         playSound(SoundEvents.WARDEN_SONIC_CHARGE, 1.0F, 1.3F);
-        Vec3 toward = target.position().subtract(position()).normalize();
+        Vec3 toward = combat.direction();
         setDeltaMovement(toward.x * 1.6, 0.25, toward.z * 1.6);
         hurtMarked = true;
         clientParticle(ParticleTypes.CLOUD, getX(), getY() + 0.3, getZ(), 3);
@@ -637,13 +662,14 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     // ══════════════════════════════════════════════════════════════════
     /** 巨拳重砸：范围伤害 + 强击退。 */
     private void colossusSmash(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.COLOSSUS_SMASH, getTarget(), () -> colossusSmash(sl, sl.getGameTime(), lvl))) return;
         nextSlamTick = now + SixtySecondsBalance.BOSS_SLAM_COOLDOWN_TICKS;
         swing(InteractionHand.MAIN_HAND, true);
         clientParticle(ParticleTypes.EXPLOSION, getX(), getY() + 0.2, getZ(), 3);
         playSound(SoundEvents.ANVIL_LAND, 1.0F, 0.5F);
         int injury = skillInjury((SixtySecondsBalance.BOSS_SLAM_INJURY + 4 * (lvl - 1)) * 2 * (frenzied ? 2 : 1));
         for (ServerPlayer p : sl.players()) {
-            if (!isValidPrey(p) || distanceToSqr(p) > 6.5 * 6.5) continue;
+            if (!isValidPrey(p) || p.position().distanceToSqr(combat.origin()) > 6.5 * 6.5) continue;
             SixtySecondsHealthSystem.applyInjury(p, null, injury);
             Vec3 away = p.position().subtract(position()).normalize();
             p.setDeltaMovement(away.x * 1.15, 0.6, away.z * 1.15);
@@ -653,13 +679,14 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 铁壁：短暂大幅减伤 + 冲击波击退。 */
     private void colossusBulwark(ServerLevel sl, long now, int lvl, boolean apex) {
+        if (combat.prepare(BossMove.COLOSSUS_BULWARK, getTarget(), () -> colossusBulwark(sl, sl.getGameTime(), lvl, apex))) return;
         nextSkinTick = now + (apex ? 20 * 25 : 20 * 35);
         playSound(SoundEvents.ANVIL_LAND, 0.6F, 1.5F);
         clientParticle(ParticleTypes.ENCHANTED_HIT, getX(), getEyeY(), getZ(), 5);
         addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20 * 6, 2));
         addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20 * 8, 0));
         for (ServerPlayer p : sl.players()) {
-            if (!isValidPrey(p) || distanceToSqr(p) > 4 * 4) continue;
+            if (!isValidPrey(p) || p.position().distanceToSqr(combat.origin()) > 4 * 4) continue;
             Vec3 away = p.position().subtract(position()).normalize();
             p.setDeltaMovement(away.x * 0.7, 0.35, away.z * 0.7);
             p.hurtMarked = true;
@@ -667,40 +694,39 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 裂地震波：朝目标方向释放地面波。 */
     private void colossusQuake(ServerLevel sl, long now, LivingEntity target, int lvl) {
+        if (combat.prepare(BossMove.COLOSSUS_QUAKE, target, () -> colossusQuake(sl, sl.getGameTime(), target, lvl))) return;
+        nextSlamTick = now + SixtySecondsBalance.BOSS_SLAM_COOLDOWN_TICKS / 2;
         playSound(SoundEvents.WARDEN_SONIC_BOOM, 0.7F, 0.5F);
-        Vec3 dir = target.position().subtract(position()).normalize();
-        for (int i = 1; i <= 16; i++) {
-            double x = getX() + dir.x * i, z = getZ() + dir.z * i;
-            if (i % 2 == 0) {
-                clientParticle(ParticleTypes.CLOUD, x, getY() + 0.1, z, 1);
-                clientParticle(ParticleTypes.EXPLOSION, x, getY() + 0.1, z, 1);
-            }
-            for (ServerPlayer p : sl.players()) {
-                if (!isValidPrey(p)) continue;
-                if (p.distanceToSqr(new Vec3(x, p.getY(), z)) < 2 * 2) {
-                    SixtySecondsHealthSystem.applyInjury(p, null, skillInjury(SixtySecondsBalance.BOSS_SLAM_INJURY + lvl * 3));
-                    p.setDeltaMovement(dir.x * 0.6, 0.4, dir.z * 0.6);
-                    p.hurtMarked = true;
-                }
-            }
+        Vec3 dir = combat.direction();
+        for (ServerPlayer p : sl.players()) {
+            if (!isValidPrey(p) || !hasLineOfSight(p)) continue;
+            Vec3 relative = p.position().subtract(combat.origin());
+            if (!net.exmo.sixty_seconds.logic.AttackGeometry.inLine(relative.x, relative.y, relative.z,
+                    dir.x, dir.z, 16, 2, 3)) continue;
+            SixtySecondsHealthSystem.applyInjury(p, null, skillInjury(SixtySecondsBalance.BOSS_SLAM_INJURY + lvl * 3));
+            p.setDeltaMovement(dir.x * .6, .4, dir.z * .6);
+            p.hurtMarked = true;
         }
+        clientParticle(ParticleTypes.CLOUD, getX() + dir.x * 8, getY() + .2, getZ() + dir.z * 8, 10);
     }
     /** 碾压冲撞：高速冲撞。 */
     private void colossusCharge(ServerLevel sl, long now, LivingEntity target) {
+        if (combat.prepare(BossMove.COLOSSUS_CHARGE, target, () -> colossusCharge(sl, sl.getGameTime(), target))) return;
         nextChargeTick = now + SixtySecondsBalance.BOSS_CHARGE_COOLDOWN_TICKS;
         playSound(SoundEvents.WARDEN_SONIC_CHARGE, 1.0F, 1.3F);
-        Vec3 toward = target.position().subtract(position()).normalize();
+        Vec3 toward = combat.direction();
         setDeltaMovement(toward.x * (frenzied ? 2.2 : 1.8), 0.25, toward.z * (frenzied ? 2.2 : 1.8));
         hurtMarked = true;
         clientParticle(ParticleTypes.CLOUD, getX(), getY() + 0.3, getZ(), 3);
     }
     /** 震慑咆哮：范围虚弱 + 减速。 */
     private void colossusStunRoar(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.COLOSSUS_STUN_ROAR, getTarget(), () -> colossusStunRoar(sl, sl.getGameTime(), lvl))) return;
         nextRoarTick = now + SixtySecondsBalance.BOSS_ROAR_COOLDOWN_TICKS;
         playSound(SoundEvents.RAVAGER_ROAR, 1.6F, 0.7F);
         clientParticle(ParticleTypes.SONIC_BOOM, getX(), getEyeY(), getZ(), 2);
         for (ServerPlayer p : sl.players()) {
-            if (!isValidPrey(p) || distanceToSqr(p) > 10 * 10) continue;
+            if (!isValidPrey(p) || p.position().distanceToSqr(combat.origin()) > 10 * 10) continue;
             p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20 * 6, 1));
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * 4, 1));
             p.displayClientMessage(Component.translatable("message.sixty_seconds.sixty_seconds.boss_roar")
@@ -713,6 +739,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     // ══════════════════════════════════════════════════════════════════
     /** 生命汲取：连线 + 自身治疗。 */
     private void necroDrain(ServerLevel sl, long now, LivingEntity target, int lvl) {
+        if (combat.prepare(BossMove.NECRO_DRAIN, target, () -> necroDrain(sl, sl.getGameTime(), target, lvl))) return;
         nextDrainTick = now + 20 * 16;
         playSound(SoundEvents.WARDEN_HEARTBEAT, 0.5F, 0.3F);
         Vec3 from = new Vec3(getX(), getEyeY(), getZ());
@@ -723,7 +750,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
             pos = pos.add(step.scale(2.5));
             clientParticle(ParticleTypes.SCULK_SOUL, pos.x, pos.y, pos.z, 1);
         }
-        if (target instanceof ServerPlayer p && isValidPrey(p)) {
+        if (target instanceof ServerPlayer p && isValidPrey(p) && combat.atLockedAim(p, 2.5)) {
             int drain = skillInjury(8 + lvl * 2);
             SixtySecondsHealthSystem.applyInjury(p, null, drain);
             heal(drain * 0.8F);
@@ -732,19 +759,21 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 骨矛：远程穿透投射。 */
     private void necroSpear(ServerLevel sl, long now, LivingEntity target, int lvl) {
+        if (combat.prepare(BossMove.NECRO_SPEAR, target, () -> necroSpear(sl, sl.getGameTime(), target, lvl))) return;
         nextSpearTick = now + 20 * 5;
         playSound(SoundEvents.SKELETON_SHOOT, 0.7F, 0.9F);
         getLookControl().setLookAt(target, 30.0F, 30.0F);
         SixtySecondsAcidSpitEntity spear = new SixtySecondsAcidSpitEntity(sl, this);
-        double dx = target.getX() - getX(), dy = target.getY(0.4) - spear.getY(), dz = target.getZ() - getZ();
+        double dx = combat.aim().x - getX(), dy = target.getY(0.4) - spear.getY(), dz = target.getZ() - getZ();
         double h = Math.sqrt(dx * dx + dz * dz);
         spear.shoot(dx, dy + h * 0.08, dz, 2.0F, 2.0F);
         spear.setNoGravity(true);
-        sl.addFreshEntity(spear);
+        combat.launch(spear);
         clientParticle(ParticleTypes.SCULK_SOUL, getX(), getEyeY(), getZ(), 2);
     }
     /** 亡者召唤。 */
     private void necroRaise(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.NECRO_RAISE, getTarget(), () -> necroRaise(sl, sl.getGameTime(), lvl))) return;
         nextSummonTick = now + SixtySecondsBalance.BOSS_SUMMON_COOLDOWN_TICKS;
         playSound(SoundEvents.ZOMBIE_AMBIENT, 1.4F, 0.5F);
         int count = 2 + lvl / 2;
@@ -758,17 +787,19 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 亡灵咆哮：范围虚弱。 */
     private void necroRoar(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.NECRO_ROAR, getTarget(), () -> necroRoar(sl, sl.getGameTime(), lvl))) return;
         nextRoarTick = now + SixtySecondsBalance.BOSS_ROAR_COOLDOWN_TICKS;
         playSound(SoundEvents.WARDEN_SONIC_BOOM, 1.0F, 0.6F);
         clientParticle(ParticleTypes.REVERSE_PORTAL, getX(), getEyeY(), getZ(), 2);
         for (ServerPlayer p : sl.players()) {
-            if (!isValidPrey(p) || distanceToSqr(p) > 12 * 12) continue;
+            if (!isValidPrey(p) || p.position().distanceToSqr(combat.origin()) > 12 * 12) continue;
             p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20 * 5, 1));
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * 3, 0));
         }
     }
     /** 亡者大军：大量召唤 + 小怪强化光环。 */
     private void necroLegion(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.NECRO_LEGION, getTarget(), () -> necroLegion(sl, sl.getGameTime(), lvl))) return;
         nextSummonTick = now + SixtySecondsBalance.BOSS_SUMMON_COOLDOWN_TICKS;
         playSound(SoundEvents.WITHER_SPAWN, 0.5F, 0.4F);
         clientParticle(ParticleTypes.PORTAL, getX(), getY() + 0.5, getZ(), 8);
@@ -791,9 +822,10 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     // ══════════════════════════════════════════════════════════════════
     /** 毒息：前方锥形中毒 + 污染。 */
     private void plagueBreath(ServerLevel sl, long now, LivingEntity target, int lvl) {
+        if (combat.prepare(BossMove.PLAGUE_BREATH, target, () -> plagueBreath(sl, sl.getGameTime(), target, lvl))) return;
         nextBreathTick = now + 20 * 12;
         playSound(SoundEvents.DRAGON_FIREBALL_EXPLODE, 0.3F, 0.4F);
-        Vec3 facing = getLookAngle().normalize();
+        Vec3 facing = combat.direction();
         for (int i = 0; i < 8; i++) {
             double spread = (sl.random.nextDouble() - 0.5) * 1.8;
             double dist = 1.0 + i * 2.5 / 8;
@@ -801,7 +833,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
         }
         for (ServerPlayer p : sl.players()) {
             if (!isValidPrey(p)) continue;
-            Vec3 toP = p.position().subtract(position());
+            Vec3 toP = p.position().subtract(combat.origin());
             if (toP.length() > 7 || toP.normalize().dot(facing) < 0.35) continue;
             SixtySecondsHealthSystem.applyInjury(p, null, skillInjury(6 + lvl * 2));
             SixtySecondsStatsComponent stats = SixtySecondsStatsComponent.KEY.get(p);
@@ -812,27 +844,29 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 毒弹：远程酸液弹幕。 */
     private void plagueBolt(ServerLevel sl, long now, LivingEntity target, int lvl) {
+        if (combat.prepare(BossMove.PLAGUE_BOLT, target, () -> plagueBolt(sl, sl.getGameTime(), target, lvl))) return;
         nextBarrageTick = now + SixtySecondsBalance.BOSS_ROAR_COOLDOWN_TICKS;
         playSound(SoundEvents.LLAMA_SPIT, 1.6F, 0.5F);
         int shots = 4 + lvl / 2;
         for (int i = 0; i < shots; i++) {
             SixtySecondsAcidSpitEntity spit = new SixtySecondsAcidSpitEntity(sl, this);
-            double dx = target.getX() - getX() + (sl.random.nextDouble() - 0.5) * 4.0;
-            double dy = target.getY(0.4) - spit.getY();
-            double dz = target.getZ() - getZ() + (sl.random.nextDouble() - 0.5) * 4.0;
+            double dx = combat.aim().x - getX() + (sl.random.nextDouble() - 0.5) * 4.0;
+            double dy = (combat.aim().y + target.getBbHeight() * .4) - spit.getY();
+            double dz = combat.aim().z - getZ() + (sl.random.nextDouble() - 0.5) * 4.0;
             double h = Math.sqrt(dx * dx + dz * dz);
             spit.shoot(dx, dy + h * 0.14, dz, 1.0F, 6.0F);
-            sl.addFreshEntity(spit);
+            combat.launch(spit);
         }
         clientParticle(ParticleTypes.ITEM_SLIME, getX(), getEyeY(), getZ(), 3);
     }
     /** 毒化咆哮：污染代替扣 san。 */
     private void plagueRoar(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.PLAGUE_ROAR, getTarget(), () -> plagueRoar(sl, sl.getGameTime(), lvl))) return;
         nextRoarTick = now + SixtySecondsBalance.BOSS_ROAR_COOLDOWN_TICKS;
         playSound(SoundEvents.RAVAGER_ROAR, 1.4F, 0.8F);
         clientParticle(ParticleTypes.SONIC_BOOM, getX(), getEyeY(), getZ(), 2);
         for (ServerPlayer p : sl.players()) {
-            if (!isValidPrey(p) || distanceToSqr(p) > 14 * 14) continue;
+            if (!isValidPrey(p) || p.position().distanceToSqr(combat.origin()) > 14 * 14) continue;
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * 4, 1));
             SixtySecondsStatsComponent stats = SixtySecondsStatsComponent.KEY.get(p);
             stats.pollution = Math.min(100, stats.pollution + SixtySecondsDifficulty.scalePollutionGain(sl, 8 + lvl * 2));
@@ -842,6 +876,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 疫病新星：环形毒弹 + 污染。 */
     private void plagueNova(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.PLAGUE_NOVA, getTarget(), () -> plagueNova(sl, sl.getGameTime(), lvl))) return;
         nextNovaTick = now + 20 * 22;
         playSound(SoundEvents.WITHER_BREAK_BLOCK, 0.7F, 1.2F);
         int shots = 12 + lvl;
@@ -849,12 +884,13 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
             double angle = (2 * Math.PI / shots) * i;
             SixtySecondsAcidSpitEntity spit = new SixtySecondsAcidSpitEntity(sl, this);
             spit.shoot(Math.cos(angle), 0.1, Math.sin(angle), 0.7F, 8.0F);
-            sl.addFreshEntity(spit);
+            combat.launch(spit);
         }
         clientParticle(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 3);
     }
     /** 疫虫召唤。 */
     private void plagueSwarm(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.PLAGUE_SWARM, getTarget(), () -> plagueSwarm(sl, sl.getGameTime(), lvl))) return;
         nextSummonTick = now + SixtySecondsBalance.BOSS_SUMMON_COOLDOWN_TICKS;
         playSound(SoundEvents.ZOMBIE_AMBIENT, 1.4F, 0.5F);
         int count = 2 + lvl / 2;
@@ -869,11 +905,12 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     // ══════════════════════════════════════════════════════════════════
     //  鬼魅 SPECTER 独立招式
     // ══════════════════════════════════════════════════════════════════
-    /** 暗影突袭：瞬移至目标背后重击。 */
+    /** 暗影突袭在锁定落点后闪现打击。 */
     private void specterBlink(ServerLevel sl, long now, LivingEntity target, int lvl, boolean apex) {
+        if (combat.prepare(BossMove.SPECTER_BLINK, target, () -> specterBlink(sl, sl.getGameTime(), target, lvl, apex))) return;
         nextShadowTick = now + (apex ? 20 * 6 : 20 * 10);
         playSound(SoundEvents.WARDEN_NEARBY_CLOSE, 0.6F, 1.6F);
-        if (!blinkBehind(sl, target)) return;
+        if (!blinkToLockedPoint(sl, target)) return;
         clientParticle(ParticleTypes.PORTAL, getX(), getY() + 1.0, getZ(), 4);
         if (target instanceof ServerPlayer p && isValidPrey(p)) {
             int back = skillInjury((14 + lvl * 4) * (apex ? 2 : 1));
@@ -883,17 +920,19 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 暗影连斩：近身多段低伤。 */
     private void specterFlurry(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.SPECTER_FLURRY, getTarget(), () -> specterFlurry(sl, sl.getGameTime(), lvl))) return;
         nextSlamTick = now + 20 * 8;
         playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.4F, 1.8F);
         clientParticle(ParticleTypes.SWEEP_ATTACK, getX(), getY() + 0.5, getZ(), 2);
         int injury = skillInjury(4 + lvl);
         for (ServerPlayer p : sl.players()) {
-            if (!isValidPrey(p) || distanceToSqr(p) > 4 * 4) continue;
+            if (!isValidPrey(p) || p.position().distanceToSqr(combat.origin()) > 4 * 4) continue;
             for (int i = 0; i < 3; i++) SixtySecondsHealthSystem.applyInjury(p, null, injury);
         }
     }
     /** 隐匿：隐身 + 加速。 */
     private void specterVanish(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.SPECTER_VANISH, getTarget(), () -> specterVanish(sl, sl.getGameTime(), lvl))) return;
         vanishCooldown = 20 * 30;
         playSound(SoundEvents.WARDEN_DIG, 0.5F, 1.0F);
         addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 20 * 5, 0, false, false, false));
@@ -902,6 +941,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 死亡标记：多次瞬击。 */
     private void specterMark(ServerLevel sl, long now, LivingEntity target, int lvl) {
+        if (combat.prepare(BossMove.SPECTER_MARK, target, () -> specterMark(sl, sl.getGameTime(), target, lvl))) return;
         nextChargeTick = now + 20 * 20;
         playSound(SoundEvents.WARDEN_SONIC_BOOM, 0.6F, 0.8F);
         if (target instanceof ServerPlayer p && isValidPrey(p)) {
@@ -912,6 +952,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
         markedTarget = target;
         strikesLeft = 3;
         nextStrikeTick = now;
+        releaseMarkedStrike(sl);
     }
 
     private LivingEntity markedTarget;
@@ -920,25 +961,27 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
 
     private void tickMark(ServerLevel level) {
         if (markedTarget == null || level.getGameTime() < nextStrikeTick) return;
+        if (!markedTarget.isAlive() || markedTarget.level() != level || !canAttack(markedTarget)
+                || distanceToSqr(markedTarget) > 32 * 32) { markedTarget = null; return; }
+        combat.prepare(BossMove.SPECTER_MARK, markedTarget, () -> releaseMarkedStrike(level));
+    }
+
+    private void releaseMarkedStrike(ServerLevel level) {
         var victim = markedTarget;
+        if (victim == null) return;
         nextStrikeTick = level.getGameTime() + 6;
-        if (--strikesLeft == 0) markedTarget = null;
-        if (!blinkBehind(level, victim)) {
-            markedTarget = null;
-            return;
-        }
+        if (--strikesLeft <= 0) markedTarget = null;
+        if (!blinkToLockedPoint(level, victim)) { markedTarget = null; return; }
         if (victim instanceof ServerPlayer player)
             SixtySecondsHealthSystem.applyInjury(player, null, skillInjury(10 + bossLevel() * 3));
         clientParticle(ParticleTypes.PORTAL, getX(), getY() + 1.0, getZ(), 3);
     }
 
     /** 闪现失败不补伤害。检查目标当前位置、真实碰撞箱和已加载地面。 */
-    private boolean blinkBehind(ServerLevel level, LivingEntity target) {
+    private boolean blinkToLockedPoint(ServerLevel level, LivingEntity target) {
         if (!isAlive() || !target.isAlive() || target.level() != level || distanceToSqr(target) > 32 * 32
-                || !canAttack(target) || !hasLineOfSight(target)) return false;
-        Vec3 facing = target.getLookAngle().multiply(1, 0, 1);
-        if (facing.lengthSqr() < 0.01) return false;
-        Vec3 behind = target.position().subtract(facing.normalize().scale(2 + getBbWidth() / 2));
+                || !canAttack(target) || !hasLineOfSight(target) || !combat.atLockedAim(target, 3)) return false;
+        Vec3 behind = combat.aim().add(combat.direction().scale(2 + getBbWidth() / 2));
         BlockPos pos = BlockPos.containing(behind);
         int pad = (int) Math.ceil(getBbWidth() / 2) + 1;
         if (!level.hasChunksAt(pos.offset(-pad, 0, -pad), pos.offset(pad, 0, pad))
@@ -952,11 +995,12 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
 
     /** 鬼魅咆哮：范围恐惧。 */
     private void specterRoar(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.SPECTER_ROAR, getTarget(), () -> specterRoar(sl, sl.getGameTime(), lvl))) return;
         nextRoarTick = now + SixtySecondsBalance.BOSS_ROAR_COOLDOWN_TICKS;
         playSound(SoundEvents.WARDEN_SONIC_BOOM, 1.0F, 0.5F);
         clientParticle(ParticleTypes.REVERSE_PORTAL, getX(), getEyeY(), getZ(), 2);
         for (ServerPlayer p : sl.players()) {
-            if (!isValidPrey(p) || distanceToSqr(p) > 10 * 10) continue;
+            if (!isValidPrey(p) || p.position().distanceToSqr(combat.origin()) > 10 * 10) continue;
             p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20 * 5, 1));
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * 3, 0));
         }
@@ -991,13 +1035,14 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     // ══════════════════════════════════════════════════════════════════
     /** 熔岩震地：更大范围 + 点燃感。 */
     private void infernoSlam(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.INFERNO_SLAM, getTarget(), () -> infernoSlam(sl, sl.getGameTime(), lvl))) return;
         nextSlamTick = now + SixtySecondsBalance.BOSS_SLAM_COOLDOWN_TICKS;
         swing(InteractionHand.MAIN_HAND, true);
         clientParticle(ParticleTypes.EXPLOSION, getX(), getY() + 0.2, getZ(), 4);
         playSound(SoundEvents.GENERIC_EXPLODE.value(), 0.9F, 0.6F);
         int injury = skillInjury((SixtySecondsBalance.BOSS_SLAM_INJURY + 4 * (lvl - 1)) * 2 * (frenzied ? 2 : 1));
         for (ServerPlayer p : sl.players()) {
-            if (!isValidPrey(p) || distanceToSqr(p) > 6.0 * 6.0) continue;
+            if (!isValidPrey(p) || p.position().distanceToSqr(combat.origin()) > 6.0 * 6.0) continue;
             SixtySecondsHealthSystem.applyInjury(p, null, injury);
             Vec3 away = p.position().subtract(position()).normalize();
             p.setDeltaMovement(away.x * 1.0, 0.6, away.z * 1.0);
@@ -1007,31 +1052,34 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 烈焰冲撞。 */
     private void infernoCharge(ServerLevel sl, long now, LivingEntity target) {
+        if (combat.prepare(BossMove.INFERNO_CHARGE, target, () -> infernoCharge(sl, sl.getGameTime(), target))) return;
         nextChargeTick = now + SixtySecondsBalance.BOSS_CHARGE_COOLDOWN_TICKS;
         playSound(SoundEvents.WARDEN_SONIC_CHARGE, 1.0F, 1.3F);
-        Vec3 toward = target.position().subtract(position()).normalize();
+        Vec3 toward = combat.direction();
         setDeltaMovement(toward.x * 1.7, 0.25, toward.z * 1.7);
         hurtMarked = true;
         clientParticle(ParticleTypes.CLOUD, getX(), getY() + 0.3, getZ(), 3);
     }
     /** 火球弹幕：远程熔岩弹。 */
     private void infernoMeteor(ServerLevel sl, long now, LivingEntity target, int lvl) {
+        if (combat.prepare(BossMove.INFERNO_METEOR, target, () -> infernoMeteor(sl, sl.getGameTime(), target, lvl))) return;
         nextBarrageTick = now + SixtySecondsBalance.BOSS_ROAR_COOLDOWN_TICKS;
         playSound(SoundEvents.LLAMA_SPIT, 1.6F, 0.5F);
         int shots = 4 + lvl / 2;
         for (int i = 0; i < shots; i++) {
             SixtySecondsAcidSpitEntity spit = new SixtySecondsAcidSpitEntity(sl, this);
-            double dx = target.getX() - getX() + (sl.random.nextDouble() - 0.5) * 4.0;
-            double dy = target.getY(0.4) - spit.getY();
-            double dz = target.getZ() - getZ() + (sl.random.nextDouble() - 0.5) * 4.0;
+            double dx = combat.aim().x - getX() + (sl.random.nextDouble() - 0.5) * 4.0;
+            double dy = (combat.aim().y + target.getBbHeight() * .4) - spit.getY();
+            double dz = combat.aim().z - getZ() + (sl.random.nextDouble() - 0.5) * 4.0;
             double h = Math.sqrt(dx * dx + dz * dz);
             spit.shoot(dx, dy + h * 0.14, dz, 1.0F, 6.0F);
-            sl.addFreshEntity(spit);
+            combat.launch(spit);
         }
         clientParticle(ParticleTypes.FLAME, getX(), getEyeY(), getZ(), 3);
     }
     /** 火山喷发：召唤火元素小怪。 */
     private void infernoErupt(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.INFERNO_ERUPT, getTarget(), () -> infernoErupt(sl, sl.getGameTime(), lvl))) return;
         nextSummonTick = now + SixtySecondsBalance.BOSS_SUMMON_COOLDOWN_TICKS;
         playSound(SoundEvents.WITHER_SPAWN, 0.6F, 0.5F);
         int count = 2 + lvl / 2;
@@ -1043,11 +1091,12 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 烈焰咆哮：范围燃烧感减速。 */
     private void infernoRoar(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.INFERNO_ROAR, getTarget(), () -> infernoRoar(sl, sl.getGameTime(), lvl))) return;
         nextRoarTick = now + SixtySecondsBalance.BOSS_ROAR_COOLDOWN_TICKS;
         playSound(SoundEvents.RAVAGER_ROAR, 1.5F, 0.8F);
         clientParticle(ParticleTypes.FLAME, getX(), getEyeY(), getZ(), 3);
         for (ServerPlayer p : sl.players()) {
-            if (!isValidPrey(p) || distanceToSqr(p) > 12 * 12) continue;
+            if (!isValidPrey(p) || p.position().distanceToSqr(combat.origin()) > 12 * 12) continue;
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * 4, 2));
             p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20 * 3, 0));
             p.displayClientMessage(Component.translatable("message.sixty_seconds.sixty_seconds.boss_roar")
@@ -1060,22 +1109,24 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     // ══════════════════════════════════════════════════════════════════
     /** 冰锥：远程穿透。 */
     private void frostLance(ServerLevel sl, long now, LivingEntity target, int lvl) {
+        if (combat.prepare(BossMove.FROST_LANCE, target, () -> frostLance(sl, sl.getGameTime(), target, lvl))) return;
         nextSpearTick = now + 20 * 5;
         playSound(SoundEvents.SKELETON_SHOOT, 0.7F, 0.9F);
         getLookControl().setLookAt(target, 30.0F, 30.0F);
         SixtySecondsAcidSpitEntity spear = new SixtySecondsAcidSpitEntity(sl, this);
-        double dx = target.getX() - getX(), dy = target.getY(0.4) - spear.getY(), dz = target.getZ() - getZ();
+        double dx = combat.aim().x - getX(), dy = target.getY(0.4) - spear.getY(), dz = target.getZ() - getZ();
         double h = Math.sqrt(dx * dx + dz * dz);
         spear.shoot(dx, dy + h * 0.08, dz, 2.0F, 2.0F);
         spear.setNoGravity(true);
-        sl.addFreshEntity(spear);
+        combat.launch(spear);
         clientParticle(ParticleTypes.ITEM_SLIME, getX(), getEyeY(), getZ(), 2);
     }
     /** 霜息：锥形冰冻 + 减速。 */
     private void frostBreath(ServerLevel sl, long now, LivingEntity target, int lvl) {
+        if (combat.prepare(BossMove.FROST_BREATH, target, () -> frostBreath(sl, sl.getGameTime(), target, lvl))) return;
         nextBreathTick = now + 20 * 12;
         playSound(SoundEvents.DRAGON_FIREBALL_EXPLODE, 0.3F, 0.4F);
-        Vec3 facing = getLookAngle().normalize();
+        Vec3 facing = combat.direction();
         for (int i = 0; i < 8; i++) {
             double spread = (sl.random.nextDouble() - 0.5) * 1.8;
             double dist = 1.0 + i * 2.5 / 8;
@@ -1083,7 +1134,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
         }
         for (ServerPlayer p : sl.players()) {
             if (!isValidPrey(p)) continue;
-            Vec3 toP = p.position().subtract(position());
+            Vec3 toP = p.position().subtract(combat.origin());
             if (toP.length() > 7 || toP.normalize().dot(facing) < 0.35) continue;
             SixtySecondsHealthSystem.applyInjury(p, null, skillInjury(6 + lvl * 2));
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * 5, lvl > 2 ? 2 : 1));
@@ -1091,17 +1142,19 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 寒霜咆哮：范围减速。 */
     private void frostRoar(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.FROST_ROAR, getTarget(), () -> frostRoar(sl, sl.getGameTime(), lvl))) return;
         nextRoarTick = now + SixtySecondsBalance.BOSS_ROAR_COOLDOWN_TICKS;
         playSound(SoundEvents.RAVAGER_ROAR, 1.4F, 0.8F);
         clientParticle(ParticleTypes.SNOWFLAKE, getX(), getEyeY(), getZ(), 3);
         for (ServerPlayer p : sl.players()) {
-            if (!isValidPrey(p) || distanceToSqr(p) > 14 * 14) continue;
+            if (!isValidPrey(p) || p.position().distanceToSqr(combat.origin()) > 14 * 14) continue;
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * 5, 1));
             p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20 * 3, 0));
         }
     }
     /** 暴雪新星：环形冰弹。 */
     private void frostNova(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.FROST_NOVA, getTarget(), () -> frostNova(sl, sl.getGameTime(), lvl))) return;
         nextNovaTick = now + 20 * 22;
         playSound(SoundEvents.WITHER_BREAK_BLOCK, 0.7F, 1.2F);
         int shots = 12 + lvl;
@@ -1109,23 +1162,24 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
             double angle = (2 * Math.PI / shots) * i;
             SixtySecondsAcidSpitEntity spit = new SixtySecondsAcidSpitEntity(sl, this);
             spit.shoot(Math.cos(angle), 0.1, Math.sin(angle), 0.7F, 8.0F);
-            sl.addFreshEntity(spit);
+            combat.launch(spit);
         }
         clientParticle(ParticleTypes.SNOWFLAKE, getX(), getY() + 0.5, getZ(), 3);
     }
     /** 冰晶风暴：远程密集冰弹。 */
     private void frostShardStorm(ServerLevel sl, long now, LivingEntity target, int lvl) {
+        if (combat.prepare(BossMove.FROST_SHARD_STORM, target, () -> frostShardStorm(sl, sl.getGameTime(), target, lvl))) return;
         nextBarrageTick = now + SixtySecondsBalance.BOSS_ROAR_COOLDOWN_TICKS;
         playSound(SoundEvents.LLAMA_SPIT, 1.6F, 0.5F);
         int shots = 6 + lvl;
         for (int i = 0; i < shots; i++) {
             SixtySecondsAcidSpitEntity spit = new SixtySecondsAcidSpitEntity(sl, this);
-            double dx = target.getX() - getX() + (sl.random.nextDouble() - 0.5) * 3.0;
-            double dy = target.getY(0.4) - spit.getY();
-            double dz = target.getZ() - getZ() + (sl.random.nextDouble() - 0.5) * 3.0;
+            double dx = combat.aim().x - getX() + (sl.random.nextDouble() - 0.5) * 3.0;
+            double dy = (combat.aim().y + target.getBbHeight() * .4) - spit.getY();
+            double dz = combat.aim().z - getZ() + (sl.random.nextDouble() - 0.5) * 3.0;
             double h = Math.sqrt(dx * dx + dz * dz);
             spit.shoot(dx, dy + h * 0.14, dz, 1.1F, 5.0F);
-            sl.addFreshEntity(spit);
+            combat.launch(spit);
         }
         clientParticle(ParticleTypes.SNOWFLAKE, getX(), getEyeY(), getZ(), 4);
     }
@@ -1135,6 +1189,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     // ══════════════════════════════════════════════════════════════════
     /** 虫群召唤。 */
     private void swarmSummon(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.SWARM_SUMMON, getTarget(), () -> swarmSummon(sl, sl.getGameTime(), lvl))) return;
         nextSummonTick = now + SixtySecondsBalance.BOSS_SUMMON_COOLDOWN_TICKS;
         playSound(SoundEvents.ZOMBIE_AMBIENT, 1.4F, 0.5F);
         int count = 3 + lvl / 2;
@@ -1147,22 +1202,24 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 酸液弹幕。 */
     private void swarmAcid(ServerLevel sl, long now, LivingEntity target, int lvl) {
+        if (combat.prepare(BossMove.SWARM_ACID, target, () -> swarmAcid(sl, sl.getGameTime(), target, lvl))) return;
         nextBarrageTick = now + SixtySecondsBalance.BOSS_ROAR_COOLDOWN_TICKS;
         playSound(SoundEvents.LLAMA_SPIT, 1.6F, 0.5F);
         int shots = 4 + lvl / 2;
         for (int i = 0; i < shots; i++) {
             SixtySecondsAcidSpitEntity spit = new SixtySecondsAcidSpitEntity(sl, this);
-            double dx = target.getX() - getX() + (sl.random.nextDouble() - 0.5) * 4.0;
-            double dy = target.getY(0.4) - spit.getY();
-            double dz = target.getZ() - getZ() + (sl.random.nextDouble() - 0.5) * 4.0;
+            double dx = combat.aim().x - getX() + (sl.random.nextDouble() - 0.5) * 4.0;
+            double dy = (combat.aim().y + target.getBbHeight() * .4) - spit.getY();
+            double dz = combat.aim().z - getZ() + (sl.random.nextDouble() - 0.5) * 4.0;
             double h = Math.sqrt(dx * dx + dz * dz);
             spit.shoot(dx, dy + h * 0.14, dz, 1.0F, 6.0F);
-            sl.addFreshEntity(spit);
+            combat.launch(spit);
         }
         clientParticle(ParticleTypes.ITEM_SLIME, getX(), getEyeY(), getZ(), 3);
     }
     /** 腐蚀新星。 */
     private void swarmNova(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.SWARM_NOVA, getTarget(), () -> swarmNova(sl, sl.getGameTime(), lvl))) return;
         nextNovaTick = now + 20 * 22;
         playSound(SoundEvents.WITHER_BREAK_BLOCK, 0.7F, 1.2F);
         int shots = 12 + lvl;
@@ -1170,19 +1227,20 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
             double angle = (2 * Math.PI / shots) * i;
             SixtySecondsAcidSpitEntity spit = new SixtySecondsAcidSpitEntity(sl, this);
             spit.shoot(Math.cos(angle), 0.1, Math.sin(angle), 0.7F, 8.0F);
-            sl.addFreshEntity(spit);
+            combat.launch(spit);
         }
         clientParticle(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 3);
     }
     /** 虫群碾压：近身范围。 */
     private void swarmCrush(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.SWARM_CRUSH, getTarget(), () -> swarmCrush(sl, sl.getGameTime(), lvl))) return;
         nextSlamTick = now + SixtySecondsBalance.BOSS_SLAM_COOLDOWN_TICKS;
         swing(InteractionHand.MAIN_HAND, true);
         clientParticle(ParticleTypes.ITEM_SLIME, getX(), getY() + 0.2, getZ(), 4);
         playSound(SoundEvents.GENERIC_EXPLODE.value(), 0.7F, 0.9F);
         int injury = skillInjury(SixtySecondsBalance.BOSS_SLAM_INJURY + 4 * (lvl - 1));
         for (ServerPlayer p : sl.players()) {
-            if (!isValidPrey(p) || distanceToSqr(p) > 5.5 * 5.5) continue;
+            if (!isValidPrey(p) || p.position().distanceToSqr(combat.origin()) > 5.5 * 5.5) continue;
             SixtySecondsHealthSystem.applyInjury(p, null, injury);
             Vec3 away = p.position().subtract(position()).normalize();
             p.setDeltaMovement(away.x * 0.7, 0.4, away.z * 0.7);
@@ -1191,11 +1249,12 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 万虫咆哮：范围污染 + 减速。 */
     private void swarmRoar(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.SWARM_ROAR, getTarget(), () -> swarmRoar(sl, sl.getGameTime(), lvl))) return;
         nextRoarTick = now + SixtySecondsBalance.BOSS_ROAR_COOLDOWN_TICKS;
         playSound(SoundEvents.RAVAGER_ROAR, 1.4F, 0.8F);
         clientParticle(ParticleTypes.SONIC_BOOM, getX(), getEyeY(), getZ(), 2);
         for (ServerPlayer p : sl.players()) {
-            if (!isValidPrey(p) || distanceToSqr(p) > 12 * 12) continue;
+            if (!isValidPrey(p) || p.position().distanceToSqr(combat.origin()) > 12 * 12) continue;
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * 5, 1));
             SixtySecondsStatsComponent stats = SixtySecondsStatsComponent.KEY.get(p);
             stats.pollution = Math.min(100, stats.pollution + SixtySecondsDifficulty.scalePollutionGain(sl, 8 + lvl * 2));
@@ -1209,18 +1268,20 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     // ══════════════════════════════════════════════════════════════════
     /** 瞬电冲撞。 */
     private void stormCharge(ServerLevel sl, long now, LivingEntity target) {
+        if (combat.prepare(BossMove.STORM_CHARGE, target, () -> stormCharge(sl, sl.getGameTime(), target))) return;
         nextChargeTick = now + SixtySecondsBalance.BOSS_CHARGE_COOLDOWN_TICKS;
         playSound(SoundEvents.WARDEN_SONIC_CHARGE, 1.0F, 1.3F);
-        Vec3 toward = target.position().subtract(position()).normalize();
+        Vec3 toward = combat.direction();
         setDeltaMovement(toward.x * 2.0, 0.25, toward.z * 2.0);
         hurtMarked = true;
         clientParticle(ParticleTypes.CLOUD, getX(), getY() + 0.3, getZ(), 3);
     }
     /** 雷瞬击：瞬移至目标背后重击 + 麻痹。 */
     private void stormBlink(ServerLevel sl, long now, LivingEntity target, int lvl, boolean apex) {
+        if (combat.prepare(BossMove.STORM_BLINK, target, () -> stormBlink(sl, sl.getGameTime(), target, lvl, apex))) return;
         nextShadowTick = now + (apex ? 20 * 6 : 20 * 10);
         playSound(SoundEvents.WARDEN_NEARBY_CLOSE, 0.6F, 1.6F);
-        if (!blinkBehind(sl, target)) return;
+        if (!blinkToLockedPoint(sl, target)) return;
         clientParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.0, getZ(), 4);
         if (target instanceof ServerPlayer p && isValidPrey(p)) {
             int back = skillInjury((14 + lvl * 4) * (apex ? 2 : 1));
@@ -1230,40 +1291,43 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 雷暴弹幕：远程雷弹。 */
     private void stormBarrage(ServerLevel sl, long now, LivingEntity target, int lvl) {
+        if (combat.prepare(BossMove.STORM_BARRAGE, target, () -> stormBarrage(sl, sl.getGameTime(), target, lvl))) return;
         nextBarrageTick = now + SixtySecondsBalance.BOSS_ROAR_COOLDOWN_TICKS;
         playSound(SoundEvents.LLAMA_SPIT, 1.6F, 0.5F);
         int shots = 4 + lvl / 2;
         for (int i = 0; i < shots; i++) {
             SixtySecondsAcidSpitEntity spit = new SixtySecondsAcidSpitEntity(sl, this);
-            double dx = target.getX() - getX() + (sl.random.nextDouble() - 0.5) * 4.0;
-            double dy = target.getY(0.4) - spit.getY();
-            double dz = target.getZ() - getZ() + (sl.random.nextDouble() - 0.5) * 4.0;
+            double dx = combat.aim().x - getX() + (sl.random.nextDouble() - 0.5) * 4.0;
+            double dy = (combat.aim().y + target.getBbHeight() * .4) - spit.getY();
+            double dz = combat.aim().z - getZ() + (sl.random.nextDouble() - 0.5) * 4.0;
             double h = Math.sqrt(dx * dx + dz * dz);
             spit.shoot(dx, dy + h * 0.14, dz, 1.0F, 6.0F);
-            sl.addFreshEntity(spit);
+            combat.launch(spit);
         }
         clientParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getEyeY(), getZ(), 3);
     }
     /** 雷霆咆哮：范围虚弱。 */
     private void stormRoar(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.STORM_ROAR, getTarget(), () -> stormRoar(sl, sl.getGameTime(), lvl))) return;
         nextRoarTick = now + SixtySecondsBalance.BOSS_ROAR_COOLDOWN_TICKS;
         playSound(SoundEvents.WARDEN_SONIC_BOOM, 1.0F, 0.6F);
         clientParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getEyeY(), getZ(), 2);
         for (ServerPlayer p : sl.players()) {
-            if (!isValidPrey(p) || distanceToSqr(p) > 12 * 12) continue;
+            if (!isValidPrey(p) || p.position().distanceToSqr(combat.origin()) > 12 * 12) continue;
             p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20 * 5, 1));
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * 3, 0));
         }
     }
     /** 落雷震地：范围伤害 + 击退。 */
     private void stormQuake(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.STORM_QUAKE, getTarget(), () -> stormQuake(sl, sl.getGameTime(), lvl))) return;
         nextSlamTick = now + SixtySecondsBalance.BOSS_SLAM_COOLDOWN_TICKS;
         swing(InteractionHand.MAIN_HAND, true);
         clientParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.2, getZ(), 4);
         playSound(SoundEvents.GENERIC_EXPLODE.value(), 0.9F, 0.7F);
         int injury = skillInjury(SixtySecondsBalance.BOSS_SLAM_INJURY + 4 * (lvl - 1));
         for (ServerPlayer p : sl.players()) {
-            if (!isValidPrey(p) || distanceToSqr(p) > 5.0 * 5.0) continue;
+            if (!isValidPrey(p) || p.position().distanceToSqr(combat.origin()) > 5.0 * 5.0) continue;
             SixtySecondsHealthSystem.applyInjury(p, null, injury);
             Vec3 away = p.position().subtract(position()).normalize();
             p.setDeltaMovement(away.x * 0.8, 0.5, away.z * 0.8);
@@ -1276,6 +1340,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     // ══════════════════════════════════════════════════════════════════
     /** 生命汲取：连线 + 自愈。 */
     private void voidDrain(ServerLevel sl, long now, LivingEntity target, int lvl) {
+        if (combat.prepare(BossMove.VOID_DRAIN, target, () -> voidDrain(sl, sl.getGameTime(), target, lvl))) return;
         nextDrainTick = now + 20 * 16;
         playSound(SoundEvents.WARDEN_HEARTBEAT, 0.5F, 0.3F);
         Vec3 from = new Vec3(getX(), getEyeY(), getZ());
@@ -1286,7 +1351,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
             pos = pos.add(step.scale(2.5));
             clientParticle(ParticleTypes.SCULK_SOUL, pos.x, pos.y, pos.z, 1);
         }
-        if (target instanceof ServerPlayer p && isValidPrey(p)) {
+        if (target instanceof ServerPlayer p && isValidPrey(p) && combat.atLockedAim(p, 2.5)) {
             int drain = skillInjury(8 + lvl * 2);
             SixtySecondsHealthSystem.applyInjury(p, null, drain);
             heal(drain * 0.8F);
@@ -1295,9 +1360,10 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 暗影突袭：瞬移重击。 */
     private void voidBlink(ServerLevel sl, long now, LivingEntity target, int lvl, boolean apex) {
+        if (combat.prepare(BossMove.VOID_BLINK, target, () -> voidBlink(sl, sl.getGameTime(), target, lvl, apex))) return;
         nextShadowTick = now + (apex ? 20 * 6 : 20 * 10);
         playSound(SoundEvents.WARDEN_NEARBY_CLOSE, 0.6F, 1.6F);
-        if (!blinkBehind(sl, target)) return;
+        if (!blinkToLockedPoint(sl, target)) return;
         clientParticle(ParticleTypes.PORTAL, getX(), getY() + 1.0, getZ(), 4);
         if (target instanceof ServerPlayer p && isValidPrey(p)) {
             int back = skillInjury((14 + lvl * 4) * (apex ? 2 : 1));
@@ -1307,6 +1373,7 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     }
     /** 虚空新星：环形暗影弹。 */
     private void voidNova(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.VOID_NOVA, getTarget(), () -> voidNova(sl, sl.getGameTime(), lvl))) return;
         nextNovaTick = now + 20 * 22;
         playSound(SoundEvents.WITHER_BREAK_BLOCK, 0.7F, 1.2F);
         int shots = 12 + lvl;
@@ -1314,30 +1381,32 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
             double angle = (2 * Math.PI / shots) * i;
             SixtySecondsAcidSpitEntity spit = new SixtySecondsAcidSpitEntity(sl, this);
             spit.shoot(Math.cos(angle), 0.1, Math.sin(angle), 0.7F, 8.0F);
-            sl.addFreshEntity(spit);
+            combat.launch(spit);
         }
         clientParticle(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 0.5, getZ(), 3);
     }
     /** 虚空咆哮：范围恐惧。 */
     private void voidRoar(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.VOID_ROAR, getTarget(), () -> voidRoar(sl, sl.getGameTime(), lvl))) return;
         nextRoarTick = now + SixtySecondsBalance.BOSS_ROAR_COOLDOWN_TICKS;
         playSound(SoundEvents.WARDEN_SONIC_BOOM, 1.0F, 0.5F);
         clientParticle(ParticleTypes.REVERSE_PORTAL, getX(), getEyeY(), getZ(), 2);
         for (ServerPlayer p : sl.players()) {
-            if (!isValidPrey(p) || distanceToSqr(p) > 12 * 12) continue;
+            if (!isValidPrey(p) || p.position().distanceToSqr(combat.origin()) > 12 * 12) continue;
             p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20 * 5, 1));
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20 * 3, 0));
         }
     }
     /** 虚空碾压：近身范围。 */
     private void voidCrush(ServerLevel sl, long now, int lvl) {
+        if (combat.prepare(BossMove.VOID_CRUSH, getTarget(), () -> voidCrush(sl, sl.getGameTime(), lvl))) return;
         nextSlamTick = now + SixtySecondsBalance.BOSS_SLAM_COOLDOWN_TICKS;
         swing(InteractionHand.MAIN_HAND, true);
         clientParticle(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 0.2, getZ(), 4);
         playSound(SoundEvents.GENERIC_EXPLODE.value(), 0.8F, 0.7F);
         int injury = skillInjury(SixtySecondsBalance.BOSS_SLAM_INJURY + 4 * (lvl - 1));
         for (ServerPlayer p : sl.players()) {
-            if (!isValidPrey(p) || distanceToSqr(p) > 6.0 * 6.0) continue;
+            if (!isValidPrey(p) || p.position().distanceToSqr(combat.origin()) > 6.0 * 6.0) continue;
             SixtySecondsHealthSystem.applyInjury(p, null, injury);
             Vec3 away = p.position().subtract(position()).normalize();
             p.setDeltaMovement(away.x * 0.9, 0.6, away.z * 0.9);
@@ -1392,10 +1461,12 @@ public class SixtySecondsBossEntity extends SixtySecondsMonsterEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        float savedHealth = getHealth();
         if (tag.contains("SreBossLevel")) {
             BossVariant variant = tag.contains("SreBossVariant")
                     ? BossVariant.byId(tag.getInt("SreBossVariant")) : BossVariant.RAVAGER;
             applyBossLevel(tag.getInt("SreBossLevel"), tag.getBoolean("SreBossApex"), variant);
+            setHealth(Mth.clamp(savedHealth, 0, getMaxHealth()));
         }
         if (tag.contains("SreBossHome")) {
             setHomeIslandId(tag.getInt("SreBossHome"));

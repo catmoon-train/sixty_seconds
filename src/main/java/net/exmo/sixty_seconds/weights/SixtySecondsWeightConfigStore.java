@@ -6,23 +6,22 @@ import net.exmo.sixty_seconds.SixtySeconds;
 import net.exmo.sixty_seconds.registry.ModBlocks;
 import net.exmo.sixty_seconds.registry.ModItems;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.registries.DeferredItem;
 
 import java.io.IOException;
+import net.exmo.sixty_seconds.util.JsonFileStore;
+import net.exmo.sixty_seconds.util.AtomicFileStore;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -52,10 +51,9 @@ public final class SixtySecondsWeightConfigStore {
 
     public static void load(MinecraftServer server) {
         file = server.getWorldPath(LevelResource.ROOT).resolve(FILE_NAME);
-        if (Files.exists(file)) {
+        if (AtomicFileStore.exists(file)) {
             try {
-                String json = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
-                SixtySecondsWeightConfig cfg = GSON.fromJson(json, SixtySecondsWeightConfig.class);
+                SixtySecondsWeightConfig cfg = JsonFileStore.read(GSON, file, SixtySecondsWeightConfig.class, v -> true);
                 current = cfg != null ? cfg : defaultConfig();
                 if (current.itemWeights == null) current.itemWeights = new LinkedHashMap<>();
                 if (current.tagWeights == null) current.tagWeights = new LinkedHashMap<>();
@@ -71,10 +69,9 @@ public final class SixtySecondsWeightConfigStore {
 
     public static void save(MinecraftServer server, SixtySecondsWeightConfig cfg) {
         current = cfg;
-        if (file == null) file = server.getWorldPath(LevelResource.ROOT).resolve(FILE_NAME);
+        file = server.getWorldPath(LevelResource.ROOT).resolve(FILE_NAME);
         try {
-            Files.createDirectories(file.getParent());
-            Files.write(file, GSON.toJson(cfg).getBytes(StandardCharsets.UTF_8));
+            JsonFileStore.write(GSON, file, cfg);
         } catch (IOException e) {
             SixtySeconds.LOGGER.error("Failed to save weight config", e);
         }

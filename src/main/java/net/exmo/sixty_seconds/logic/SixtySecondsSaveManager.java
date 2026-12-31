@@ -31,10 +31,12 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
 
 import java.io.InputStream;
-import java.io.OutputStream;
+import net.exmo.sixty_seconds.util.AtomicFileStore;
+import net.exmo.sixty_seconds.util.SaveIoQueue;
+import java.time.Duration;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -85,6 +87,7 @@ public final class SixtySecondsSaveManager {
     private static final Map<ServerLevel, Long> lastAutoSave = new WeakHashMap<>();
     /** Explicit stop/game-over callers override the default shutdown policy. */
     private static final Map<ServerLevel, Boolean> stopPolicies = new WeakHashMap<>();
+    private static final Set<Path> protectedSaves = new HashSet<>();
 
     private SixtySecondsSaveManager() {
     }
@@ -153,7 +156,7 @@ public final class SixtySecondsSaveManager {
 
     public static boolean hasSave(ServerLevel level) {
         try {
-            return Files.exists(savePath(level));
+            return AtomicFileStore.exists(savePath(level));
         } catch (Exception e) {
             return false;
         }
@@ -161,8 +164,11 @@ public final class SixtySecondsSaveManager {
 
     public static void delete(ServerLevel level) {
         try {
-            Files.deleteIfExists(savePath(level));
-        } catch (Exception ignored) {
+            Path file = savePath(level).toAbsolutePath().normalize();
+            SaveIoQueue.await(SaveIoQueue.submit(file, () -> AtomicFileStore.delete(file)), Duration.ofSeconds(10));
+            protectedSaves.remove(file);
+        } catch (Exception e) {
+            SixtySeconds.LOGGER.error("[60s] Failed to delete round save", e);
         }
         pendingSnapshot = null;
         pendingWorldId = null;
@@ -186,22 +192,46 @@ public final class SixtySecondsSaveManager {
     }
 
     // ── 立即保存 ──────────────────────────────────────────────────────
-    public static void save(ServerLevel level) {
+    public static boolean save(ServerLevel level) {
+        return save(level, true);
+    }
+
+    private static boolean save(ServerLevel level, boolean wait) {
         try {
+            long started = System.nanoTime();
             ServerLevel game = gameLevel(level);
             ServerLevel root = mainLevel(game);
             SavedGame snap = buildSnapshot(game);
-            writeSnapshot(root, snap);
-            SixtySeconds.LOGGER.info("[60s] Saved round progress: day={}, phase={}, file={}",
+            Path file = savePath(root).toAbsolutePath().normalize();
+            if (protectedSaves.contains(file)) throw new IOException("Unreadable or newer round save is protected " + file);
+            CompoundTag encoded = encodeSnapshot(root, snap);
+            long millis = (System.nanoTime() - started) / 1_000_000;
+            if (millis >= 50) SixtySeconds.LOGGER.warn("[60s] Round NBT encoding took {} ms", millis);
+            var operation = SaveIoQueue.submit(file, () -> AtomicFileStore.write(file, out -> NbtIo.writeCompressed(encoded, out)));
+            operation.whenComplete((ok, error) -> {
+                if (error != null) SixtySeconds.LOGGER.error("[60s] Failed to write round save {}", file, error);
+            });
+            if (wait) SaveIoQueue.await(operation, Duration.ofSeconds(10));
+            SixtySeconds.LOGGER.info("[60s] Round snapshot queued: day={}, phase={}, file={}",
                     snap.dayNumber, snap.phase, savePath(root));
+            return true;
         } catch (Exception e) {
             System.err.println("[SixtySecondsSaveManager] 保存失败: " + e);
             e.printStackTrace();
+            return false;
         }
     }
 
     /** Save before an integrated server tears down its runtime components. */
     public static void saveIfUnfinished(ServerLevel level) {
+        saveIfUnfinished(level, true);
+    }
+
+    public static void queueIfUnfinished(ServerLevel level) {
+        saveIfUnfinished(level, false);
+    }
+
+    private static void saveIfUnfinished(ServerLevel level, boolean wait) {
         ServerLevel game = gameLevel(level);
         SixtySecondsState.Data data = SixtySecondsState.get(game);
         // The integrated server can clear the runtime GameStatus before the
@@ -210,7 +240,7 @@ public final class SixtySecondsSaveManager {
         boolean unfinished = data.phase == SixtySecondsPhase.PREPARATION
                 || data.phase == SixtySecondsPhase.DAY;
         if (unfinished) {
-            save(game);
+            save(game, wait);
         }
     }
 
@@ -228,7 +258,7 @@ public final class SixtySecondsSaveManager {
         Long last = lastAutoSave.get(root);
         if (last == null || now - last >= AUTO_SAVE_INTERVAL) {
             lastAutoSave.put(root, now);
-            save(game);
+            save(game, false);
         }
     }
 
@@ -251,10 +281,8 @@ public final class SixtySecondsSaveManager {
             resume(main);
         }
         // 离线玩家（建图时尚未上线）的恢复缓存
-        PlayerSave ps = offlineRestores.remove(player.getUUID());
-        if (ps != null) {
-            restorePlayer(player, ps, main);
-        }
+        PlayerSave ps = offlineRestores.get(player.getUUID());
+        if (ps != null && restorePlayer(player, ps, main)) offlineRestores.remove(player.getUUID());
     }
 
     private static void resume(ServerLevel level) {
@@ -323,6 +351,10 @@ public final class SixtySecondsSaveManager {
 
     /** 清空全部运行时状态：进程内换世界 / 关服时调用，杜绝静态残留跨局生效。 */
     public static void resetRuntimeState() {
+        if (!SaveIoQueue.flush(Duration.ofSeconds(10))) {
+            SixtySeconds.LOGGER.error("[60s] Save IO pending after shutdown wait, writer remains serialized");
+        }
+        protectedSaves.clear();
         pendingSnapshot = null;
         pendingWorldId = null;
         resumeTriggered = false;
@@ -409,11 +441,8 @@ public final class SixtySecondsSaveManager {
             // 玩家背包 + 状态
             for (PlayerSave ps : snap.players) {
                 ServerPlayer p = level.getServer().getPlayerList().getPlayer(ps.uuid);
-                if (p != null) {
-                    restorePlayer(p, ps, level);
-                } else {
-                    offlineRestores.put(ps.uuid, ps);
-                }
+                offlineRestores.put(ps.uuid, ps);
+                if (p != null && restorePlayer(p, ps, level)) offlineRestores.remove(ps.uuid);
             }
 
             SixtySecondsManager.syncDayNumber(level, freshData, freshData.dayNumber);
@@ -422,8 +451,9 @@ public final class SixtySecondsSaveManager {
                             freshData.dayNumber, freshData.phase).withStyle(ChatFormatting.GREEN));
             System.out.println("[SixtySecondsSaveManager] 已恢复上一局进度：第 " + freshData.dayNumber + " 天 / " + freshData.phase);
             // 立即把恢复后的进度落盘，避免 5 分钟内再次退出时进度回退
-            writeSnapshot(level, snap);
+            save(level);
         } catch (Exception e) {
+            protectedSaves.add(savePath(level).toAbsolutePath().normalize());
             System.err.println("[SixtySecondsSaveManager] 覆盖进度失败: " + e);
             e.printStackTrace();
         }
@@ -474,7 +504,7 @@ public final class SixtySecondsSaveManager {
         ft.searchDoors.putAll(st.searchDoors);
     }
 
-    private static void restorePlayer(ServerPlayer p, PlayerSave ps, ServerLevel level) {
+    private static boolean restorePlayer(ServerPlayer p, PlayerSave ps, ServerLevel level) {
         try {
             // 原版玩家 NBT 覆盖生命、饥饿、经验、效果、装备、末影箱、能力、选中槽等全部状态。
             // 旧存档没有 playerData 时再退回旧的 inventory 字段。
@@ -518,10 +548,12 @@ public final class SixtySecondsSaveManager {
             // 必须同步给客户端：readFromSyncNbt 只改了服务端组件，
             // 不 sync 的话客户端仍是建图时那一份初值，HUD / 状态栏 / 背包显示会与服务端不一致。
             comp.sync();
+            return true;
         } catch (Exception e) {
             System.err.println("[SixtySecondsSaveManager] 恢复玩家 " + ps.uuid + " 失败: " + e);
             e.printStackTrace();
         }
+        return false;
     }
 
     /** 玩家快照的统一入口；主存档和掉线恢复必须使用同一份数据结构。 */
@@ -591,14 +623,15 @@ public final class SixtySecondsSaveManager {
         g.hasLayout = true;
         g.buildAnchor = net.exmo.sixty_seconds.SixtySecondsMod.PREBUILT_ANCHOR;
 
-        Map<UUID, PlayerSave> playersById = new LinkedHashMap<>();
+        Map<UUID, PlayerSave> playersById = new LinkedHashMap<>(offlineRestores);
         // 玩家可能在 ocean 维度，不能只遍历主世界玩家列表。
         for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
+            if (offlineRestores.containsKey(p.getUUID())) continue;
             PlayerSave save = capturePlayerSnapshot(p, p.serverLevel().registryAccess()).save;
             playersById.put(save.uuid, save);
         }
         for (PlayerSnapshot snapshot : SixtySecondsReconnect.snapshotsForSave()) {
-            if (snapshot.save != null) {
+            if (snapshot.save != null && !offlineRestores.containsKey(snapshot.save.uuid)) {
                 // The disconnect callback is the last authoritative state
                 // during integrated-server shutdown, so it replaces an
                 // earlier PlayerList copy for the same UUID.
@@ -613,7 +646,8 @@ public final class SixtySecondsSaveManager {
         TeamSave s = new TeamSave();
         s.teamId = t.teamId;
         s.members = new ArrayList<>(t.members);
-        s.storedSupplies = new ArrayList<>(t.storedSupplies);
+        s.storedSupplies = t.storedSupplies.stream().map(ItemStack::copy)
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
         s.unlockedTech = new HashSet<>(t.unlockedTech);
         s.rvRespawnCooldown = t.rvRespawnCooldown;
         s.powerEndTick = t.powerEndTick;
@@ -649,10 +683,12 @@ public final class SixtySecondsSaveManager {
     }
 
     // ── NBT 读写 ──────────────────────────────────────────────────────
-    private static void writeSnapshot(ServerLevel level, SavedGame g) throws Exception {
+    private static CompoundTag encodeSnapshot(ServerLevel level, SavedGame g) {
         HolderLookup.Provider provider = level.registryAccess();
         CompoundTag root = new CompoundTag();
         root.putInt("schemaVersion", 2);
+        root.putLong("worldSeed", level.getSeed());
+        root.putLong("capturedGameTime", level.getGameTime());
         root.putString("dimension", g.dimension == null ? Level.OVERWORLD.location().toString() : g.dimension);
         root.putInt("minutes", g.minutes);
         root.putInt("dayNumber", g.dayNumber);
@@ -704,26 +740,34 @@ public final class SixtySecondsSaveManager {
         }
         root.put("players", pls);
 
-        Path path = savePath(level);
-        Path temp = path.resolveSibling(path.getFileName() + ".tmp");
-        Files.createDirectories(path.getParent());
-        try (OutputStream os = Files.newOutputStream(temp)) {
-            NbtIo.writeCompressed(root, os);
-        }
-        try {
-            Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
-            Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
-        }
+        return root;
     }
 
     private static SavedGame readSnapshot(ServerLevel level) {
-        Path path = savePath(level);
-        if (!Files.exists(path)) {
+        Path path = savePath(level).toAbsolutePath().normalize();
+        if (!AtomicFileStore.exists(path)) return null;
+        try {
+            if (!SaveIoQueue.flush(Duration.ofSeconds(10))) throw new IOException("Pending save IO timed out");
+            return AtomicFileStore.read(path, candidate -> {
+                try { return decodeSnapshot(level, candidate); }
+                catch (RuntimeException e) { throw new IOException("Invalid round snapshot " + candidate, e); }
+            });
+        } catch (Exception e) {
+            protectedSaves.add(path);
+            SixtySeconds.LOGGER.error("[60s] Could not load round save, automatic overwrites disabled for {}", path, e);
             return null;
         }
+    }
+
+    private static SavedGame decodeSnapshot(ServerLevel level, Path path) throws IOException {
         try (InputStream is = Files.newInputStream(path)) {
-            CompoundTag root = NbtIo.readCompressed(is, NbtAccounter.create(Long.MAX_VALUE));
+            CompoundTag root = NbtIo.readCompressed(is, NbtAccounter.create(64L * 1024 * 1024));
+            int version = root.getInt("schemaVersion");
+            if (root.contains("worldSeed") && root.getLong("worldSeed") != level.getSeed())
+                throw new AtomicFileStore.UnsupportedFormatException("Round save belongs to another world seed");
+            if (version > 2 || version < 0) throw new AtomicFileStore.UnsupportedFormatException("Unsupported round schema " + version);
+            if (!root.contains("phase", Tag.TAG_STRING) || !root.contains("teams", Tag.TAG_LIST)
+                    || !root.contains("players", Tag.TAG_LIST)) throw new IOException("Missing round snapshot fields");
             SavedGame g = new SavedGame();
             g.dimension = root.contains("dimension")
                     ? root.getString("dimension") : Level.OVERWORLD.location().toString();
@@ -769,9 +813,6 @@ public final class SixtySecondsSaveManager {
                 g.players.add(readPlayer((CompoundTag) t));
             }
             return g;
-        } catch (Exception e) {
-            System.err.println("[SixtySecondsSaveManager] 读取存档失败: " + e);
-            return null;
         }
     }
 

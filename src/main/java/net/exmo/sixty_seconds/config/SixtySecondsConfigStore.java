@@ -7,13 +7,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.LevelResource;
 import net.exmo.sixty_seconds.SixtySeconds;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
+import net.exmo.sixty_seconds.util.AtomicFileStore;
+import net.exmo.sixty_seconds.util.JsonFileStore;
+import net.minecraft.server.MinecraftServer;
 
 /**
  * 末日60秒模式配置的本地文件读写，<b>按当前列车地图分文件</b>：
@@ -34,6 +34,8 @@ public final class SixtySecondsConfigStore {
     /** 按地图分文件的存放目录（世界存档目录下）。 */
     public static final String MAPS_DIR = "sixty_seconds_maps";
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private record Cached(Path source, long modified, long size, long checkedAt, Optional<SixtySecondsConfig> value) {}
+    private static final java.util.Map<MinecraftServer, java.util.Map<Path, Cached>> CACHE = new java.util.WeakHashMap<>();
 
     private SixtySecondsConfigStore() {
     }
@@ -63,20 +65,40 @@ public final class SixtySecondsConfigStore {
 
     /** 读取配置：优先当前地图的按图文件，缺失时回退旧全局文件；都没有或损坏返回 empty。 */
     public static Optional<SixtySecondsConfig> load(ServerLevel level) {
+        return cached(level, true);
+    }
+
+    private static synchronized Optional<SixtySecondsConfig> cached(ServerLevel level, boolean force) {
+        Path requested = mapPath(level).orElseGet(() -> legacyPath(level));
+        var cache = CACHE.computeIfAbsent(level.getServer(), k -> new java.util.LinkedHashMap<>() {
+            @Override protected boolean removeEldestEntry(java.util.Map.Entry<Path, Cached> e) { return size() > 128; }
+        });
+        Cached previous = cache.get(requested);
+        long now = System.nanoTime();
+        if (!force && previous != null && now - previous.checkedAt < 1_000_000_000L) return previous.value;
         Optional<Path> perMap = mapPath(level);
-        if (perMap.isPresent() && Files.exists(perMap.get())) {
-            return read(perMap.get());
+        Path source = perMap.filter(AtomicFileStore::exists).orElseGet(() -> legacyPath(level));
+        Path physical = Files.isRegularFile(source) ? source : AtomicFileStore.backup(source);
+        long modified = -1, size = -1;
+        try {
+            if (Files.isRegularFile(physical)) {
+                var attributes = Files.readAttributes(physical, java.nio.file.attribute.BasicFileAttributes.class);
+                modified = attributes.lastModifiedTime().toMillis();
+                size = attributes.size();
+            }
+        } catch (IOException e) {
+            SixtySeconds.LOGGER.warn("[60s] Failed to stat map configuration {}", physical, e);
         }
-        Path legacy = legacyPath(level);
-        if (Files.exists(legacy)) {
-            return read(legacy);
-        }
-        return Optional.empty();
+        Optional<SixtySecondsConfig> value = !force && previous != null && source.equals(previous.source)
+                && modified == previous.modified && size == previous.size ? previous.value
+                : AtomicFileStore.exists(source) ? read(source) : Optional.empty();
+        cache.put(requested, new Cached(source, modified, size, now, value));
+        return value;
     }
 
     private static Optional<SixtySecondsConfig> read(Path configPath) {
-        try (BufferedReader reader = Files.newBufferedReader(configPath, StandardCharsets.UTF_8)) {
-            SixtySecondsConfig config = GSON.fromJson(reader, SixtySecondsConfig.class);
+        try {
+            SixtySecondsConfig config = JsonFileStore.read(GSON, configPath, SixtySecondsConfig.class, value -> true);
             return Optional.ofNullable(config);
         } catch (IOException | RuntimeException e) {
             SixtySeconds.LOGGER.warn("[60s] Failed to read {}: {}", configPath.getFileName(), e.toString());
@@ -86,18 +108,16 @@ public final class SixtySecondsConfigStore {
 
     /** 便捷别名：开局取当前配置。 */
     public static Optional<SixtySecondsConfig> current(ServerLevel level) {
-        return load(level);
+        return cached(level, false);
     }
 
     /** 保存到当前地图的按图文件（未加载地图时写旧全局文件）。 */
-    public static void save(ServerLevel level, SixtySecondsConfig config) {
+    public static synchronized void save(ServerLevel level, SixtySecondsConfig config) {
         Path configPath = mapPath(level).orElseGet(() -> legacyPath(level));
         try {
-            Files.createDirectories(configPath.getParent());
-            try (Writer writer = Files.newBufferedWriter(configPath, StandardCharsets.UTF_8)) {
-                GSON.toJson(config, writer);
-            }
-            net.exmo.sixty_seconds.logic.EncounterState.invalidate(level);
+            JsonFileStore.write(GSON, configPath, config);
+            CACHE.remove(level.getServer());
+            for (ServerLevel candidate : level.getServer().getAllLevels()) net.exmo.sixty_seconds.logic.EncounterState.invalidate(candidate);
             SixtySeconds.LOGGER.info("[60s] Config saved: {}", describe(level));
         } catch (IOException e) {
             SixtySeconds.LOGGER.warn("[60s] Failed to write {}: {}", configPath.getFileName(), e.toString());

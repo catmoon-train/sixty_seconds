@@ -1,6 +1,5 @@
 package net.exmo.sixty_seconds.command;
 
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.exmo.sixty_seconds.SixtySeconds;
@@ -56,6 +55,8 @@ public final class OceanCreatureCommand {
                         .then(Commands.argument("target", EntityArgument.player())
                                 .executes(ctx -> teleportToOcean(ctx.getSource(), EntityArgument.getPlayer(ctx, "target"))))));
 
+        root.then(Commands.literal("performance").requires(src -> src.hasPermission(2))
+                .executes(ctx -> performance(ctx.getSource())));
         dispatcher.register(root);
         });
     }
@@ -73,6 +74,23 @@ public final class OceanCreatureCommand {
         ctx.getSource().sendSuccess(() -> Component.translatable(
                 "command.sixty_seconds.ocean.toggle_" + (enabled ? "on" : "off"))
                 .withStyle(enabled ? ChatFormatting.GREEN : ChatFormatting.RED), true);
+        return 1;
+    }
+
+    private static int performance(CommandSourceStack source) {
+        var io = net.exmo.sixty_seconds.util.SaveIoQueue.status();
+        source.sendSuccess(() -> Component.translatable("command.sixty_seconds.performance.io",
+                String.format(java.util.Locale.ROOT, "%.2f", source.getServer().getAverageTickTimeNanos() / 1_000_000.0),
+                io.running(), io.pendingFiles(), io.failures(), io.lastMillis(), io.maxMillis()), false);
+        for (ServerLevel level : source.getServer().getAllLevels()) {
+            var budget = net.exmo.sixty_seconds.logic.AiWorkBudget.get(level);
+            var work = net.exmo.sixty_seconds.logic.TickWorkBudget.Work.values();
+            source.sendSuccess(() -> Component.translatable("command.sixty_seconds.performance.ai",
+                    level.dimension().location().toString(), level.getChunkSource().getLoadedChunksCount(),
+                    net.exmo.sixty_seconds.logic.OceanPopulation.loadedBosses(level).size(),
+                    budget.deferred(work[0]), budget.deferred(work[1]), budget.deferred(work[2]),
+                    budget.deferred(work[3]), budget.deferred(work[4]), budget.deferred(work[5])), false);
+        }
         return 1;
     }
 

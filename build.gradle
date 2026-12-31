@@ -217,3 +217,14 @@ tasks.register('checkCreaturePoses', JavaExec) {
     doFirst { workingDir.mkdirs() }
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
 }
+
+tasks.register('checkPerformanceSafety', JavaExec) {
+    group = 'verification'
+    description = 'Check serialized saves, atomic recovery, AI budgets and inline cache misses.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
+    mainClass = 'net.exmo.sixty_seconds.logic.PerformanceSafetyCheck'
+    workingDir = layout.buildDirectory.dir('performance-check').get().asFile
+    doFirst { workingDir.mkdirs() }
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+}

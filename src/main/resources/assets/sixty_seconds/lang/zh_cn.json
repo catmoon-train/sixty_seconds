@@ -4408,4 +4408,8 @@
   "building.sixty_seconds.sixty_seconds.common_empty": "空置地块",
   "key.sixty_seconds.team_ping": "队伍信号",
   "message.sixty_seconds.sixty_seconds.npc.sell_no_item": "你出售的 %s 数量不足，至少还需 %s 个。",
-  "message.sixty_seconds.sixty_seconds.npc.sold": "已收购 %s ×%s，支付 %s 游戏币。"}
+  "message.sixty_seconds.sixty_seconds.npc.sold": "已收购 %s ×%s，支付 %s 游戏币。",
+  "command.sixty_seconds.performance.io": "平均每刻 %s 毫秒，存档线程运行 %s，排队文件 %s，写入失败 %s 次，最近／最长写入 %s／%s 毫秒",
+  "command.sixty_seconds.performance.ai": "维度 %s，已加载区块 %s，Boss %s。寻路／起手／释放／召唤／弹幕／粒子累计延后 %s／%s／%s／%s／%s／%s 次",
+  "message.sixty_seconds.sixty_seconds.save_failed": "保存失败或等待超时，请查看服务端日志与存档文件权限。"
+}

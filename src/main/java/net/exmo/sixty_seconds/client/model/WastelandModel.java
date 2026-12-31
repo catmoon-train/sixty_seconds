@@ -365,6 +365,18 @@ abstract class WastelandModel<T extends SixtySecondsMonsterEntity> extends Entit
         }
     }
 
+    public void applyCombatPose(net.exmo.sixty_seconds.entity.BossMove.Kind kind, boolean windingUp, float progress) {
+        float tension = BossPoses.tension(windingUp, progress);
+        var chest = active.getChild("chest");
+        chest.xRot += tension * (kind == net.exmo.sixty_seconds.entity.BossMove.Kind.CHARGE ? .22F : -.18F);
+        for (int side : SIDES) {
+            String arm = side > 0 ? "arm_l" : "arm_r";
+            if (chest.hasChild(arm)) chest.getChild(arm).xRot -= tension * .9F;
+        }
+        var head = chest.getChild("head");
+        if (head.hasChild("jaw")) head.getChild("jaw").xRot += Math.abs(tension) * .18F;
+    }
+
     @Override public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, int color) {
         active.render(pose, buffer, light, overlay, color);
     }

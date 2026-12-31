@@ -18,5 +18,7 @@ public final class SixtySecondsBossModel extends WastelandModel<SixtySecondsBoss
         };
         int index = entity.isApex() ? APEX : variant.id;
         pose(index, stride, amount, age, yaw, pitch, hover);
+        var combat = entity.bossCombat();
+        if (combat.move() != null) applyCombatPose(combat.move().kind, combat.windingUp(), combat.progress());
     }
 }
