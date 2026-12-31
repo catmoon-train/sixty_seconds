@@ -75,6 +75,6 @@ public class SixtySecondsShelterPanelBlock extends Block {
         ServerPlayNetworking.send(serverPlayer, new OpenShelterPanelS2CPacket(
                 team.doorHp, team.doorMaxHp, team.doorLevel, team.doorBroken,
                 powerRemaining, team.storedSupplies.size(),
-                new ArrayList<>(team.unlockedTech), names, health, flags));
+                net.exmo.sixty_seconds.logic.SixtySecondsTechTree.mode(serverLevel).progress(team), names, health, flags));
     }
 }

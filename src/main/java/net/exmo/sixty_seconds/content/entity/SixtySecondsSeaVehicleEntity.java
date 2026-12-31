@@ -355,6 +355,15 @@ public class SixtySecondsSeaVehicleEntity extends Boat {
         if (held.is(ModItems.SIXTY_SECONDS_VEHICLE_REPAIR_TOOL)) repairAmount = SixtySecondsVehicleEntity.REPAIR_AMOUNT;
         else if (held.is(ModItems.SIXTY_SECONDS_VEHICLE_REPAIR_ADVANCED)) repairAmount = 30;
         else if (held.is(ModItems.SIXTY_SECONDS_VEHICLE_REPAIR_UNIVERSAL)) repairAmount = 60;
+        else if (held.is(ModItems.SEAL_PATCH.get())) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                var team = net.exmo.sixty_seconds.logic.SixtySecondsTechTree.team(serverPlayer);
+                if (net.exmo.sixty_seconds.logic.SixtySecondsTechTree.mode(serverPlayer.serverLevel())
+                        != net.exmo.sixty_seconds.logic.SixtySecondsTechTree.Mode.OCEAN
+                        || team == null || !team.unlockedTech.contains("marine_repair")) return InteractionResult.FAIL;
+            }
+            repairAmount = 10;
+        }
         if (repairAmount > 0) {
             if (!this.level().isClientSide) {
                 if (vehicleHealth() >= kind.maxHp) {

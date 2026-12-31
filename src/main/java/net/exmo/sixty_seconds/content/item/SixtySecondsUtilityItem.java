@@ -62,7 +62,7 @@ public class SixtySecondsUtilityItem extends Item {
             case RADIO -> radio(serverLevel, serverPlayer);
             case COMPASS -> compass(serverPlayer, team);
             case TOOLBOX -> toolbox(serverLevel, serverPlayer);
-            case BLUEPRINT -> blueprint(serverLevel, serverPlayer, team);
+            case BLUEPRINT -> blueprint(serverLevel, serverPlayer, SixtySecondsTechTree.team(serverPlayer));
             case ALARM -> alarm(serverPlayer, team);
             case LURE -> lure(serverPlayer, team);
             case MAGNET -> magnet(serverLevel, serverPlayer, stack);
@@ -169,12 +169,11 @@ public class SixtySecondsUtilityItem extends Item {
             return false;
         }
         List<SixtySecondsTechTree.TechNode> candidates = new ArrayList<>();
-        for (SixtySecondsTechTree.TechNode node : SixtySecondsTechTree.NODES) {
-            if (!team.unlockedTech.contains(node.id())
-                    && (node.parentId() == null || team.unlockedTech.contains(node.parentId()))
-                    && SixtySecondsTechTree.gateSatisfied(node, team.unlockedTech)) {
-                candidates.add(node);
-            }
+        var mode = SixtySecondsTechTree.mode(level);
+        if (mode == SixtySecondsTechTree.Mode.PREVIEW || !player.isAlive() || SixtySecondsStatsComponent.KEY.get(player).downed
+                || !net.exmo.sixty_seconds.bridge.GameUtils.isPlayerAliveAndSurvival(player)) return false;
+        for (var node : mode.nodes()) {
+            if (mode.eligible(node, team.unlockedTech)) candidates.add(node);
         }
         if (candidates.isEmpty()) {
             player.displayClientMessage(
@@ -186,7 +185,9 @@ public class SixtySecondsUtilityItem extends Item {
         SixtySecondsTechTree.applyUnlockSideEffects(team, node.id());
         Component name = Component.translatable("tech.sixty_seconds.sixty_seconds." + node.id());
         for (UUID uuid : team.members) {
-            if (level.getPlayerByUUID(uuid) instanceof ServerPlayer member) {
+            var member = level.getServer().getPlayerList().getPlayer(uuid);
+            if (member != null) {
+                SixtySecondsTechTree.refresh(member);
                 member.displayClientMessage(Component.translatable(
                         "message.sixty_seconds.sixty_seconds.blueprint_unlocked", name)
                         .withStyle(ChatFormatting.GREEN), false);

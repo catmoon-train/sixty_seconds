@@ -745,6 +745,23 @@ public final class ModItems {
     });
 
     // ── 海洋食材：生/熟鲨鱼肉排、生/熟触手肉 ─────────────────────────
+    private static DeferredItem<Item> shore(String name, int nutrition) {
+        return ITEMS.register(name, () -> new net.exmo.sixty_seconds.content.item.ShoreItem(nutrition));
+    }
+
+    public static final DeferredItem<Item> RAW_CRAB_MEAT = shore("raw_crab_meat", 2);
+    public static final DeferredItem<Item> COOKED_CRAB_MEAT = shore("cooked_crab_meat", 6);
+    public static final DeferredItem<Item> MARSH_EGG = shore("marsh_egg", 0);
+    public static final DeferredItem<Item> SHORE_RATION = shore("shore_ration", 10);
+    public static final DeferredItem<Item> SHELL_FLAKE = shore("shell_flake", 0);
+    public static final DeferredItem<Item> NEST_DOWN = shore("nest_down", 0);
+    public static final DeferredItem<Item> FILTER_MEMBRANE = shore("filter_membrane", 0);
+    public static final DeferredItem<Item> HEAT_HIDE = shore("heat_hide", 0);
+    public static final DeferredItem<Item> MARINE_FAT = shore("marine_fat", 0);
+    public static final DeferredItem<Item> SEAL_PATCH = shore("seal_patch", 0);
+    public static final DeferredItem<Item> VIBRATION_FILM = shore("vibration_film", 0);
+    public static final DeferredItem<Item> WRECK_LOCATOR = shore("wreck_locator", 0);
+
     public static Item SIXTY_SECONDS_RAW_SHARK_STEAK;
     public static final DeferredItem<Item> HOLD_SIXTY_SECONDS_RAW_SHARK_STEAK = ITEMS.register("sixty_seconds_raw_shark_steak", () -> {
         SIXTY_SECONDS_RAW_SHARK_STEAK = new Item(new Item.Properties().stacksTo(16).food(

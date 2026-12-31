@@ -15,6 +15,8 @@ final class ExpeditionLayout {
     private final int w, d, damage, room;
     private final Block voidBlock, wall, stripe;
     private final String salvage;
+    private boolean extended;
+    private int cabins;
 
     private ExpeditionLayout(ExpeditionTheme theme, boolean wet, long seed, boolean alternate) {
         this.theme = theme;
@@ -31,7 +33,13 @@ final class ExpeditionLayout {
     }
 
     static RuinPlan.Layout build(ExpeditionTheme theme, boolean wet, long seed, boolean alternate) {
+        return build(theme, wet, seed, alternate, 5);
+    }
+
+    static RuinPlan.Layout build(ExpeditionTheme theme, boolean wet, long seed, boolean alternate, int version) {
         var site = new ExpeditionLayout(theme, wet, seed, alternate);
+        site.extended = version >= 6;
+        site.cabins = 1 + Math.floorMod(OceanGeneration.mix(seed ^ 0xCA81L), 3);
         site.build();
         return site.plan;
     }
@@ -88,6 +96,11 @@ final class ExpeditionLayout {
         for (int z = -9; z < d - 6; z += 4) at(0, -1, z, SEA_LANTERN);
         if (wet) underwater();
         else surface();
+        if (extended) {
+            if (theme.land >= 56) district();
+            if (wet && theme.land >= 56) seabedEquipment();
+            for (int n = 0; n < cabins; n++) cabin(n);
+        }
         // 三次灾损分别封闭东道、切断东道北口或堵住西侧捷径。中轴始终留三格。
         int side = damage == 2 ? -9 : 9;
         int breakZ = damage == 1 ? -6 : 1;
@@ -120,7 +133,7 @@ final class ExpeditionLayout {
             plan.step(new BlockPos(x, i, 10 - i), Direction.NORTH);
             plan.step(new BlockPos(x, i, -9 + i), Direction.SOUTH);
         }
-        fill(-10, 3, -5, -8, 3, 6, theme == ExpeditionTheme.SHELTER ? GRAY_WOOL : stripe);
+        fill(-10, 3, -5, -8, 3, 6, theme == ExpeditionTheme.SHELTER ? GRAY_WOOL : theme.land >= 56 ? wall : stripe);
         for (int z : new int[]{-5, 6}) for (int x : new int[]{-11, -7}) {
             fill(x, 0, z, x, 3, z, POLISHED_DEEPSLATE);
             at(x, 4, z, SHROOMLIGHT);
@@ -195,6 +208,222 @@ final class ExpeditionLayout {
                 fill(8, -1, -8, 10, -1, 8, IRON_BLOCK);
             }
         }
+    }
+
+    // 支舱不增加箱位，侧门接入外圈。三处占地分别在入口两翼和目标房西侧。
+    // 地貌专属机械和事故痕迹。贯通东侧上浮井的通道最后回切。
+    private void seabedEquipment() {
+        int side = alternate ? 1 : -1;
+        switch (theme) {
+            case NURSERY -> { // 藻粮收割轨
+                for (int x : new int[]{-10,10}) for (int z = -7; z <= 7; z++) {
+                    at(x,-1,z,WAXED_CUT_COPPER);
+                    if (z % 2 == 0) fill(x,3,z,x,4,z,DRIED_KELP_BLOCK);
+                }
+            }
+            case FILTER -> { // 幽匿监听阵列
+                fill(-1,-1,-8,1,-1,8,GRAY_WOOL);
+                for (int z = -6; z <= 6; z += 3) {
+                    fill(3,3,z,6,3,z,SCULK);
+                    at(side * 4,4,z,SCULK_CATALYST);
+                }
+            }
+            case WARD -> { // 管虫观测环
+                for (int x = -10; x <= 10; x++) for (int z = -8; z <= 8; z++) {
+                    int r = x*x+z*z;
+                    if (r >= 46 && r <= 65 && z * side < 7) at(x,6,z,CYAN_STAINED_GLASS);
+                }
+            }
+            case TANK, DESAL -> {
+                for (int x : new int[]{-8,8}) for (int z = -6; z <= 6; z += 3)
+                    fill(x,3,z,x,4,z,theme == ExpeditionTheme.TANK ? WET_SPONGE : DEAD_BUBBLE_CORAL_BLOCK);
+            }
+            case MONITOR -> {
+                for (int h = 0; h < 10; h++) {
+                    at(side*8,h,-4,PRISMARINE_BRICKS);
+                    at(side*8+1,h,-4,h % 3 == 0 ? SEA_LANTERN : DARK_PRISMARINE);
+                }
+                fill(-7,7,-4,7,7,-4,LIGHT_BLUE_STAINED_GLASS);
+            }
+            case FREIGHT -> { // 轮斗与断臂
+                for (int n = 0; n < 20; n++) {
+                    double a = n * Math.PI / 10;
+                    at(side*8,6+(int)Math.round(4*Math.sin(a)),(int)Math.round(4*Math.cos(a)),n%3 == 0 ? stripe : wall);
+                }
+                fill(-9,10,0,9,10,0,OXIDIZED_COPPER);
+            }
+            case DRILL -> { // 潜艇维修坞
+                hull(0,6,11,true);
+                fill(side*12,0,-5,side*12,3,-1,WATER);
+            }
+            case RADIO -> {
+                for (int x = -12; x <= 12; x++) {
+                    at(x,6,x/3,STRIPPED_SPRUCE_LOG);
+                    if (x % 4 == 0) at(x,7,x/3,MOSS_BLOCK);
+                }
+            }
+            case GEOTHERMAL, REFINERY, SLUICE -> {
+                for (int z = -8; z <= 8; z++) for (int x : new int[]{-9,9}) {
+                    at(x,4,z,theme == ExpeditionTheme.SLUICE ? MUD_BRICKS : WEATHERED_COPPER);
+                    if (z % 3 == 0) at(x,3,z,side*x > 0 ? SHROOMLIGHT : POLISHED_BASALT);
+                }
+            }
+            case FIRE -> {
+                for (int x : new int[]{-10,10}) for (int z : new int[]{-5,5})
+                    fill(x,0,z,x,10,z,DEEPSLATE_BRICKS);
+                fill(-10,10,-5,10,10,5,DEEPSLATE_TILES);
+                fill(side*6-2,3,-3,side*6+2,10,3,WATER);
+            }
+            case MINE, RADAR -> {
+                for (int n = 0; n < 8; n++) {
+                    fill(side*(3+n),5+n,-2,side*(3+n),6+n,1,wall);
+                    at(side*(3+n),6+n,1,stripe);
+                }
+            }
+            default -> { } // 穹顶和旧车站沿用主体几何
+        }
+    }
+
+    private void cabin(int index) {
+        int x = index == 1 ? 10 : -10, z = index == 2 ? -d + 5 : d - 9;
+        fill(x - 2, 0, z - 2, x + 2, 3, z + 2, wall);
+        fill(x - 1, 0, z - 1, x + 1, 2, z + 1, voidBlock);
+        fill(x - 1, 0, z - 2, x + 1, 2, z + 2, voidBlock);
+        fill(x - 2, 2, z, x + 2, 2, z, CYAN_STAINED_GLASS);
+        fill(x - 1, 0, z, x + 1, 2, z, voidBlock);
+        at(x, 3, z, SEA_LANTERN);
+        at(x - 1, 0, z, stripe);
+    }
+
+    // 两翼功能区按原用途建造。设备检修口与倒塌方向独立，中央通道和暖灯出口留空。
+    private void district() {
+        int sign = alternate ? 1 : -1;
+        int h = wet ? 9 : 14;
+        for (int s : new int[]{1, -1}) {
+            int x = s * (w - 4);
+            switch (theme) {
+                case HOTEL -> {
+                    if (wet) {
+                        for (int y = 0; y <= 8; y++) {
+                            int r = (int) Math.sqrt(81 - y * y);
+                            for (int dx = -r; dx <= r; dx++) {
+                                int dz = (int) Math.sqrt(r * r - dx * dx);
+                                for (int z : new int[]{dz, -dz}) if (y > 2 && (dx * sign < 2 || y < 6))
+                                    at(s * 8 + dx, y, z, LIGHT_BLUE_STAINED_GLASS);
+                            }
+                        }
+                    } else {
+                        for (int y = 0; y <= 12; y += 4) {
+                            fill(x - 3, y + 3, -7, x + 3, y + 3, 7, wall);
+                            for (int z = -7; z <= 7; z += 4) fill(x - 3, y, z, x + 3, y + 2, z, stripe);
+                            fill(x - 1, y, -7, x + 1, y + 2, 7, voidBlock);
+                        }
+                        fill(x - 3, 3, -1, x + 3, 3, 1, AIR);
+                        fill(x - 2, -1, -4, x + 2, -1, 4, WATER);
+                        fill(x - 2, -2, -4, x + 2, -2, 4, wall);
+                    }
+                }
+                case SLUICE, DESAL, TANK, FILTER -> {
+                    if (theme == ExpeditionTheme.TANK) silo(x, 1, h);
+                    else {
+                        trough(x - 2, x + 2, wet || theme != ExpeditionTheme.FILTER ? WATER : MUD);
+                        for (int z = -7; z <= 7; z += 3) {
+                            fill(x - 3, 0, z, x - 3, 5, z, wall);
+                            fill(x + 3, 0, z, x + 3, 5, z, wall);
+                            fill(x - 3, 5, z, x + 3, 5, z, stripe);
+                        }
+                        if (theme == ExpeditionTheme.DESAL) fill(x - 3, 3, -7, x + 3, 4, 7, WHITE_STAINED_GLASS);
+                        if (theme == ExpeditionTheme.FILTER) fill(x - 1, -1, -7, x + 1, -1, 7, stripe);
+                    }
+                    fill(x - 2, 0, sign * s * 5, x + 2, 2, sign * s * 5, stripe);
+                }
+                case RADAR, RADIO, MONITOR -> {
+                    int top = s == sign ? h : 5;
+                    fill(x, 0, 0, x, top, 0, wall);
+                    for (int k = -3; k <= 3; k++) {
+                        at(x + k, top - 1 + k * k / 4, 0, stripe);
+                        at(x, top - 1 + k * k / 4, k, stripe);
+                    }
+                    at(x, top + 1, 0, SEA_LANTERN);
+                    if (s == sign) fill(-Math.abs(x), top - 3, 0, Math.abs(x), top - 3, 0, wall);
+                    if (theme == ExpeditionTheme.RADIO) for (int z : new int[]{-5,5})
+                        fill(x - 3, 4, z, x + 3, 4, z, SPRUCE_PLANKS);
+                }
+                case WARD, NURSERY -> {
+                    if (theme == ExpeditionTheme.WARD && !wet) clinic(x, 0);
+                    else for (int z = -7; z <= 7; z += 2) {
+                        fill(x - 3, 0, z, x + 3, 0, z, wet ? PRISMARINE_BRICKS : MOSS_BLOCK);
+                        fill(x - 3, 1, z, x + 3, 1, z, stripe);
+                        fill(x - 3, 5, z, x + 3, 5, z + 1, GLASS);
+                        fill(x - 1, 0, z, x + 1, 2, z, voidBlock);
+                    }
+                    fill(x - 3, 0, s * sign * 3, x + 3, 2, s * sign * 3, voidBlock);
+                }
+                case TRANSIT, FREIGHT -> {
+                    int y = sign == s ? 0 : 4;
+                    fill(x - 2, y, -7, x + 2, y + 3, 7, wall);
+                    fill(x - 2, y + 2, -6, x + 2, y + 2, 6, stripe);
+                    fill(x - 1, y, -7, x + 1, y + 2, 7, voidBlock);
+                    fill(x - 2, y, -2, x + 2, y + 2, 0, voidBlock);
+                    for (int dx : new int[]{-2, 2}) fill(x + dx, -1, -8, x + dx, y - 1, 8, POLISHED_ANDESITE);
+                }
+                case REFINERY, GEOTHERMAL, FIRE -> {
+                    silo(x, -3, s == sign ? h : 6);
+                    fill(x - 1, 0, 6, x + 1, 7, 7, wall);
+                    fill(x - 1, 7, -3, x + 1, 7, 6, stripe);
+                    if (theme == ExpeditionTheme.GEOTHERMAL) fill(x - 1, 8, 6, x + 1, 8, 7, MAGMA_BLOCK);
+                    if (theme == ExpeditionTheme.FIRE) fill(x - 2, 1, 6, x + 2, 2, 7, voidBlock);
+                }
+                case MINE, DRILL -> {
+                    for (int z : new int[]{-5, 5}) for (int dx : new int[]{-3, 3})
+                        fill(x + dx, 0, z, x + dx, h, z, wall);
+                    fill(x - 3, h, -5, x + 3, h, 5, stripe);
+                    for (int k = 0; k <= 3; k++) fill(x-k, 2+k*2, -k, x+k, 3+k*2, k, wall);
+                    fill(x, 0, 0, x, h, 0, stripe);
+                    if (s == sign) fill(x - 3, 0, -6, x + 3, 2, -5, wall);
+                }
+                default -> throw new IllegalStateException(theme.name());
+            }
+        }
+        if (wet) {
+            fill(-1, 0, -12, 1, 2, d - 7, WATER);
+            fill(-12, 0, sign * 4, 12, 2, sign * 4, WATER);
+        }
+    }
+
+    static RuinPlan.Layout remnant(ExpeditionTheme theme, long seed, boolean wet) {
+        var r = new ExpeditionLayout(theme, wet, seed, (seed & 1) != 0);
+        r.fill(-4, -1, -3, 4, -1, 3, theme.shell);
+        int side = r.alternate ? -3 : 3;
+        switch (theme) {
+            case DOCK, TRANSIT, FREIGHT, SHIP, FROST -> {
+                for (int x : new int[]{-3,3}) r.fill(x,0,-2,x,1,2,theme.stripe);
+                r.fill(-3,0,-2,3,1,-2,theme.shell);
+                r.fill(side,2,-2,side,4,-2,theme.shell);
+            }
+            case NURSERY, DESAL, FILTER, FARM, WARD -> {
+                for (int z : new int[]{-2,1}) r.fill(-3,0,z,-1,1,z,theme.stripe);
+                r.fill(-3,2,-2,-3,2,1,theme.shell);
+                r.fill(3,0,-2,3,3,-2,theme.shell);
+            }
+            case MONITOR, RADAR, RADIO, WIND, SLUICE, SHELTER -> {
+                r.fill(side,0,0,side,6,0,theme.shell);
+                r.fill(-3,5,0,3,5,0,theme.stripe);
+                r.at(side,7,0,SEA_LANTERN);
+            }
+            case TANK, REFINERY, GEOTHERMAL, FIRE, FOUNDRY, DRILL -> {
+                r.fill(-3,0,-2,3,2,-1,theme.shell);
+                r.fill(side,0,-1,side,3,1,theme.stripe);
+                r.fill(-1,0,-2,1,1,-1,r.voidBlock);
+            }
+            default -> {
+                for (int x : new int[]{-3,3}) r.fill(x,0,-2,x,3,2,theme.shell);
+                r.fill(-3,3,-2,3,3,1,theme.stripe);
+                r.fill(side,2,0,side,3,2,r.voidBlock);
+            }
+        }
+        r.stock(-2,0,2,theme.cargo,false);
+        return r.plan;
     }
 
     private void trough(int left, int right, Block liquid) {
@@ -325,6 +554,7 @@ final class ExpeditionLayout {
             case SHIP, FROST -> WHITE_WOOL;
             case FOUNDRY -> POLISHED_BASALT;
             case SHELTER -> DEEPSLATE_BRICKS;
+            default -> stripe;
         };
         fill(-5, 0, back + 1, 5, 1, back + 1, equipment);
         for (int x : new int[]{-5, 0, 5}) at(x, 2, back + 1, stripe);

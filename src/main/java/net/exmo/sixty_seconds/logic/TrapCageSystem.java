@@ -48,6 +48,7 @@ public final class TrapCageSystem {
         }
         List<BlockPos> invalid = new ArrayList<>();
         for (BlockPos pos : positions) {
+            if (!level.hasChunkAt(pos)) continue;
             BlockEntity be = level.getBlockEntity(pos);
             if (!(be instanceof TrapCageBlockEntity cage)) {
                 invalid.add(pos);
@@ -161,7 +162,10 @@ public final class TrapCageSystem {
                 net.minecraft.world.entity.EntityType.CAMEL);
 
         for (net.minecraft.world.entity.EntityType<?> type : animalTypes) {
-            level.getEntities(type, e -> true).forEach(e -> e.discard());
+            level.getEntities(type, e -> e.getPersistentData().hasUUID("60sCageOwner")
+                    && EncounterState.current(e, EncounterState.book(level))
+                    && !(e instanceof net.minecraft.world.entity.TamableAnimal pet && pet.isTame())
+                    && !(e instanceof net.minecraft.world.entity.animal.horse.AbstractHorse horse && horse.isTamed())).forEach(e -> e.discard());
         }
     }
 }

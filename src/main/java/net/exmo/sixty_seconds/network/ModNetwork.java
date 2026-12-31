@@ -31,7 +31,7 @@ public final class ModNetwork {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("1");
+        PayloadRegistrar registrar = event.registrar("2");
         registrar.playToServer(BreakInExecuteC2SPacket.ID, adapt(BreakInExecuteC2SPacket.CODEC), (payload, ctx) -> handleC2S(payload, ctx));
         registrar.playToClient(ComponentSyncS2CPacket.ID, adapt(ComponentSyncS2CPacket.CODEC), (payload, ctx) -> handleS2C(payload, ctx));
         registrar.playToClient(CreateClientMarkingAreaPacket.ID, adapt(CreateClientMarkingAreaPacket.CODEC), (payload, ctx) -> handleS2C(payload, ctx));

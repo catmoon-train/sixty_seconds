@@ -201,11 +201,16 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
                 for (Direction dir : Direction.Plane.HORIZONTAL) {
                     BlockPos next = pos.relative(dir);
                     queue.addLast(next);
-                    if (steps.contains(next) && clear(pos.above(2))) queue.addLast(next.above());
-                    if (steps.contains(below) && clear(next.above())) queue.addLast(next.below());
+                    if (ascends(next, dir) && clear(pos.above(2))) queue.addLast(next.above());
+                    if (ascends(below, dir.getOpposite()) && clear(next.above())) queue.addLast(next.below());
                 }
             }
             return seen;
+        }
+
+        private boolean ascends(BlockPos pos, Direction direction) {
+            return steps.contains(pos) && getBlockState(pos).is(Blocks.STONE_BRICK_STAIRS)
+                    && getBlockState(pos).getValue(net.minecraft.world.level.block.StairBlock.FACING) == direction;
         }
 
         private boolean passable(BlockPos pos, boolean submerged) {

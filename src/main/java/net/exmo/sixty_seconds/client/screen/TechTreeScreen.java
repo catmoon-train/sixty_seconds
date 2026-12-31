@@ -61,6 +61,7 @@ public class TechTreeScreen extends Screen {
     private Set<String> unlocked;
     /** 只读预览：非 60s 对局打开（研究台冒险模式），可查看科技树但禁止解锁。 */
     private boolean readonly;
+    private SixtySecondsTechTree.Mode mode;
     /** 世界坐标空间中的节点矩形：id → {x, y, w, h} */
     private final Map<String, int[]> worldRects = new LinkedHashMap<>();
     /** 整个世界空间布局的边界 */
@@ -95,17 +96,21 @@ public class TechTreeScreen extends Screen {
 
     public TechTreeScreen(OpenTechTreeS2CPacket data) {
         super(Component.translatable("message.sixty_seconds.sixty_seconds.tech_title"));
-        this.unlocked = new HashSet<>(Arrays.asList(data.unlockedIds()));
-        this.readonly = data.readonly();
-        for (var recipe : SixtySecondsRecipes.all()) {
-            techUnlocks.computeIfAbsent(recipe.techId(), k -> new ArrayList<>())
-                    .add(new Unlock(SixtySecondsRecipes.outputStack(recipe), recipe.station()));
-        }
+        refresh(data);
     }
 
     public void refresh(OpenTechTreeS2CPacket data) {
         this.unlocked = new HashSet<>(Arrays.asList(data.unlockedIds()));
-        this.readonly = data.readonly();
+        if (mode == data.mode()) return;
+        this.mode = data.mode();
+        this.readonly = mode == SixtySecondsTechTree.Mode.PREVIEW;
+        techUnlocks.clear();
+        for (var recipe : SixtySecondsRecipes.all()) {
+            if (!mode.includes(recipe.techId())) continue;
+            techUnlocks.computeIfAbsent(recipe.techId(), k -> new ArrayList<>())
+                    .add(new Unlock(SixtySecondsRecipes.outputStack(recipe), recipe.station()));
+        }
+        computeWorldLayout();
     }
 
     // ── 布局计算（世界空间）────────────────────────────────────────
@@ -113,7 +118,7 @@ public class TechTreeScreen extends Screen {
     /** 当前页签下展示的节点（按大类过滤）。 */
     private List<TechNode> visibleNodes() {
         List<TechNode> list = new ArrayList<>();
-        for (TechNode n : SixtySecondsTechTree.NODES) {
+        for (TechNode n : mode.nodes()) {
             if (n.category().equals(activeCategory)) {
                 list.add(n);
             }
@@ -160,12 +165,12 @@ public class TechTreeScreen extends Screen {
     }
 
     /** 大类内深度：沿 parent 链上溯，遇到跨大类的门控父节点即停（门控节点在别的页签展示）。 */
-    private static int depth(TechNode node) {
+    private int depth(TechNode node) {
         int d = 0;
         String parent = node.parentId();
         while (parent != null) {
             TechNode p = SixtySecondsTechTree.byId(parent);
-            if (p == null || !p.category().equals(node.category())) break;
+            if (!mode.includes(parent) || p == null || !p.category().equals(node.category())) break;
             d++;
             parent = p.parentId();
         }
@@ -276,8 +281,8 @@ public class TechTreeScreen extends Screen {
 
     private boolean available(TechNode node, int scrap) {
         if (unlocked.contains(node.id())) return false;
-        boolean parentOk = node.parentId() == null || unlocked.contains(node.parentId());
-        return parentOk && SixtySecondsTechTree.gateSatisfied(node, unlocked) && scrap >= node.scrapCost();
+        boolean parentOk = !mode.needs(node.parentId(), unlocked);
+        return parentOk && mode.gateSatisfied(node, unlocked) && scrap >= node.scrapCost();
     }
 
     // ── 鼠标事件 ──────────────────────────────────────────────────
@@ -472,8 +477,8 @@ public class TechTreeScreen extends Screen {
         int sh = (int) (wr[3] * zoom);
 
         boolean isUnlocked = unlocked.contains(node.id());
-        boolean parentOk = (node.parentId() == null || unlocked.contains(node.parentId()))
-                && SixtySecondsTechTree.gateSatisfied(node, unlocked);
+        boolean parentOk = (!mode.needs(node.parentId(), unlocked))
+                && mode.gateSatisfied(node, unlocked);
         boolean canBuy = available(node, scrap);
 
         // 卡片背景
@@ -575,7 +580,7 @@ public class TechTreeScreen extends Screen {
                 .withStyle(ChatFormatting.GOLD));
         lines.add(Component.translatable("tech.sixty_seconds.sixty_seconds." + hovered.id() + ".desc")
                 .withStyle(ChatFormatting.GRAY));
-        if (hovered.parentId() != null && !unlocked.contains(hovered.parentId())) {
+        if (mode.needs(hovered.parentId(), unlocked)) {
             lines.add(Component.translatable("message.sixty_seconds.sixty_seconds.tech_requires",
                     Component.translatable("tech.sixty_seconds.sixty_seconds." + hovered.parentId()))
                     .withStyle(ChatFormatting.RED));
@@ -583,19 +588,16 @@ public class TechTreeScreen extends Screen {
         // 额外前置（「前置：A 和 B」里的 B，parentId 之外）：未解锁的逐条列出
         for (String extra : SixtySecondsTechTree.EXTRA_REQUIREMENTS
                 .getOrDefault(hovered.id(), List.of())) {
-            if (!unlocked.contains(extra)) {
+            if (mode.needs(extra, unlocked)) {
                 lines.add(Component.translatable("message.sixty_seconds.sixty_seconds.tech_requires",
                         Component.translatable("tech.sixty_seconds.sixty_seconds." + extra))
                         .withStyle(ChatFormatting.RED));
             }
         }
-        // 特殊门控提示（综合补剂=医疗全解锁 / 神秘技术=全树75%）
-        if (!SixtySecondsTechTree.gateSatisfied(hovered, unlocked)
-                && ("omni_tonic".equals(hovered.id()) || "sacrifice_1".equals(hovered.id()))) {
-            String gateKey = "omni_tonic".equals(hovered.id())
-                    ? "message.sixty_seconds.sixty_seconds.tech_gate_medical"
-                    : "message.sixty_seconds.sixty_seconds.tech_gate_mystic";
-            lines.add(Component.translatable(gateKey).withStyle(ChatFormatting.RED));
+        var gate = mode.gate(hovered.id(), unlocked);
+        if (gate.total() > 0) {
+            lines.add(Component.translatable("tech.sixty_seconds.gate." + hovered.id(), gate.have(), gate.total(), gate.required())
+                    .withStyle(gate.met() ? ChatFormatting.GREEN : ChatFormatting.RED));
         }
         if (!unlocked.contains(hovered.id())) {
             lines.add(Component.translatable("message.sixty_seconds.sixty_seconds.tech_cost", hovered.scrapCost())
@@ -634,7 +636,7 @@ public class TechTreeScreen extends Screen {
         // 顶部标题栏
         g.fill(0, 0, this.width, 32, HUD_BG);
         g.drawCenteredString(this.font,
-                this.title.copy().withStyle(ChatFormatting.BOLD),
+                this.title.copy().append("  " + unlocked.size() + "/" + mode.nodes().size()).withStyle(ChatFormatting.BOLD),
                 this.width / 2, 8, GOLD);
         // 只读预览标记（右上角）
         if (readonly) {

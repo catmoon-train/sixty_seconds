@@ -140,6 +140,10 @@ public final class SixtySecondsIslands {
         final java.util.concurrent.atomic.LongAdder patrolPaths = new java.util.concurrent.atomic.LongAdder();
     }
 
+    public static BlockPos nearestRuin(ServerLevel level, BlockPos from) {
+        return SixtySeconds.isOcean(level) ? OceanRuinPlanner.nearest(OceanGeneration.of(level), from) : null;
+    }
+
     public static void recordPatrolPath(ServerLevel level) {
         var data = STATES.get(level);
         if (data != null) data.patrolPaths.increment();
@@ -154,7 +158,8 @@ public final class SixtySecondsIslands {
         }
         return Component.translatable("command.sixty_seconds.ocean.generation_stats", data.save.terrainVersion,
                 data.generated.sum(), data.generationNanos.sum() / 1_000_000, data.patrolPaths.sum(),
-                level.getChunkSource().getLoadedChunksCount(), active);
+                level.getChunkSource().getLoadedChunksCount(), active, OceanRuinPlanner.cacheSize(),
+                String.format(java.util.Locale.ROOT, "%.2f", level.getServer().getAverageTickTimeNanos() / 1_000_000.0));
     }
 
     /** 一次在途的扬帆去程：目的岛、到期 tick、出发坐标（结算航程消耗用）。 */

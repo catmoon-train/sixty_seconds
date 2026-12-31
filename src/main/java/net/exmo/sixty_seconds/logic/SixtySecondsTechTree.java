@@ -1,5 +1,7 @@
 package net.exmo.sixty_seconds.logic;
 
+import net.exmo.sixty_seconds.SixtySeconds;
+import net.exmo.sixty_seconds.bridge.SixtySecGameWorldComponent;
 import net.exmo.sixty_seconds.bridge.GameUtils;
 import net.exmo.sixty_seconds.SixtySecondsMod;
 import net.exmo.sixty_seconds.component.SixtySecondsStatsComponent;
@@ -30,8 +32,8 @@ import java.util.UUID;
  * <b>解锁费用按节点级别递增</b>（{@link #costOf}，以第一天全队约可搜到 40 个废料为基准：
  * I 级 3 / II 级 6 / III 级 10 / IV 级 14 / V 级 18；工作环境与神秘技术单列）；
  * 跨分支门控（如需先解锁「更好的工作环境-N」）也用 parentId 表达——分支首节点的
- * parent 指向门控节点。两个特殊门控见 {@link #gateSatisfied}：综合补剂=医疗大类全解锁；
- * 神秘技术=全树 75%。入口：{@code /60s tech} 打开科技树界面。
+ * parent 指向门控节点。特殊门控见 {@link Mode#gateSatisfied}，综合补剂要求基础医疗全开，
+ * 神秘技术要求非神秘节点的 45%。入口：{@code /60s tech} 打开科技树界面。
  */
 public final class SixtySecondsTechTree {
 
@@ -48,7 +50,7 @@ public final class SixtySecondsTechTree {
      * 名称/描述用 {@code tech.sixty_seconds.sixty_seconds.<id>} 键。
      * category 为展示大类 id（{@code techcat.sixty_seconds.sixty_seconds.<category>} 键）。
      */
-    public record TechNode(String id, int scrapCost, String parentId, String category) {
+    public record TechNode(String id, int scrapCost, String parentId, String category, boolean oceanOnly) {
     }
 
     /** 展示大类顺序（科技树界面标签页）。 */
@@ -61,11 +63,13 @@ public final class SixtySecondsTechTree {
     public static final List<TechNode> NODES = buildNodes();
 
     /**
-     * 额外前置（parentId 之外还要解锁的节点，两端共用，见 {@link #gateSatisfied}）：
+     * 额外前置（parentId 之外还要解锁的节点，两端共用，见 {@link Mode#gateSatisfied}）：
      * 用于「前置：A 和 B」的节点——A 走 parentId 画在主干链上，B 记在这里。
      * 未解锁的额外前置会在科技树 tooltip 里逐条列出。
      */
     public static final java.util.Map<String, List<String>> EXTRA_REQUIREMENTS = java.util.Map.ofEntries(
+            java.util.Map.entry("marine_repair", List.of("boat_2", "materials_2")),
+            java.util.Map.entry("wreck_survey", List.of("power_2", "work_env_2")),
             java.util.Map.entry("arrow_craft_2", List.of("archery_2")),
             java.util.Map.entry("arrow_craft_3", List.of("archery_2")),
             // ── 枪械线 ────────────────────────────────────────────────
@@ -129,7 +133,7 @@ public final class SixtySecondsTechTree {
         chain(list, "medical", "work_env_1", "tonics_1", "tonics_2");
         chain(list, "medical", "work_env_1", "sanity_1", "sanity_2", "sanity_4");
         chain(list, "medical", "work_env_1", "decontam_1", "decontam_2", "decontam_3");
-        // 综合补剂：需医疗大类其余节点全部解锁（特殊门控，见 gateSatisfied）
+        // 综合补剂：需基础医疗节点全部解锁（特殊门控，见 gateSatisfied）
         chain(list, "medical", null, "omni_tonic");
         // 永久增益（前置：全能补剂）
         chain(list, "medical", "omni_tonic", "permanent_boost_1", "permanent_boost_2");
@@ -192,6 +196,9 @@ public final class SixtySecondsTechTree {
         chain(list, "mystic", "sacrifice_2", "revival_totem");
         chain(list, "mystic", "mystic_plants", "mystic_fruit_1");
         chain(list, "mystic", "mystic_fruit_1", "mystic_fruit_2");
+        list.add(new TechNode("coastal_processing", 5, "cooking_2", "cooking", true));
+        list.add(new TechNode("marine_repair", 8, "vehicle_repair", "transport", true));
+        list.add(new TechNode("wreck_survey", 10, "tools_3", "survival", true));
         return List.copyOf(list);
     }
 
@@ -199,7 +206,7 @@ public final class SixtySecondsTechTree {
     private static void chain(List<TechNode> list, String category, String gate, String... ids) {
         String parent = gate;
         for (String id : ids) {
-            list.add(new TechNode(id, costOf(id), parent, category));
+            list.add(new TechNode(id, costOf(id), parent, category, false));
             parent = id;
         }
     }
@@ -303,60 +310,81 @@ public final class SixtySecondsTechTree {
         return null;
     }
 
-    public static boolean isUnlocked(SixtySecondsState.TeamData team, String techId) {
-        return team != null && team.unlockedTech.contains(techId);
+    private static final List<TechNode> COMMON = NODES.stream().filter(n -> !n.oceanOnly()).toList();
+
+    public enum Mode {
+        PREVIEW, NORMAL, OCEAN;
+
+        public List<TechNode> nodes() { return this == NORMAL ? COMMON : NODES; }
+
+        public boolean includes(String id) {
+            TechNode n = byId(id);
+            return n != null && (!n.oceanOnly() || this != NORMAL);
+        }
+
+        public List<String> progress(SixtySecondsState.TeamData team) {
+            if (this == PREVIEW || team == null) return List.of();
+            return nodes().stream().map(TechNode::id).filter(team.unlockedTech::contains).toList();
+        }
+
+        public boolean needs(String id, Set<String> done) {
+            return id != null && includes(id) && !done.contains(id);
+        }
+
+        public boolean eligible(TechNode node, Set<String> done) {
+            return this != PREVIEW && node != null && needs(node.id(), done)
+                    && !needs(node.parentId(), done) && gateSatisfied(node, done);
+        }
+
+        public Gate gate(String id, Set<String> done) {
+            int total = 0, have = 0;
+            for (var other : nodes()) {
+                boolean counts = switch (id) {
+                    case "omni_tonic" -> other.category().equals("medical") && !other.id().equals(id)
+                            && !other.id().startsWith("permanent_boost_");
+                    case "aircraft_1" -> other.category().equals("transport") && !other.id().startsWith("aircraft_");
+                    case "sacrifice_1" -> !other.category().equals("mystic");
+                    default -> false;
+                };
+                if (counts) {
+                    total++;
+                    if (done.contains(other.id())) have++;
+                }
+            }
+            double ratio = id.equals("aircraft_1") ? AIRCRAFT_GATE_RATIO : id.equals("sacrifice_1") ? MYSTIC_GATE_RATIO : 1;
+            return new Gate(have, total, (int) Math.ceil(total * ratio));
+        }
+
+        public boolean gateSatisfied(TechNode node, Set<String> done) {
+            if (!includes(node.id())) return false;
+            for (String extra : EXTRA_REQUIREMENTS.getOrDefault(node.id(), List.of()))
+                if (needs(extra, done)) return false;
+            return switch (node.id()) {
+                case "omni_tonic", "aircraft_1", "sacrifice_1" -> gate(node.id(), done).met();
+                default -> true;
+            };
+        }
     }
 
-    /**
-     * 特殊门控（parentId 之外的额外条件，两端共用）：
-     * <ul>
-     *   <li>{@link #EXTRA_REQUIREMENTS} —— 「前置：A 和 B」里的第二个前置；</li>
-     *   <li>{@code omni_tonic} —— 医疗大类其余节点全部解锁；</li>
-     *   <li>{@code aircraft_1} —— 交通大类节点解锁数 ≥ 70%；</li>
-     *   <li>神秘技术大类首节点（{@code sacrifice_1}）—— 非神秘节点解锁数 ≥ 45%。</li>
-     * </ul>
-     */
-    public static boolean gateSatisfied(TechNode node, Set<String> unlocked) {
-        if (!unlocked.containsAll(EXTRA_REQUIREMENTS.getOrDefault(node.id(), List.of()))) {
-            return false;
-        }
-        if ("omni_tonic".equals(node.id())) {
-            for (TechNode other : NODES) {
-                if ("medical".equals(other.category()) && !other.id().equals(node.id())
-                        && !unlocked.contains(other.id())) {
-                    return false;
-                }
-            }
-            return true;
-        }
-        if ("aircraft_1".equals(node.id())) {
-            int total = 0;
-            int have = 0;
-            for (TechNode other : NODES) {
-                if ("transport".equals(other.category()) && !other.id().equals("aircraft_1")
-                        && !other.id().equals("aircraft_2") && !other.id().equals("aircraft_3")) {
-                    total++;
-                    if (unlocked.contains(other.id())) {
-                        have++;
-                    }
-                }
-            }
-            return have >= (int) Math.ceil(total * AIRCRAFT_GATE_RATIO);
-        }
-        if ("sacrifice_1".equals(node.id())) {
-            int total = 0;
-            int have = 0;
-            for (TechNode other : NODES) {
-                if (!"mystic".equals(other.category())) {
-                    total++;
-                    if (unlocked.contains(other.id())) {
-                        have++;
-                    }
-                }
-            }
-            return have >= (int) Math.ceil(total * MYSTIC_GATE_RATIO);
-        }
-        return true;
+    public record Gate(int have, int total, int required) {
+        public boolean met() { return have >= required; }
+    }
+
+    public static Mode mode(ServerLevel hint) {
+        ServerLevel main = SixtySecondsSaveManager.currentGameLevel(hint);
+        if (!SixtySecondsMod.isActive(main) || SixtySecGameWorldComponent.KEY.get(main).getGameStatus()
+                != SixtySecGameWorldComponent.GameStatus.ACTIVE) return Mode.PREVIEW;
+        return SixtySeconds.isOcean(main) ? Mode.OCEAN : Mode.NORMAL;
+    }
+
+    public static SixtySecondsState.TeamData team(ServerPlayer player) {
+        var main = SixtySecondsSaveManager.currentGameLevel(player.serverLevel());
+        var team = SixtySecondsState.get(main).teams.get(SixtySecondsStatsComponent.KEY.get(player).teamId);
+        return team != null && team.members.contains(player.getUUID()) ? team : null;
+    }
+
+    public static boolean isUnlocked(SixtySecondsState.TeamData team, String techId) {
+        return Mode.NORMAL.includes(techId) && team != null && team.unlockedTech.contains(techId);
     }
 
     /** 解锁附带效果（服务端；蓝图随机解锁也走这里）：房门维护每级给家门 +1 级。 */
@@ -368,43 +396,31 @@ public final class SixtySecondsTechTree {
         }
     }
 
-    /** 打开科技树界面（命令入口，需 60s 对局进行中）。 */
-    public static void open(ServerPlayer player) {
-        if (!SixtySecondsMod.isActive(player.level())) {
-            player.displayClientMessage(
-                    Component.translatable("message.sixty_seconds.sixty_seconds.cmd_not_running"), false);
-            return;
-        }
-        sendState(player, false);
+    public static void open(ServerPlayer player) { sendState(player, true); }
+
+    public static void refresh(ServerPlayer player) { sendState(player, false); }
+
+    public static void refreshAll(ServerLevel level) {
+        for (var player : level.getServer().getPlayerList().getPlayers()) refresh(player);
     }
 
-    /** 打开科技树界面（方块入口）。readonly=true 表示非 60s 对局（只读预览，禁止解锁）。 */
-    public static void open(ServerPlayer player, boolean readonly) {
-        sendState(player, readonly);
-    }
-
-    private static void sendState(ServerPlayer player, boolean readonly) {
-        SixtySecondsState.Data data = SixtySecondsState.get(player.serverLevel());
-        SixtySecondsState.TeamData team = data.teams.get(SixtySecondsStatsComponent.KEY.get(player).teamId);
-        List<String> unlocked = team == null ? List.of() : new ArrayList<>(team.unlockedTech);
-        ServerPlayNetworking.send(player,
-                new OpenTechTreeS2CPacket(unlocked.toArray(new String[0]), readonly));
+    private static void sendState(ServerPlayer player, boolean open) {
+        Mode mode = mode(player.serverLevel());
+        ServerPlayNetworking.send(player, new OpenTechTreeS2CPacket(
+                mode.progress(team(player)).toArray(String[]::new), mode, open));
     }
 
     /** C2S 解锁请求：校验前置科技 + 特殊门控 + 背包废料，消耗后解锁并通知全队。 */
     public static void handleUnlock(ServerPlayer player, String techId) {
-        if (!SixtySecondsMod.isActive(player.level()) || !GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (!GameUtils.isPlayerAliveAndSurvival(player) || !player.isAlive() || SixtySecondsStatsComponent.KEY.get(player).downed) {
             return;
         }
         ServerLevel level = player.serverLevel();
-        SixtySecondsState.Data data = SixtySecondsState.get(level);
-        SixtySecondsState.TeamData team = data.teams.get(SixtySecondsStatsComponent.KEY.get(player).teamId);
+        Mode mode = mode(level);
+        var team = team(player);
         TechNode node = byId(techId);
-        if (team == null || node == null || team.unlockedTech.contains(techId)) {
-            return;
-        }
-        if ((node.parentId() != null && !team.unlockedTech.contains(node.parentId()))
-                || !gateSatisfied(node, team.unlockedTech)) {
+        if (team == null || mode == Mode.PREVIEW || !mode.needs(techId, team.unlockedTech)) return;
+        if (!mode.eligible(node, team.unlockedTech)) {
             player.displayClientMessage(
                     Component.translatable("message.sixty_seconds.sixty_seconds.tech_parent_locked"), true);
             return;
@@ -420,13 +436,14 @@ public final class SixtySecondsTechTree {
         player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 1.2F);
         Component name = Component.translatable("tech.sixty_seconds.sixty_seconds." + techId);
         for (UUID uuid : team.members) {
-            if (level.getPlayerByUUID(uuid) instanceof ServerPlayer member) {
+            var member = level.getServer().getPlayerList().getPlayer(uuid);
+            if (member != null) {
+                refresh(member);
                 member.displayClientMessage(Component.translatable(
                         "message.sixty_seconds.sixty_seconds.tech_unlocked",
                         player.getGameProfile().getName(), name).withStyle(ChatFormatting.GREEN), false);
             }
         }
-        sendState(player, false); // 刷新界面
     }
 
     /** 统计并消耗背包中的指定物品；不足则不动返回 false。 */

@@ -80,6 +80,16 @@ public class StationCraftScreen extends Screen {
     private final boolean powered;
     /** 只读预览：非 60s 对局打开（冒险模式），可查看配方但禁止合成。 */
     private final boolean readonly;
+    private final net.exmo.sixty_seconds.logic.SixtySecondsTechTree.Mode mode;
+
+    public void refreshTech(net.exmo.sixty_seconds.network.OpenTechTreeS2CPacket packet) {
+        if (mode != packet.mode()) {
+            onClose();
+            return;
+        }
+        unlockedTech.clear();
+        unlockedTech.addAll(Arrays.asList(packet.unlockedIds()));
+    }
     private final List<SixtySecondsRecipes.Recipe> recipes;
     private final List<SixtySecondsRecipes.Category> tabs = new ArrayList<>();
 
@@ -119,7 +129,8 @@ public class StationCraftScreen extends Screen {
         this.unlockedTech = new HashSet<>(Arrays.asList(data.unlockedTech()));
         this.powered = data.powered();
         this.readonly = data.readonly();
-        this.recipes = SixtySecondsRecipes.forStation(station);
+        this.mode = data.mode();
+        this.recipes = SixtySecondsRecipes.forStation(station).stream().filter(r -> mode.includes(r.techId())).toList();
         // 本站出现过的分类才生成标签（按枚举声明序）
         Set<SixtySecondsRecipes.Category> present = new LinkedHashSet<>();
         for (SixtySecondsRecipes.Category c : SixtySecondsRecipes.Category.values()) {

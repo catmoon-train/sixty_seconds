@@ -21,7 +21,41 @@ enum ExpeditionTheme {
     FROST(47, "hospital", 45, 49, 37, 49, Blocks.SMOOTH_QUARTZ, Blocks.LIGHT_BLUE_CONCRETE,
             "medicine", Variant.FROSTLING, OceanFloorMonsterEntity.Variant.GUARDIAN),
     SHELTER(48, "shelter", 49, 57, 41, 63, Blocks.DEEPSLATE_TILES, Blocks.CYAN_WOOL,
-            "tool", Variant.STALKER, OceanFloorMonsterEntity.Variant.LURKER);
+            "tool", Variant.STALKER, OceanFloorMonsterEntity.Variant.LURKER),
+    HOTEL(56, "guard", 39, 47, 35, 47, Blocks.SMOOTH_SANDSTONE, Blocks.ORANGE_CONCRETE,
+            "medicine", Variant.HOWLER, OceanFloorMonsterEntity.Variant.GUARDIAN),
+    SLUICE(57, "guard", 41, 49, 35, 47, Blocks.MANGROVE_PLANKS, Blocks.GREEN_CONCRETE,
+            "water", Variant.SPITTER, OceanFloorMonsterEntity.Variant.HERMIT_CRAB),
+    DESAL(58, "guard", 43, 51, 35, 47, Blocks.PRISMARINE, Blocks.WHITE_CONCRETE,
+            "water", Variant.RUNNER, OceanFloorMonsterEntity.Variant.URCHIN),
+    RADAR(59, "guard", 39, 53, 35, 47, Blocks.STONE_BRICKS, Blocks.RED_CONCRETE,
+            "tool", Variant.SPITTER, OceanFloorMonsterEntity.Variant.EEL),
+    NURSERY(60, "guard", 41, 47, 35, 47, Blocks.JUNGLE_PLANKS, Blocks.LIME_STAINED_GLASS,
+            "food", Variant.STALKER, OceanFloorMonsterEntity.Variant.LURKER),
+    TANK(61, "guard", 43, 49, 35, 47, Blocks.CUT_SANDSTONE, Blocks.BLUE_TERRACOTTA,
+            "water", Variant.BRUTE, OceanFloorMonsterEntity.Variant.HERMIT_CRAB),
+    TRANSIT(62, "guard", 39, 51, 35, 47, Blocks.LIGHT_GRAY_CONCRETE, Blocks.YELLOW_CONCRETE,
+            "material", Variant.HOWLER, OceanFloorMonsterEntity.Variant.WRAITH),
+    WARD(63, "guard", 41, 53, 35, 47, Blocks.QUARTZ_BRICKS, Blocks.PURPLE_STAINED_GLASS,
+            "medicine", Variant.HOWLER, OceanFloorMonsterEntity.Variant.URCHIN),
+    REFINERY(64, "guard", 43, 47, 35, 47, Blocks.POLISHED_BLACKSTONE, Blocks.WAXED_COPPER_BLOCK,
+            "material", Variant.BRUTE, OceanFloorMonsterEntity.Variant.EEL),
+    GEOTHERMAL(65, "guard", 39, 49, 35, 47, Blocks.POLISHED_BASALT, Blocks.ORANGE_TERRACOTTA,
+            "material", Variant.CINDERLING, OceanFloorMonsterEntity.Variant.URCHIN),
+    RADIO(66, "guard", 41, 51, 35, 47, Blocks.SPRUCE_PLANKS, Blocks.WHITE_WOOL,
+            "food", Variant.STALKER, OceanFloorMonsterEntity.Variant.LURKER),
+    MINE(67, "guard", 43, 53, 35, 47, Blocks.CALCITE, Blocks.AMETHYST_BLOCK,
+            "tool", Variant.JUGGERNAUT, OceanFloorMonsterEntity.Variant.GUARDIAN),
+    FILTER(68, "guard", 39, 47, 35, 47, Blocks.MUD_BRICKS, Blocks.YELLOW_TERRACOTTA,
+            "water", Variant.SPITTER, OceanFloorMonsterEntity.Variant.LURKER),
+    FREIGHT(69, "guard", 41, 49, 35, 47, Blocks.RED_SANDSTONE, Blocks.GRAY_CONCRETE,
+            "material", Variant.BRUTE, OceanFloorMonsterEntity.Variant.HERMIT_CRAB),
+    DRILL(70, "guard", 43, 51, 35, 47, Blocks.DEEPSLATE_BRICKS, Blocks.LIGHT_BLUE_STAINED_GLASS,
+            "tool", Variant.JUGGERNAUT, OceanFloorMonsterEntity.Variant.WRAITH),
+    FIRE(71, "guard", 39, 53, 35, 47, Blocks.GRAY_CONCRETE, Blocks.RED_TERRACOTTA,
+            "tool", Variant.CINDERLING, OceanFloorMonsterEntity.Variant.EEL),
+    MONITOR(72, "guard", 41, 47, 35, 47, Blocks.DARK_PRISMARINE, Blocks.SEA_LANTERN,
+            "tool", Variant.STALKER, OceanFloorMonsterEntity.Variant.GUARDIAN);
 
     final int land, sea, landX, landZ, seaX, seaZ;
     final String key, cargo;
@@ -32,7 +66,7 @@ enum ExpeditionTheme {
     ExpeditionTheme(int id, String key, int width, int length, int wetWidth, int wetLength, Block shell,
                     Block stripe, String cargo, Variant guard, OceanFloorMonsterEntity.Variant diver) {
         land = id;
-        sea = id + 7;
+        sea = id + (id < 56 ? 7 : 20);
         this.key = key;
         landX = width / 2;
         landZ = length / 2;
@@ -66,13 +100,76 @@ enum ExpeditionTheme {
         };
     }
 
+    static ExpeditionTheme land(SixtySecondsIsland island, OceanGeneration world) {
+        if (world.version() < 5) return null;
+        if (world.version() < 6 || island.type == null) return of(island);
+        if ((island.type == SixtySecondsIsland.Type.ASHEN || island.type == SixtySecondsIsland.Type.ABYSS)
+                && (OceanGeneration.mix(island.seed ^ 0xA55EL) & 1) != 0) return of(island);
+        return localTheme(island.type);
+    }
+
+    static ExpeditionTheme localTheme(SixtySecondsIsland.Type type) {
+        return switch (type) {
+            case TROPICAL -> HOTEL;
+            case MARSH -> SLUICE;
+            case CORAL -> DESAL;
+            case PLATEAU -> RADAR;
+            case JUNGLE -> NURSERY;
+            case BARREN -> TANK;
+            case RUINS -> TRANSIT;
+            case QUARANTINE -> WARD;
+            case OIL -> REFINERY;
+            case INFERNO -> GEOTHERMAL;
+            case FORSAKEN -> RADIO;
+            case CRYSTAL -> MINE;
+            case SWAMP -> FILTER;
+            case MESA -> FREIGHT;
+            case DIAMOND -> DRILL;
+            case ASHEN -> FIRE;
+            case ABYSS -> MONITOR;
+            case VOLCANIC -> FOUNDRY;
+            case FROST -> FROST;
+            case SCULK -> SHELTER;
+            case SALT_DOCK -> DOCK;
+            case RECLAIMED_FARM -> FARM;
+            case WIND_FARM -> WIND;
+            case QUARANTINE_SHIP -> SHIP;
+            case MILITARY, EVACUATION -> null;
+        };
+    }
+
+    static ExpeditionTheme seabed(OceanSeabedTerrain.Type type) {
+        return switch (type) {
+            case ABYSSAL_PLAIN -> HOTEL;
+            case MUD_FLAT -> SLUICE;
+            case CORAL_FIELD -> DESAL;
+            case RIDGE -> RADAR;
+            case KELP_FOREST -> NURSERY;
+            case SPONGE_BED -> TANK;
+            case ANCIENT_PAVEMENT -> TRANSIT;
+            case TUBE_WORM_FIELD -> WARD;
+            case HYDRO_VENT -> REFINERY;
+            case LAVA_SEEP -> GEOTHERMAL;
+            case SUNKEN_FOREST -> RADIO;
+            case CRYSTAL_BED -> MINE;
+            case SCULK_ABYSS -> FILTER;
+            case GRAVEL_BASIN -> FREIGHT;
+            case ROCKY_OUTCROP -> DRILL;
+            case SINKHOLE -> FIRE;
+            case PRISMARINE_FIELD -> MONITOR;
+            case WRECK_FIELD -> DOCK;
+            case TRENCH -> SHELTER;
+            case ICEFLOOR -> FROST;
+        };
+    }
+
     static boolean alternate(SixtySecondsIsland home, OceanGeneration world) {
         // 只读取比本岛优先的同主题原始候选，绝不在规划过程中请求邻岛的规划结果。
         boolean layout = (OceanGeneration.mix(home.seed ^ 0x1A70L) & 1) != 0;
         int x = home.centerX, z = home.centerZ, range = 2200;
         var near = SixtySecondsOceanWorldGen.islandsForChunk(x - range, z - range, x + range, z + range, world);
         for (var other : near) {
-            if (other.seed >= home.seed || of(other) != of(home) || !world.largeSite(other)
+            if (other.seed >= home.seed || land(other, world) != land(home, world) || !world.largeSite(other)
                     || other.distSqr(x + 0.5, z + 0.5) > range * range) continue;
             if (((OceanGeneration.mix(other.seed ^ 0x1A70L) & 1) != 0) == layout) return !layout;
         }

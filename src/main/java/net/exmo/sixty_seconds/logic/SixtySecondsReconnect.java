@@ -96,6 +96,7 @@ public final class SixtySecondsReconnect {
             }
         }
         stats.sync();
+        SixtySecondsTechTree.refresh(player);
         player.displayClientMessage(Component.translatable(
                 "message.sixty_seconds.sixty_seconds.reconnect_restored").withStyle(ChatFormatting.GREEN), false);
         return true;

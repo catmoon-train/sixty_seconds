@@ -17,6 +17,8 @@ public final class ExpeditionCheck {
     public static void main(String[] args) {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        checkHabitats();
+        checkCatalog();
         for (var theme : ExpeditionTheme.values()) {
             long start = System.nanoTime();
             int trials = 0;
@@ -25,7 +27,7 @@ public final class ExpeditionCheck {
                 for (long seed = 0; variants.size() < 6 && seed < 100; seed++) {
                     int room = (int) (OceanGeneration.mix(seed ^ 0x524F4F4DL) & 1);
                     if (!variants.add(CoastalSites.damage(seed) * 2 + room)) continue;
-                    var layout = ExpeditionLayout.build(theme, wet, seed, alt);
+                    var layout = ExpeditionLayout.build(theme, wet, seed, alt, 6);
                     for (var rotation : Rotation.values()) {
                         int id = wet ? theme.sea : theme.land;
                         var plan = layout.fit(new RuinPlan.SiteKey(wet, -1, 0, seed, id), id, seed, rotation,
@@ -39,7 +41,8 @@ public final class ExpeditionCheck {
             }
             System.out.println(theme + " variants=" + trials + " check ms=" + (System.nanoTime() - start) / 1000000);
         }
-        worlds();
+        worlds(5);
+        worlds(6);
     }
 
     private static void verify(RuinPlan p, ExpeditionTheme theme, boolean wet) {
@@ -69,19 +72,85 @@ public final class ExpeditionCheck {
         }
     }
 
-    private static void worlds() {
+    private static void checkHabitats() {
+        var found = new HashSet<net.exmo.sixty_seconds.entity.ShoreSpecies>();
+        for (var type : SixtySecondsIsland.Type.values()) {
+            var species = net.exmo.sixty_seconds.entity.ShoreSpecies.of(type);
+            if (type == SixtySecondsIsland.Type.EVACUATION) require(species == null, "evacuation wildlife");
+            else require(species != null && found.add(species) && species.trace() != null, "wildlife " + type);
+        }
+        var book = new net.minecraft.nbt.CompoundTag();
+        for (int day : new int[]{1, 4, 6}) {
+            for (String key : new String[]{"wild/1/nest", "wild/1/0", "wild/2/0", "wild/egg/1"}) {
+                require(ShoreHabitats.take(book, key, day), "new day");
+                require(!ShoreHabitats.take(book, key, day), "second player");
+                book = book.copy();
+                require(!ShoreHabitats.take(book, key, day), "rejoin");
+            }
+        }
+        System.out.println("Species=" + found.size() + ", shared daily claims passed");
+    }
+
+    private static void checkCatalog() {
+        for (Rotation r : Rotation.values()) {
+            for (int id = 0; id < SixtySecondsRuins.TEMPLATE_COUNT; id++) {
+                var layout = SixtySecondsRuins.layout(id, 73, 3, true, 6);
+                var plan = layout.fit(new RuinPlan.SiteKey(false,0,0,73,id),id,73,r,16,-4096,(x,z)->81,80);
+                require(plan != null, "v6 land " + id);
+                var path = OceanRuinCheck.check(plan, false);
+                if (id == 6 || id == 19 || id == 27 || id == 28) {
+                    int depth = id == 19 ? 5 : id == 27 ? 3 : id == 6 ? 1 : 0;
+                    require(path.contains(ExpeditionTheme.local(plan, 0, -depth, id == 6 ? 3 : -depth)), "surface access " + id);
+                }
+            }
+            for (var type : OceanSeabedTerrain.Type.values()) {
+                var theme = ExpeditionTheme.seabed(type);
+                var small = ExpeditionLayout.remnant(theme, 1, true).fit(RuinPlan.SiteKey.seabed(16,-16),
+                        140 + type.ordinal(),1,r,16,-16,(x,z)->22,80);
+                require(small != null, "remnant " + type);
+                OceanRuinCheck.check(small, true);
+            }
+        }
+        var world = new OceanGeneration(73,80,0,6);
+        var sites = new java.util.HashMap<RuinPlan.SiteKey,RuinPlan>();
+        int cores = 0;
+        for (int gx = -14; gx < 14; gx++) for (int gz = -14; gz < 14; gz++) {
+            var plan = OceanRuinPlanner.candidate(gx,gz,world);
+            if (plan == null || !OceanRuinPlanner.wins(gx,gz,plan.bounds(),world)) continue;
+            for (var other : sites.values()) require(!plan.bounds().intersects(other.bounds()), "sea collision");
+            sites.put(plan.siteKey(),plan);
+            if (ExpeditionTheme.template(plan.template()) != null) {
+                var dest = CoastalSites.destination(plan,world);
+                require(!dest.label().equals("guard"), "unpaired route");
+                var p = plan.origin();
+                OceanRuinPlanner.seabed(p.getX() & ~15,p.getZ() & ~15,world);
+                require(OceanRuinPlanner.nearest(world,plan.entrance()).equals(plan.entrance()), "locator");
+                require(OceanRuinPlanner.nearest(new OceanGeneration(74,80,0,6), p) == null, "world isolation");
+                cores++;
+            }
+        }
+        require(cores > 0, "core samples");
+        for (int gx = 13; gx >= -14; gx--) for (int gz = 13; gz >= -14; gz--) {
+            var plan = OceanRuinPlanner.candidate(gx,gz,world);
+            if (plan != null && OceanRuinPlanner.wins(gx,gz,plan.bounds(),world))
+                require(plan.equals(sites.remove(plan.siteKey())), "cache eviction changed plan");
+        }
+        require(sites.isEmpty(), "replay missing site");
+        System.out.println("v6 underground, 20 habitats, 784 cells forward/reverse, locator cores=" + cores);
+    }
+
+    private static void worlds(int version) {
         var config = new SixtySecondsConfig();
         int[] rolls = new int[7], built = new int[7], paired = new int[7];
         int total = 0, complete = 0, big = 0, won = 0;
         var types = new HashSet<SixtySecondsIsland.Type>();
         for (long seed : new long[]{1, 73, 1337, 2026}) {
             long start = System.nanoTime();
-            var world = SixtySecondsOceanWorldGen.newWorld(seed, config);
-            require(world.version() == 5, "new archipelago");
+            var world = new OceanGeneration(seed, 80, config.evacuationIslandChance, version);
             var old = new OceanGeneration(seed, world.seaY(), world.evacuationChance(), 4);
             for (int rx = -8; rx < 8; rx++) for (int rz = -8; rz < 8; rz++) {
                 var v4 = SixtySecondsOceanWorldGen.planRegion(rx, rz, old);
-                var islands = SixtySecondsOceanWorldGen.planRegion(rx, rz, config, seed);
+                var islands = SixtySecondsOceanWorldGen.planRegion(rx, rz, world);
                 require(islands.size() == v4.size() && islands.getFirst().type == SixtySecondsIsland.Type.TROPICAL, "region");
                 for (int i = 0; i < islands.size(); i++) {
                     var a = islands.get(i);
@@ -106,17 +175,22 @@ public final class ExpeditionCheck {
                     require(dock != null && dock.island() == a && dock.isLand() && dock.surface() + 1 == a.dockY
                             && a.isOnIsland(a.dockPos()) && a.inCell(a.dockPos()), "dock " + a.dockPos());
                     if (size) complete++;
-                    var theme = ExpeditionTheme.of(a);
+                    var theme = ExpeditionTheme.land(a, world);
                     for (var site : sites) {
                         require(!site.bounds().intersects(a.dockX - 12, a.dockZ - 12, a.dockX + 12, a.dockZ + 12), "dock overlap");
                         for (var other : sites) if (other != site) require(!site.bounds().intersects(other.bounds()), "land overlap");
                     }
-                    long large = sites.stream().filter(s -> s.template() >= CoastalSites.POST).count();
+                    long large = sites.stream().filter(s -> s.template() == CoastalSites.POST || ExpeditionTheme.template(s.template()) != null).count();
                     require(large <= 1 && (large == 0 || world.largeSite(a)), "extra draw");
                     if (!world.largeSite(a)) continue;
                     won++;
                     big += (int) large;
                     if (theme == null) continue;
+                    if (large > 0 && sites.getFirst().template() == CoastalSites.POST) continue;
+                    if (theme.land >= 56) {
+                        if (large > 0) verify(sites.getFirst(), theme, false);
+                        continue;
+                    }
                     int index = theme.ordinal();
                     rolls[index]++;
                     if (large == 0) continue;

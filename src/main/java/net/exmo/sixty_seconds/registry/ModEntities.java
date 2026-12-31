@@ -13,6 +13,7 @@ import net.exmo.sixty_seconds.entity.OceanSeaMonsterEntity;
 import net.exmo.sixty_seconds.content.entity.WheelchairFieldItemEntity;
 import net.exmo.sixty_seconds.entity.OceanSharkEntity;
 import net.exmo.sixty_seconds.entity.OceanFaunaEntity;
+import net.exmo.sixty_seconds.entity.ShoreAnimal;
 import net.exmo.sixty_seconds.entity.OceanTitanEntity;
 import net.exmo.sixty_seconds.entity.OceanFloorMonsterEntity;
 import net.exmo.sixty_seconds.entity.SuperPigHorseEntity;
@@ -195,6 +196,10 @@ public final class ModEntities {
             });
 
     /** 海洋生物群系（第二批次，10 变体）：蝠鲼 / 水母 / 巨型乌贼 / 河豚 / 海星 / 海马 / 狮子鱼 / 铁甲蟹 / 鹦鹉螺 / 梭鱼。 */
+    public static final DeferredHolder<EntityType<?>, EntityType<ShoreAnimal>> SHORE_ANIMAL =
+            ENTITY_TYPES.register("shore_wildlife", () -> EntityType.Builder.of(ShoreAnimal::new, MobCategory.CREATURE)
+                    .sized(.84f, .78f).clientTrackingRange(6).updateInterval(3).build("shore_wildlife"));
+
     public static EntityType<OceanFaunaEntity> OCEAN_FAUNA;
     public static final DeferredHolder<EntityType<?>, EntityType<OceanFaunaEntity>> HOLD_OCEAN_FAUNA =
             ENTITY_TYPES.register("ocean_fauna", () -> {
@@ -302,6 +307,9 @@ public final class ModEntities {
                 .add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 200.0)
                 .add(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, 0.30)
                 .build());
+        event.put(SHORE_ANIMAL.get(), ShoreAnimal.createMobAttributes()
+                .add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 8)
+                .add(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, .24).build());
         event.put(OCEAN_FAUNA, OceanFaunaEntity.createMobAttributes()
                 .add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 45.0)
                 .add(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, 0.30)

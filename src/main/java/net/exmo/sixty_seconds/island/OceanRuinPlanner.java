@@ -20,6 +20,27 @@ import java.util.Optional;
 final class OceanRuinPlanner {
     private OceanRuinPlanner() {}
 
+    // 只记录已通过邻格裁决的核心。测向器查询此索引不触发规划、区块访问或加载。
+    private static final Cache<CellKey, BlockPos> CHARTED = CacheBuilder.newBuilder().maximumSize(1024).build();
+
+    static long cacheSize() { return LAND.size() + SEABED.size() + CHARTED.size() + ExpeditionRoutes.cacheSize(); }
+
+    static BlockPos nearest(OceanGeneration world, BlockPos origin) {
+        long best = 768L * 768L;
+        BlockPos target = null;
+        for (var e : CHARTED.asMap().entrySet()) {
+            if (!e.getKey().world.equals(world)) continue;
+            BlockPos pos = e.getValue();
+            long dx = pos.getX() - origin.getX(), dz = pos.getZ() - origin.getZ();
+            long d = dx * dx + dz * dz;
+            if (d < best || d == best && (target == null || pos.asLong() < target.asLong())) {
+                best = d;
+                target = pos;
+            }
+        }
+        return target;
+    }
+
     private record CellKey(int gx, int gz, OceanGeneration world) {}
     private static final Cache<CellKey, Optional<RuinPlan>> SEABED = CacheBuilder.newBuilder().maximumSize(256).build();
     // planRegion 按世界种子、海平面和撤离概率隔离了岛实例，不使用可能冲突的 island.id。
@@ -106,7 +127,12 @@ final class OceanRuinPlanner {
             for (int gz = Math.floorDiv(z, spacing) - 1; gz <= Math.floorDiv(z + 15, spacing) + 1; gz++) {
                 RuinPlan plan = candidate(gx, gz, world);
                 if (plan != null && plan.bounds().intersects(x, z, x + 15, z + 15)
-                        && wins(gx, gz, plan.bounds(), world)) plans.add(plan);
+                        && wins(gx, gz, plan.bounds(), world)) {
+                    plans.add(plan);
+                    if (plan.template() == CoastalSites.STATION || ExpeditionTheme.template(plan.template()) != null
+                            || world.modern() && plan.template() == 20)
+                        CHARTED.put(new CellKey(gx, gz, world), plan.entrance());
+                }
             }
         }
         return plans;
@@ -116,7 +142,7 @@ final class OceanRuinPlanner {
     static boolean wins(int gx, int gz, RuinPlan.Bounds bounds, OceanGeneration world) {
         // v5 成对核心优先，平级仍按原来的坐标顺序。只查询原始候选，不递归比较胜负。
         var self = world.version() >= 5 ? candidate(gx, gz, world) : null;
-        boolean paired = self != null && ExpeditionTheme.template(self.template()) != null;
+        boolean paired = paired(self, world);
         for (int x = gx - 1; x <= gx + 1; x++) {
             for (int z = gz - 1; z <= gz + 1; z++) {
                 boolean earlier = x < gx || x == gx && z < gz;
@@ -127,11 +153,18 @@ final class OceanRuinPlanner {
                 }
                 RuinPlan other = candidate(x, z, world);
                 if (other == null || !bounds.intersects(other.bounds())) continue;
-                boolean otherPaired = ExpeditionTheme.template(other.template()) != null;
+                boolean otherPaired = paired(other, world);
                 if (otherPaired == paired ? earlier : otherPaired) return false;
             }
         }
         return true;
+    }
+
+    private static boolean paired(RuinPlan plan, OceanGeneration world) {
+        if (plan == null || plan.template() < 49 || plan.template() > 55) return false;
+        if (world.version() < 6) return true;
+        var key = plan.siteKey();
+        return ExpeditionRoutes.candidate(OceanSeabedRuins.plan(key.gridX(), key.gridZ(), world.seed()), world) != null;
     }
 
     static RuinPlan candidate(int gx, int gz, OceanGeneration world) {
@@ -143,6 +176,18 @@ final class OceanRuinPlanner {
             var paired = ExpeditionRoutes.candidate(site, world);
             if (paired != null) return Optional.of(paired);
             Rotation rotation = Rotation.getRandom(RandomSource.create(site.seed ^ 0xD1AEL));
+            if (world.version() >= 6 && (site.kind == OceanSeabedRuins.Kind.CORE && !CoastalSites.researchSite(site)
+                    || site.kind == OceanSeabedRuins.Kind.WRECK && (site.seed & 4) != 0)) {
+                var theme = ExpeditionTheme.seabed(site.habitat);
+                boolean core = site.kind == OceanSeabedRuins.Kind.CORE;
+                int id = core ? theme.sea : 140 + site.habitat.ordinal();
+                var layout = core ? ExpeditionLayout.build(theme, true, site.seed, (site.seed & 8) != 0, 6)
+                        : ExpeditionLayout.remnant(theme, site.seed, true);
+                var local = layout.fit(RuinPlan.SiteKey.seabed(site.centerX, site.centerZ), id, site.seed, rotation,
+                        site.centerX, site.centerZ, (u, v) -> OceanSeabedTerrain.topAt(world.seed(), u, v, world.seaY()), world.seaY());
+                if (local != null && clearSite(local.bounds(), world))
+                    return Optional.of(core ? CoastalSites.buoy(local, world, theme.buoy(local)) : local);
+            }
             RuinPlan plan = world.landmarks() && CoastalSites.researchSite(site)
                     ? CoastalSites.station(site, rotation, world)
                     : OceanSeabedRuins.fit(site, rotation, world.seaY(),

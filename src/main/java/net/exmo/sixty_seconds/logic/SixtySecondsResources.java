@@ -36,7 +36,9 @@ public final class SixtySecondsResources {
                     Items.IRON_INGOT, Items.OAK_PLANKS, Items.CHARCOAL,
                     // 野外专属原料（科技树重构批次）
                     ModItems.SIXTY_SECONDS_SCRAP_METAL, ModItems.SIXTY_SECONDS_PRECIOUS_PARTS,
-                    ModItems.SIXTY_SECONDS_BREWING_PARTS));
+                    ModItems.SIXTY_SECONDS_BREWING_PARTS, ModItems.SHELL_FLAKE.get(), ModItems.HEAT_HIDE.get(),
+                    ModItems.MARINE_FAT.get(), ModItems.NEST_DOWN.get(), ModItems.FILTER_MEMBRANE.get(),
+                    ModItems.VIBRATION_FILM.get()));
         }
         return primary;
     }

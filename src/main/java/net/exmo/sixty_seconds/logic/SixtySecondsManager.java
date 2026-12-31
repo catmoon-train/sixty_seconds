@@ -340,6 +340,7 @@ public final class SixtySecondsManager {
         broadcast(level, Component.translatable("message.sixty_seconds.sixty_seconds.prep_start"));
         // 若本次开局是“重载世界后恢复上一局”，把存档进度覆盖回本局
         net.exmo.sixty_seconds.logic.SixtySecondsSaveManager.applyPendingOverlay(level, data);
+        SixtySecondsTechTree.refreshAll(level);
     }
 
     /**

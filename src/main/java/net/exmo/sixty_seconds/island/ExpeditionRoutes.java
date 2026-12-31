@@ -16,6 +16,8 @@ final class ExpeditionRoutes {
     private record Key(SixtySecondsIsland home, OceanGeneration world) {}
     private static final Cache<Key, Optional<RuinPlan>> PAIRS = CacheBuilder.newBuilder().maximumSize(32).build();
 
+    static long cacheSize() { return PAIRS.size(); }
+
     private ExpeditionRoutes() {}
 
     private static long distance(SixtySecondsIsland island, int x, int z) {
@@ -25,7 +27,7 @@ final class ExpeditionRoutes {
 
     private static SixtySecondsIsland owner(int x, int z, OceanGeneration world) {
         var near = SixtySecondsOceanWorldGen.islandsForChunk(x - RANGE, z - RANGE, x + RANGE, z + RANGE, world);
-        return near.stream().filter(i -> ExpeditionTheme.of(i) != null && world.largeSite(i)
+        return near.stream().filter(i -> ExpeditionTheme.of(i) != null && ExpeditionTheme.of(i) == ExpeditionTheme.land(i, world) && world.largeSite(i)
                         && distance(i, x, z) <= RANGE * RANGE)
                 .min(Comparator.comparingLong((SixtySecondsIsland i) -> distance(i, x, z)).thenComparingLong(i -> i.seed))
                 .orElse(null);
@@ -45,7 +47,7 @@ final class ExpeditionRoutes {
 
     private static RuinPlan find(SixtySecondsIsland home, OceanGeneration world) {
         var theme = ExpeditionTheme.of(home);
-        if (theme == null || world.version() < 5 || !world.largeSite(home)) return null;
+        if (theme == null || theme != ExpeditionTheme.land(home, world) || !world.largeSite(home)) return null;
         var land = OceanRuinPlanner.sites(home, world);
         if (land.isEmpty() || land.getFirst().template() != theme.land) return null;
         var cores = new ArrayList<OceanSeabedRuins.Placement>();
@@ -62,7 +64,7 @@ final class ExpeditionRoutes {
             int x = site.centerX, z = site.centerZ;
             if (owner(x, z, world) != home) continue;
             Rotation rotation = Rotation.values()[(int) (OceanGeneration.mix(site.seed ^ 0xD1AEL) & 3)];
-            var layout = ExpeditionLayout.build(theme, true, site.seed, alternate);
+            var layout = ExpeditionLayout.build(theme, true, site.seed, alternate, world.version());
             if (!OceanRuinPlanner.clearSite(layout.bounds(x, z, rotation), world)) continue;
             var plan = layout.fit(RuinPlan.SiteKey.seabed(x, z), theme.sea, site.seed, rotation, x, z,
                     (u, v) -> OceanSeabedTerrain.topAt(world.seed(), u, v, world.seaY()), world.seaY());
@@ -75,7 +77,7 @@ final class ExpeditionRoutes {
         int x = from.origin().getX(), z = from.origin().getZ();
         if (from.siteKey().seabed()) {
             var home = owner(x, z, world);
-            if (home != null) {
+            if (home != null && (world.version() < 6 || from.equals(pair(home, world)))) {
                 var sites = OceanRuinPlanner.sites(home, world);
                 if (!sites.isEmpty() && sites.getFirst().template() == theme.land)
                     return new CoastalSites.Destination(theme.key, sites.getFirst().entrance());

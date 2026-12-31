@@ -29,8 +29,13 @@ public class TrapCageAnimalItem extends Item {
         if (!level.isClientSide) {
             ServerLevel serverLevel = (ServerLevel) level;
             BlockPos pos = player.blockPosition();
-            entityType.spawn(serverLevel, pos, MobSpawnType.SPAWN_EGG);
+            var animal = entityType.spawn(serverLevel, pos, MobSpawnType.SPAWN_EGG);
+            if (animal == null) return InteractionResultHolder.fail(stack);
             if (!player.isCreative()) {
+                if (net.exmo.sixty_seconds.logic.EncounterState.playing(serverLevel)) {
+                    animal.getPersistentData().putUUID("60sCageOwner", player.getUUID());
+                    net.exmo.sixty_seconds.logic.EncounterState.mark(serverLevel, animal);
+                }
                 stack.shrink(1);
             }
         }

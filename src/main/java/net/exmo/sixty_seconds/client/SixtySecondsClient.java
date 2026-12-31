@@ -442,6 +442,7 @@ public final class SixtySecondsClient {
         event.registerEntityRenderer(ModEntities.OCEAN_SHARK, OceanSharkRenderer::new);
         event.registerEntityRenderer(ModEntities.OCEAN_SEA_MONSTER, OceanSeaMonsterRenderer::new);
         event.registerEntityRenderer(ModEntities.OCEAN_FLOOR_MONSTER, OceanFloorMonsterRenderer::new);
+        event.registerEntityRenderer(ModEntities.SHORE_ANIMAL.get(), net.exmo.sixty_seconds.client.render.ShoreRenderer::new);
         event.registerEntityRenderer(ModEntities.OCEAN_FAUNA, OceanFaunaRenderer::new);
         event.registerEntityRenderer(ModEntities.OCEAN_TITAN, OceanTitanRenderer::new);
         event.registerEntityRenderer(ModEntities.SIXTY_SECONDS_SUBMARINE, SixtySecondsSubmarineRenderer::new);
@@ -766,8 +767,10 @@ public final class SixtySecondsClient {
                 context.client().execute(() -> {
                     if (context.client().screen instanceof TechTreeScreen tech) {
                         tech.refresh(payload);
-                    } else {
+                    } else if (payload.open()) {
                         context.client().setScreen(new TechTreeScreen(payload));
+                    } else if (context.client().screen instanceof StationCraftScreen station) {
+                        station.refreshTech(payload);
                     }
                 }));
         ClientPlayNetworking.registerGlobalReceiver(OpenStationS2CPacket.ID, (payload, context) ->

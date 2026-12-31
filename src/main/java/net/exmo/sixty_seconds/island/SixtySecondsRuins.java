@@ -170,9 +170,12 @@ public final class SixtySecondsRuins {
         RandomSource layout = RandomSource.create(OceanGeneration.mix(island.seed ^ 0x521A5L));
         // 大型建筑占主位，3×3 的幽匿祭坛仍有独立小结构位。旧版保留原先的选址顺序。
         if (world.version() >= 3 && world.largeSite(island)) {
-            var theme = world.version() >= 5 ? ExpeditionTheme.of(island) : null;
+            var theme = ExpeditionTheme.land(island, world);
             int template = theme == null ? CoastalSites.POST : theme.land;
-            tryPlan(island, terrain, plans, template, false, true, theme != null && ExpeditionTheme.alternate(island, world));
+            tryPlan(island, terrain, plans, template, false, true, theme != null && ExpeditionTheme.alternate(island, world), world.version());
+            // 同一中签名额在陡坡上退回占地较小的哨站，绝不补抽或削平整岛。
+            if (world.version() >= 6 && theme != null && plans.isEmpty())
+                tryPlan(island, terrain, plans, CoastalSites.POST, false, true, false, world.version());
         }
         for (int t : EXCLUSIVE.getOrDefault(island.type, new int[0])) tryPlan(island, terrain, plans, t);
         boolean small = island.size == SixtySecondsIsland.Size.SMALL;
@@ -186,6 +189,8 @@ public final class SixtySecondsRuins {
             if (plans.isEmpty()) tryPlan(island, terrain, plans, 7);
             if (!plans.isEmpty()) tryPlan(island, terrain, plans, 4);
         }
+        if (world.version() >= 6 && island.type != null && plans.size() < count && (island.seed & 3) != 0)
+            tryPlan(island, terrain, plans, 100 + island.type.ordinal());
         for (int slot = plans.size(); slot < count + (large ? 1 : 0); slot++) {
             boolean detour = slot == count;
             int[] pool = small ? SMALL_SITES : detour ? DETOURS : slot == 0 ? LANDMARKS : SUPPORT;
@@ -207,7 +212,7 @@ public final class SixtySecondsRuins {
                         ? clue : options.get(rng.nextInt(options.size()));
                 choices.remove(Integer.valueOf(template));
                 int before = plans.size();
-                tryPlan(island, terrain, plans, template, detour);
+                tryPlan(island, terrain, plans, template, detour, false, false, world.version());
                 if (plans.size() > before) break;
             }
         }
@@ -221,18 +226,18 @@ public final class SixtySecondsRuins {
 
     private static void tryPlan(SixtySecondsIsland island, IntBinaryOperator terrain,
                                 List<RuinPlan> plans, int template, boolean detour) {
-        tryPlan(island, terrain, plans, template, detour, false, false);
+        tryPlan(island, terrain, plans, template, detour, false, false, 0);
     }
 
     private static void tryPlan(SixtySecondsIsland island, IntBinaryOperator terrain,
-                                List<RuinPlan> plans, int template, boolean detour, boolean fortified, boolean alternate) {
+                                List<RuinPlan> plans, int template, boolean detour, boolean fortified, boolean alternate, int version) {
         long seed = island.seed ^ (0x9E3779B97F4A7C15L * (template + 1));
         RandomSource rng = RandomSource.create(seed);
         Rotation initial = Rotation.getRandom(island.shaped ? RandomSource.create(OceanGeneration.mix(seed ^ 0xD1AEL)) : rng);
         var site = RuinPlan.SiteKey.land(island, template);
         var theme = ExpeditionTheme.template(template);
-        RuinPlan.Layout layout = theme == null ? layout(template, seed, island.level, island.shaped && (plans.isEmpty() || detour))
-                : ExpeditionLayout.build(theme, false, seed, alternate);
+        RuinPlan.Layout layout = theme == null ? layout(template, seed, island.level, island.shaped && (plans.isEmpty() || detour), version)
+                : ExpeditionLayout.build(theme, false, seed, alternate, version);
         boolean shore = template < SHORE.length && SHORE[template];
         // 幽匿神殿额外尝试低坡外圈，不为保底穿过邻岛或撤离点。
         int attempts = fortified ? 224 : template == 39 ? 128 : 64;
@@ -302,14 +307,55 @@ public final class SixtySecondsRuins {
     }
 
     static RuinPlan.Layout layout(int template, long seed, int level) {
-        return layout(template, seed, level, false);
+        return layout(template, seed, level, false, 0);
     }
 
-    private static RuinPlan.Layout layout(int template, long seed, int level, boolean objective) {
+    static RuinPlan.Layout layout(int template, long seed, int level, boolean objective, int version) {
+        if (template >= 100) {
+            var theme = ExpeditionTheme.localTheme(SixtySecondsIsland.Type.values()[template - 100]);
+            return ExpeditionLayout.remnant(theme == null ? ExpeditionTheme.RADAR : theme, seed, false);
+        }
         if (template == CoastalSites.POST) return CoastalSites.post(seed, level);
         RuinPlan.Layout layout = new RuinPlan.Layout();
         if (hasPier(template)) layout.allowPier();
-        build(layout, template, BlockPos.ZERO, RandomSource.create(seed ^ 0xB01DL), level);
+        if (version >= 6 && (template == 19 || template == 27)) {
+            // 旧式风暴避难所是竖坑，木刺坑底也无法爬出。v6 均改成有台阶的封底空间。
+            int depth = template == 19 ? 5 : 3;
+            int rear = -depth - 4;
+            for (int x = -3; x <= 3; x++) for (int z = rear; z <= 1; z++) {
+                boolean edge = Math.abs(x) == 3 || z == rear || z == 1;
+                for (int y = -depth - 1; y <= -1; y++) {
+                    boolean solid = edge || y == -depth - 1 || (template == 19 && y == -1);
+                    layout.set(new BlockPos(x, y, z), (solid ? Blocks.STONE_BRICKS : Blocks.AIR).defaultBlockState());
+                }
+            }
+            for (int n = 0; n < depth; n++) for (int x = -1; x <= 1; x++) {
+                for (int y = -n; y <= 1; y++) layout.set(new BlockPos(x, y, -n), Blocks.AIR.defaultBlockState());
+                layout.step(new BlockPos(x, -n - 1, -n), net.minecraft.core.Direction.SOUTH);
+            }
+            for (int side : new int[]{-2, 2}) {
+                layout.set(new BlockPos(side, -depth, rear + 1), Blocks.SHROOMLIGHT.defaultBlockState());
+                for (int y = 0; y <= (template == 19 ? 3 : 0); y++) layout.set(new BlockPos(side, y, 0),
+                        (template == 19 ? Blocks.IRON_BLOCK : Blocks.OAK_FENCE).defaultBlockState());
+            }
+            if (template == 19) {
+                for (int x = -2; x <= 2; x++) layout.set(new BlockPos(x, 3, 0), Blocks.IRON_BLOCK.defaultBlockState());
+                layout.stock(1, -depth, rear + 1, new RuinPlan.Supply(false, false, false, "tool"));
+                return layout;
+            }
+        } else {
+            build(layout, template, BlockPos.ZERO, RandomSource.create(seed ^ 0xB01DL), level);
+            if (version >= 6 && template == 6) {
+                for (int x = -1; x <= 1; x++) {
+                    layout.set(new BlockPos(x, 0, 7), Blocks.AIR.defaultBlockState());
+                    layout.step(new BlockPos(x, -1, 5), net.minecraft.core.Direction.SOUTH);
+                }
+            }
+            if (version >= 6 && template == 28) {
+                for (int y = 0; y < 3; y++) for (int z : new int[]{-2, 2})
+                    layout.set(new BlockPos(0, y, z), Blocks.AIR.defaultBlockState());
+            }
+        }
         if (objective && level <= 2) {
             if (template == 13) {
                 // 烽火台下的红白救援标志。

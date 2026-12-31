@@ -185,7 +185,7 @@ public final class SixtySecondsRecipes {
 
     /** 各科技的默认分类（产物类型判定不出时的兜底），按科技树重构版大类映射。 */
     private static Category categoryOfTech(String techId) {
-        if (techId.startsWith("work_env") || techId.startsWith("materials")
+        if (techId.equals("wreck_survey") || techId.equals("marine_repair") || techId.startsWith("work_env") || techId.startsWith("materials")
                 || techId.startsWith("tools") || techId.startsWith("power")
                 || techId.startsWith("lockpick_craft") || techId.startsWith("smelt")
                 || techId.startsWith("fuel") || techId.startsWith("horse")
@@ -196,6 +196,7 @@ public final class SixtySecondsRecipes {
         if (techId.startsWith("backpack")) {
             return Category.ARMOR;
         }
+        if (techId.equals("coastal_processing")) return Category.FOOD;
         if (techId.startsWith("agri") || techId.startsWith("planter") || techId.startsWith("fertilizer")
                 || techId.startsWith("tobacco") || techId.startsWith("cooking") || techId.startsWith("waste")
                 || techId.startsWith("water_") || techId.equals("tea") || techId.startsWith("drinks")
@@ -639,6 +640,26 @@ public final class SixtySecondsRecipes {
         cook(list, "cook_rabbit", Items.RABBIT, Items.COOKED_RABBIT);
         cook(list, "cook_cod", Items.COD, Items.COOKED_COD);
         cook(list, "cook_salmon", Items.SALMON, Items.COOKED_SALMON);
+        cook(list, "cook_crab", ModItems.RAW_CRAB_MEAT.get(), ModItems.COOKED_CRAB_MEAT.get());
+        add(list, "shore_ration", Station.STOVE, "coastal_processing", false,
+                List.of(in(ModItems.COOKED_CRAB_MEAT.get(), 1), in(ModItems.MARSH_EGG.get(), 1),
+                        in(ModItems.SIXTY_SECONDS_DRIED_FRUIT, 1)), ModItems.SHORE_RATION.get(), 1);
+        add(list, "shell_recycling", Station.WORKBENCH, "materials_1", false,
+                List.of(in(ModItems.SHELL_FLAKE.get(), 2)), plastic, 1);
+        add(list, "hide_recycling", Station.WORKBENCH, "materials_2", false,
+                List.of(in(ModItems.HEAT_HIDE.get(), 1)), Items.LEATHER, 1);
+        add(list, "down_bandage", Station.STERILE, "med_materials_1", false,
+                List.of(in(ModItems.NEST_DOWN.get(), 1), in(rag, 1)), ModItems.SIXTY_SECONDS_SIMPLE_BANDAGE, 1);
+        add(list, "membrane_filter", Station.BATHTUB, "water_purify_2", false,
+                List.of(in(ModItems.FILTER_MEMBRANE.get(), 1), in(charcoal, 1), in(rag, 1)), ModItems.SIXTY_SECONDS_CHARCOAL_FILTER, 1);
+        add(list, "marine_fuel", Station.MELTING_POT, "fuel_1", true,
+                List.of(in(ModItems.MARINE_FAT.get(), 2), in(chem, 1)), ModItems.SIXTY_SECONDS_FUEL_CAN, 1);
+        add(list, "seal_patch", Station.LATHE, "marine_repair", true,
+                List.of(in(ModItems.SHELL_FLAKE.get(), 2), in(ModItems.HEAT_HIDE.get(), 1), in(tape, 1)), ModItems.SEAL_PATCH.get(), 1);
+        add(list, "wreck_locator", Station.ADV_WORKBENCH, "wreck_survey", true,
+                List.of(in(ModItems.VIBRATION_FILM.get(), 1), in(elec, 2), in(wire, 2), in(glassPlate, 1)), ModItems.WRECK_LOCATOR.get(), 1);
+        add(list, "wreck_locator_electronic", Station.ADV_WORKBENCH, "wreck_survey", true,
+                List.of(in(elec, 6), in(wire, 2), in(glassPlate, 1)), ModItems.WRECK_LOCATOR.get(), 1);
         cook(list, "cook_shark_steak", ModItems.SIXTY_SECONDS_RAW_SHARK_STEAK, ModItems.SIXTY_SECONDS_COOKED_SHARK_STEAK);
         cook(list, "cook_tentacle_meat", ModItems.SIXTY_SECONDS_RAW_TENTACLE_MEAT, ModItems.SIXTY_SECONDS_COOKED_TENTACLE_MEAT);
         add(list, "dried_fruit", Station.STOVE, "cooking_1", false,

@@ -225,16 +225,17 @@ public final class OceanRuinCheck {
             BlockPos pos = queue.remove();
             if (!plan.bounds().intersects(pos.getX(), pos.getZ(), pos.getX(), pos.getZ())
                     || !clear(plan, pos, sea) || !clear(plan, pos.above(), sea) || !seen.add(pos)) continue;
-            if (!sea && pos.getY() != plan.origin().getY() && !supports(plan, pos.below())) {
+            if (!sea && (pos.getY() != plan.origin().getY() || plan.blocks().containsKey(pos.below())
+                    && plan.blocks().get(pos.below()).isAir()) && !supports(plan, pos.below())) {
                 seen.remove(pos);
                 continue;
             }
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 BlockPos next = pos.relative(d);
                 queue.add(next);
-                if (!sea && (plan.template() == CoastalSites.POST || ExpeditionTheme.template(plan.template()) != null)) {
-                    if (stairs(plan, next) && clear(plan, pos.above(2), false)) queue.add(next.above());
-                    if (stairs(plan, pos.below()) && clear(plan, next.above(), false)) queue.add(next.below());
+                if (!sea) {
+                    if (stairs(plan, next) && plan.blocks().get(next).getValue(net.minecraft.world.level.block.StairBlock.FACING) == d && clear(plan, pos.above(2), false)) queue.add(next.above());
+                    if (stairs(plan, pos.below()) && plan.blocks().get(pos.below()).getValue(net.minecraft.world.level.block.StairBlock.FACING) == d.getOpposite() && clear(plan, next.above(), false)) queue.add(next.below());
                 }
             }
         }

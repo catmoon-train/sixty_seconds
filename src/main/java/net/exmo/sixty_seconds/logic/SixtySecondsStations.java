@@ -94,7 +94,7 @@ public final class SixtySecondsStations {
         // 研究台：右键打开科技树（废料解锁配方）
         if (state.is(net.exmo.sixty_seconds.registry.ModBlocks.SIXTY_SECONDS_RESEARCH_TABLE)) {
             if (GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
-                SixtySecondsTechTree.open(serverPlayer, readonly);
+                SixtySecondsTechTree.open(serverPlayer);
                 return InteractionResult.SUCCESS;
             }
             return InteractionResult.PASS;
@@ -115,10 +115,12 @@ public final class SixtySecondsStations {
         SixtySecondsState.Data data = SixtySecondsState.get(serverPlayer.serverLevel());
         SixtySecondsState.TeamData team =
                 data.teams.get(SixtySecondsStatsComponent.KEY.get(serverPlayer).teamId);
-        String[] unlocked = team == null ? new String[0] : team.unlockedTech.toArray(new String[0]);
+        var mode = SixtySecondsTechTree.mode(serverPlayer.serverLevel());
+        readonly |= mode == SixtySecondsTechTree.Mode.PREVIEW;
+        String[] unlocked = mode.progress(SixtySecondsTechTree.team(serverPlayer)).toArray(String[]::new);
         boolean powered = SixtySecondsPowerSystem.isPowered(serverPlayer.serverLevel(), team);
         ServerPlayNetworking.send(serverPlayer,
-                new OpenStationS2CPacket(station.ordinal(), hitResult.getBlockPos(), unlocked, powered, readonly));
+                new OpenStationS2CPacket(station.ordinal(), hitResult.getBlockPos(), unlocked, powered, readonly, mode));
         // 合成终端：把「家里容器」的库存快照一并下发（客户端读不到容器内容，GUI 判定全靠它）
         sendStock(serverPlayer, station);
         return InteractionResult.SUCCESS;
@@ -165,7 +167,8 @@ public final class SixtySecondsStations {
 
     /** C2S 合成请求：尝试合成 count 次（clamp 1..64），材料不够时能合几次合几次。 */
     public static void handleCraft(ServerPlayer player, String recipeId, BlockPos stationPos, int count) {
-        if (!SixtySecondsMod.isActive(player.level()) || !GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (!SixtySecondsMod.isActive(player.level()) || !GameUtils.isPlayerAliveAndSurvival(player)
+                || !player.isAlive() || SixtySecondsStatsComponent.KEY.get(player).downed) {
             return;
         }
         ServerLevel level = player.serverLevel();
@@ -181,7 +184,10 @@ public final class SixtySecondsStations {
         }
         SixtySecondsState.Data data = SixtySecondsState.get(level);
         SixtySecondsState.TeamData team = data.teams.get(SixtySecondsStatsComponent.KEY.get(player).teamId);
-        if (!SixtySecondsTechTree.isUnlocked(team, recipe.techId())) {
+        var mode = SixtySecondsTechTree.mode(level);
+        if (mode == SixtySecondsTechTree.Mode.PREVIEW || !mode.includes(recipe.techId())
+                || team == null || team != SixtySecondsTechTree.team(player)) return;
+        if (!team.unlockedTech.contains(recipe.techId())) {
             player.displayClientMessage(Component.translatable(
                     "message.sixty_seconds.sixty_seconds.craft_tech_locked",
                     Component.translatable("tech.sixty_seconds.sixty_seconds." + recipe.techId())), true);

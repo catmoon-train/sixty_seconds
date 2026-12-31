@@ -116,6 +116,7 @@ public final class GameUtils {
         SixtySecondsMod.RUNNING = true;
         mode.gameStarted(serverWorld, gameComponent, readyPlayerList);
         isGameStarted = true;
+        net.exmo.sixty_seconds.logic.SixtySecondsTechTree.refreshAll(serverWorld);
     }
 
     public static void stopGame(ServerLevel world) {
@@ -151,6 +152,7 @@ public final class GameUtils {
         SixtySecondsMod.BUILDING = false;
         isGameStarted = false;
         isStartingGame = false;
+        net.exmo.sixty_seconds.logic.SixtySecondsTechTree.refreshAll(world);
         serverTaskQueue.clear();
     }
 

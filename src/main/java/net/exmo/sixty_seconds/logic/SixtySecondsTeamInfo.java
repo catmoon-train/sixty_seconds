@@ -22,12 +22,12 @@ public final class SixtySecondsTeamInfo {
     }
 
     public static void send(ServerPlayer player) {
-        if (!SixtySecondsMod.isActive(player.level())) {
+        if (SixtySecondsTechTree.mode(player.serverLevel()) == SixtySecondsTechTree.Mode.PREVIEW) {
             player.displayClientMessage(
                     Component.translatable("message.sixty_seconds.sixty_seconds.cmd_not_running"), false);
             return;
         }
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = SixtySecondsSaveManager.currentGameLevel(player.serverLevel());
         SixtySecondsState.Data data = SixtySecondsState.get(level);
         SixtySecondsState.TeamData team = data.teams.get(SixtySecondsStatsComponent.KEY.get(player).teamId);
         if (team == null) {
@@ -68,13 +68,14 @@ public final class SixtySecondsTeamInfo {
                 "message.sixty_seconds.sixty_seconds.info_tokens",
                 net.exmo.sixty_seconds.bridge.SixtySecPlayerMinigameTaskComponent.KEY.get(player).getTokens()), false);
         // 科技
-        if (team.unlockedTech.isEmpty()) {
+        var progress = SixtySecondsTechTree.mode(level).progress(team);
+        if (progress.isEmpty()) {
             player.displayClientMessage(Component.translatable(
                     "message.sixty_seconds.sixty_seconds.info_tech_none"), false);
         } else {
             MutableComponent tech = Component.empty();
             boolean first = true;
-            for (String id : team.unlockedTech) {
+            for (String id : progress) {
                 if (!first) {
                     tech.append(Component.literal(", "));
                 }

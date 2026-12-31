@@ -120,13 +120,14 @@ public final class SixtySecondsDismantle {
         // 物品 → 产出它的第一条配方（任意合成站，用于把非基础材料展开成基础资源）
         Map<Item, SixtySecondsRecipes.Recipe> byOutput = new LinkedHashMap<>();
         for (SixtySecondsRecipes.Recipe recipe : SixtySecondsRecipes.all()) {
-            byOutput.putIfAbsent(recipe.output(), recipe);
+            if (SixtySecondsTechTree.Mode.NORMAL.includes(recipe.techId())) byOutput.putIfAbsent(recipe.output(), recipe);
         }
         Set<Item> dismantlable = dismantlableResources();
         Map<Item, Entry> result = new LinkedHashMap<>();
         for (SixtySecondsRecipes.Recipe recipe : SixtySecondsRecipes.all()) {
             // 白名单高级资源（齿轮/电子元件/火药包/电池/钢锭）可拆回初级资源，不受站点/资源限制；
             // 其余：灶台/浴缸产物是食药水等消耗品不可拆，资源本身是拆解的「货币」不再互拆
+            if (!SixtySecondsTechTree.Mode.NORMAL.includes(recipe.techId())) continue;
             boolean whitelisted = dismantlable.contains(recipe.output());
             if (!whitelisted && (recipe.station() == SixtySecondsRecipes.Station.STOVE
                     || recipe.station() == SixtySecondsRecipes.Station.BATHTUB

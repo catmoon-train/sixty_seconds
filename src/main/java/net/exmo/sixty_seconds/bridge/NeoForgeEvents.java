@@ -90,6 +90,7 @@ public final class NeoForgeEvents {
             if (level.dimension() == SixtySeconds.OCEAN_DIMENSION) {
                 net.exmo.sixty_seconds.island.SixtySecondsIslands.ensureOceanStarted(level);
                 net.exmo.sixty_seconds.island.SixtySecondsIslands.tick(level);
+                net.exmo.sixty_seconds.island.ShoreHabitats.tick(level);
                 net.exmo.sixty_seconds.logic.SixtySecondsNpcSystem.tickWater(level);
             }
             // 迭代前做快照，避免事件列表在别处被并发注册/注销导致 ConcurrentModificationException
@@ -117,6 +118,13 @@ public final class NeoForgeEvents {
 
     @SubscribeEvent
     public static void onUseBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
+                && player.getMainHandItem().isEmpty() && SixtySeconds.isOcean(player.serverLevel())
+                && net.exmo.sixty_seconds.island.ShoreHabitats.forage(player, event.getPos())) {
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            return;
+        }
         for (UseBlockCallback callback : UseBlockCallback.EVENT.invokers()) {
             InteractionResult result = callback.interact(event.getEntity(), event.getLevel(), event.getHand(),
                     event.getHitVec());
@@ -246,6 +254,7 @@ public final class NeoForgeEvents {
             }
             // 重载世界后，首位玩家加入时自动恢复上一局存档
             net.exmo.sixty_seconds.logic.SixtySecondsSaveManager.onPlayerJoin(player);
+            net.exmo.sixty_seconds.logic.SixtySecondsTechTree.refresh(player);
             net.exmo.sixty_seconds.weather.WeatherSync.resend(player);
         }
     }
