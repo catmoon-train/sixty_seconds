@@ -1,154 +1,109 @@
 package net.exmo.sixty_seconds.client.render;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.exmo.sixty_seconds.client.model.CreatureAtlas;
 import net.exmo.sixty_seconds.entity.OceanSharkEntity;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeListBuilder;
-import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.util.Mth;
 
-/**
- * 鲨鱼盒子模型（128×128 贴图）。5 个鲨鱼变体共用本模型，只换贴图。
- * <p>
- * 模型空间约定（同船/海怪模型）：基线 y=24（实体原点），XZ 居中；身体长轴沿 <b>Z</b>（头在 -Z、尾在 +Z）。
- * 每个盒子的 {@code texOffs} 与尺寸都是<b>刻意规整</b>的圆整数，UV 展开矩形与
- * {@code tools/gen_sixtyseconds_ocean_textures.py} 里逐面上色的矩形一一对应——改模型必须同步改生成脚本。
- *
- * <h3>UV 布局（128×128）</h3>
- * <pre>
- *   body      texOffs(0,0)    8×8×22
- *   head      texOffs(0,32)   6×6×8
- *   snout     texOffs(30,32)  4×3×4
- *   jaw       texOffs(48,32)  6×2×7
- *   dorsal    texOffs(0,50)   1×8×5
- *   tail      texOffs(16,50)  4×6×7
- *   caudalU   texOffs(42,50)  1×9×2
- *   caudalL   texOffs(50,50)  1×6×2
- *   pectoralL texOffs(60,50)  7×1×3
- *   pectoralR texOffs(60,58)  7×1×3
- * </pre>
- */
+/** 从吻部到尾柄逐段收窄。胸鳍、上下尾叶和齿列跟随各自的关节。 */
 public class OceanSharkModel extends EntityModel<OceanSharkEntity> {
-
-    private static final int TEX_W = 128;
-    private static final int TEX_H = 128;
-
-    private final ModelPart root;
-    private final ModelPart body;
-    private final ModelPart tail;
-    private final ModelPart tailFin;
-    private final ModelPart dorsalFin;
-    private final ModelPart leftPectoralFin;
-    private final ModelPart rightPectoralFin;
-    private final ModelPart head;
-    private final ModelPart jaw;
+    private final ModelPart[] forms = new ModelPart[OceanSharkEntity.Variant.values().length];
+    private ModelPart body;
 
     public OceanSharkModel(ModelPart root) {
-        this.root = root;
-        this.body = root.getChild("body");
-        this.tail = body.getChild("tail");
-        this.tailFin = tail.getChild("tail_fin");
-        this.dorsalFin = body.getChild("dorsal_fin");
-        this.leftPectoralFin = body.getChild("left_pectoral");
-        this.rightPectoralFin = body.getChild("right_pectoral");
-        this.head = body.getChild("head");
-        this.jaw = head.getChild("jaw");
+        for (var v : OceanSharkEntity.Variant.values()) forms[v.ordinal()] = root.getChild(v.name());
+        body = forms[0];
+    }
+
+    private static PartDefinition joint(PartDefinition p, String name, float x, float y, float z) {
+        return p.addOrReplaceChild(name, CubeListBuilder.create(), PartPose.offset(x, y, z));
     }
 
     public static LayerDefinition create() {
-        MeshDefinition mesh = new MeshDefinition();
-        PartDefinition part = mesh.getRoot();
-
-        // 躯干（鱼雷形，头朝 -Z）
-        PartDefinition bodyDef = part.addOrReplaceChild("body",
-                CubeListBuilder.create().texOffs(0, 0)
-                        .addBox(-4.0F, -4.0F, -11.0F, 8.0F, 8.0F, 22.0F),
-                PartPose.offset(0.0F, 24.0F, 0.0F));
-
-        // 头（略收窄，接在躯干前端）
-        PartDefinition headDef = bodyDef.addOrReplaceChild("head",
-                CubeListBuilder.create().texOffs(0, 32)
-                        .addBox(-3.0F, -3.0F, -8.0F, 6.0F, 6.0F, 8.0F),
-                PartPose.offset(0.0F, 0.0F, -11.0F));
-
-        // 吻部（尖鼻）
-        headDef.addOrReplaceChild("snout",
-                CubeListBuilder.create().texOffs(30, 32)
-                        .addBox(-2.0F, -2.0F, -12.0F, 4.0F, 3.0F, 4.0F),
-                PartPose.offset(0.0F, 0.0F, 0.0F));
-
-        // 下颌（微张）
-        headDef.addOrReplaceChild("jaw",
-                CubeListBuilder.create().texOffs(48, 32)
-                        .addBox(-3.0F, 0.0F, -8.0F, 6.0F, 2.0F, 7.0F),
-                PartPose.offsetAndRotation(0.0F, 3.0F, 0.0F, -0.12F, 0.0F, 0.0F));
-
-        // 背鳍（三角，向上）
-        bodyDef.addOrReplaceChild("dorsal_fin",
-                CubeListBuilder.create().texOffs(0, 50)
-                        .addBox(-0.5F, -8.0F, -2.0F, 1.0F, 8.0F, 5.0F),
-                PartPose.offset(0.0F, -4.0F, -2.0F));
-
-        // 尾柄（收窄连接段，接在躯干尾端）
-        PartDefinition tailDef = bodyDef.addOrReplaceChild("tail",
-                CubeListBuilder.create().texOffs(16, 50)
-                        .addBox(-2.0F, -3.0F, 0.0F, 4.0F, 6.0F, 7.0F),
-                PartPose.offset(0.0F, 0.0F, 11.0F));
-
-        // 尾鳍（新月形：上叶长、下叶短）
-        PartDefinition finDef = tailDef.addOrReplaceChild("tail_fin",
-                CubeListBuilder.create(), PartPose.offset(0.0F, 0.0F, 7.0F));
-        finDef.addOrReplaceChild("caudal_upper",
-                CubeListBuilder.create().texOffs(42, 50)
-                        .addBox(-0.5F, -9.0F, 0.0F, 1.0F, 9.0F, 2.0F),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -0.5F, 0.0F, 0.0F));
-        finDef.addOrReplaceChild("caudal_lower",
-                CubeListBuilder.create().texOffs(50, 50)
-                        .addBox(-0.5F, 0.0F, 0.0F, 1.0F, 6.0F, 2.0F),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.4F, 0.0F, 0.0F));
-
-        // 胸鳍 ×2（平展、下压）
-        bodyDef.addOrReplaceChild("left_pectoral",
-                CubeListBuilder.create().texOffs(60, 50)
-                        .addBox(0.0F, -0.5F, -1.5F, 7.0F, 1.0F, 3.0F),
-                PartPose.offsetAndRotation(4.0F, 2.0F, -4.0F, 0.0F, 0.0F, 0.45F));
-        bodyDef.addOrReplaceChild("right_pectoral",
-                CubeListBuilder.create().texOffs(60, 58)
-                        .addBox(-7.0F, -0.5F, -1.5F, 7.0F, 1.0F, 3.0F),
-                PartPose.offsetAndRotation(-4.0F, 2.0F, -4.0F, 0.0F, 0.0F, -0.45F));
-
-        return LayerDefinition.create(mesh, TEX_W, TEX_H);
+        var mesh = new MeshDefinition();
+        for (var v : OceanSharkEntity.Variant.values()) sculpt(mesh.getRoot(), v);
+        return CreatureAtlas.layer(mesh);
     }
 
-    @Override
-    public void setupAnim(OceanSharkEntity entity, float limbSwing, float limbSwingAmount,
-            float ageInTicks, float netHeadYaw, float headPitch) {
-        // 游泳摆动：尾柄与尾鳍左右摆
-        float swimCycle = Mth.sin(ageInTicks * 0.3F) * 0.5F;
-        tail.yRot = swimCycle * 0.4F;
-        tailFin.yRot = swimCycle * 0.6F;
-
-        // 胸鳍上下扇动（叠加在放置的 zRot 之上）
-        float finFlap = Mth.sin(ageInTicks * 0.4F) * 0.2F;
-        leftPectoralFin.zRot = 0.45F + finFlap;
-        rightPectoralFin.zRot = -0.45F - finFlap;
-
-        // 张嘴（受伤时更明显）
-        float hurt = entity.hurtTime > 0 ? Mth.sin(entity.hurtTime * 0.5F) * 0.3F : 0.0F;
-        jaw.xRot = 0.12F + hurt;
-
-        // 头部朝向
-        head.yRot = netHeadYaw * ((float) Math.PI / 180.0F) * 0.3F;
-        head.xRot = headPitch * ((float) Math.PI / 180.0F) * 0.3F;
+    private static void sculpt(PartDefinition root, OceanSharkEntity.Variant variant) {
+        var a = new CreatureAtlas();
+        boolean hammer = variant == OceanSharkEntity.Variant.HAMMERHEAD;
+        boolean giant = variant == OceanSharkEntity.Variant.MEGALODON;
+        int r = switch (variant) {
+            case REEF_SHARK, HAMMERHEAD -> 3;
+            case MEGALODON -> 5;
+            default -> 4;
+        };
+        int nose = switch (variant) {
+            case TIGER_SHARK -> 7;
+            case HAMMERHEAD -> 6;
+            case REEF_SHARK -> 10;
+            default -> 9;
+        };
+        var body = joint(root, variant.name(), 0, 16, 0);
+        a.detail(body,"back",0,0,-3,2*r,2*r,16,0,0,0);
+        a.detail(body,"belly",0,r-.3f,-3,2*r-2,2,14,0,0,0);
+        a.detail(body,"peduncle",0,0,8,2*r-1,2*r-1,7,0,0,0);
+        var head = joint(body,"head",0,0,-10);
+        a.detail(head,"skull",0,-.5f,-3,r*2-1,r*2-1,7,0,0,0);
+        a.detail(head,"snout",0,-1,-nose+2,r*2-2,3,6,-.09f,0,0);
+        if (hammer) a.detail(head,"hammer",0,-1,-7,18,3,4,0,0,0);
+        a.detail(head,"mouth",0,1,-nose+2,2*r-1,1,5,0,0,0);
+        var jaw = joint(head,"jaw",0,1,-1);
+        a.detail(jaw,"jaw",0,1,-nose*.45f,2*r-2,2,nose-1,0,0,0);
+        for (int i=1-r; i<r; i+=2) {
+            a.detail(head,"fang",i,1.5f,-nose,1,giant?3:1,1,0,0,0);
+            a.detail(jaw,"fang",i+.3f,0,-nose+1,1,giant?2:1,1,0,0,0);
+        }
+        for (int i=0; i<3; i++) {
+            a.detail(body,"dorsal",0,-r-1-2*i,-1+i,1,3,7-2*i,-.33f,0,0);
+        }
+        a.detail(body,"fin",0,-r,9,1,3,3,-.48f,0,0);
+        for (int s : new int[]{-1,1}) {
+            a.detail(head,"eye",s*(hammer?8.5f:r-.6f),-1,hammer?-8:-5,2,2,2,0,0,0);
+            for (int i=0; i<4; i++) a.detail(body,"gill",s*r,0,-10+i*1.4f,1,r+1,1,.19f,0,0);
+            var fin = joint(body,s<0?"right":"left",s*(r-1),r-2,-5);
+            for (int i=0; i<3; i++) a.detail(fin,"pectoral",s*(2+3*i),0,i*2,4,1,6-2*i,0,-s*.31f,0);
+            a.detail(body,"fin",s*r,r-2,7,3,1,5,0,-s*.46f,s*.22f);
+            if (giant) a.detail(body,"plate",s*4,-3,-3,4,3,12,-.15f,0,s*.55f);
+        }
+        var tail = joint(body,"tail",0,0,11);
+        a.detail(tail,"tail",0,0,3,r,r+1,8,0,0,0);
+        var fin = joint(tail,"fluke",0,0,6);
+        a.detail(fin,"caudal",0,0,2,2,6,4,0,0,0);
+        for (int s : new int[]{-1,1}) {
+            a.detail(fin,"caudal",0,s*4,4,1,7,4,s*.48f,0,0);
+            a.detail(fin,"tip",0,s*7,6,1,s<0?7:3,2,s*.48f,0,0);
+        }
     }
 
-    @Override
-    public void renderToBuffer(com.mojang.blaze3d.vertex.PoseStack poseStack,
-            com.mojang.blaze3d.vertex.VertexConsumer buffer, int packedLight,
-            int packedOverlay, int color) {
-        root.render(poseStack, buffer, packedLight, packedOverlay, color);
+    @Override public void setupAnim(OceanSharkEntity entity, float stride, float amount, float age, float yaw, float pitch) {
+        setupPose(entity.getVariant(), stride, amount, age, yaw, pitch, entity.hurtTime);
+    }
+
+    /** 动画姿态单独计算，供客户端和离线美术检查共用。 */
+    public void setupPose(OceanSharkEntity.Variant variant, float stride, float amount, float age,
+                          float yaw, float pitch, int hurtTicks) {
+        body = forms[variant.ordinal()];
+        float t = age*.26f;
+        body.yRot = Mth.sin(t)*.06f;
+        var tail = body.getChild("tail");
+        tail.yRot = Mth.sin(t-.7f)*.29f;
+        tail.getChild("fluke").yRot = Mth.sin(t-1.2f)*.38f;
+        body.getChild("left").zRot = .29f+.16f*Mth.sin(t);
+        body.getChild("right").zRot = -body.getChild("left").zRot;
+        var head = body.getChild("head");
+        head.yRot = Mth.clamp(yaw,-65,65)*.005f;
+        head.xRot = pitch*.005f;
+        head.getChild("jaw").xRot = .16f + .04f*Mth.sin(t) + (hurtTicks>0 ? .25f : 0) + attackTime*.35f;
+    }
+
+    @Override public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, int color) {
+        body.render(pose, buffer, light, overlay, color);
     }
 }

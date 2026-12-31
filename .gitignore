@@ -22,4 +22,6 @@ run
 .vscode/launch.json
 .vscode/settings.json
 /bin
-/tools
+/tools/*
+!/tools/creature_art.py
+!/tools/creature_preview.py

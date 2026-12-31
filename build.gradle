@@ -193,3 +193,27 @@ idea {
         downloadJavadoc = true
     }
 }
+
+// 生物美术导出与回归使用当前 NeoForge 测试运行类路径，无需启动游戏世界。
+tasks.register('exportCreatureMeshes', JavaExec) {
+    group = 'verification'
+    description = 'Bake creature geometry and UVs for the texture tools.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
+    mainClass = 'net.exmo.sixty_seconds.client.render.CreatureMeshCheck'
+    args layout.buildDirectory.file('creature-art/mesh.txt').get().asFile.absolutePath
+    workingDir = layout.buildDirectory.dir('creature-art').get().asFile
+    doFirst { workingDir.mkdirs() }
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+tasks.register('checkCreaturePoses', JavaExec) {
+    group = 'verification'
+    description = 'Check animated variants without starting a game world.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
+    mainClass = 'net.exmo.sixty_seconds.client.render.CreaturePoseCheck'
+    workingDir = layout.buildDirectory.dir('creature-art').get().asFile
+    doFirst { workingDir.mkdirs() }
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+}

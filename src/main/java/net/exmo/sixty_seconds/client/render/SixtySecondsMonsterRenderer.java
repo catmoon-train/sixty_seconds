@@ -7,15 +7,8 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 
-/**
- * Renderer for the 18 independent ordinary mob forms.
- *
- * <p>使用 Blockbench 重制的第三代模型（{@link SixtySecondsMobModelV3}）。
- * 全部形态的脚底均建模在模型 y=24 基线上（= 实体地面），因此整体缩放
- * {@link #SCALE} 直接以实体原点为锚，无需再按形态抬升。</p>
- */
+/** 18 种末世怪物的静止姿态以 y=24 为地面。 */
 public class SixtySecondsMonsterRenderer
         extends MobRenderer<SixtySecondsMonsterEntity, SixtySecondsMobModelV3> {
 

@@ -12,15 +12,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 
-/**
- * 海底小怪专属模型（6 变体独立几何）。
- *
- * 每个变体拥有独立 PartGroup：hermit_crab / urchin / eel / wraith / lurker / guardian。
- * setupAnim 阶段按实体变体切换可见性，并播放对应的简单循环动画。
- *
- * ⚠ 模型空间 y=24 为脚部/触地基准；贴图 128×128。
- * UV 坐标与 {@code tools/gen_ocean_entities.py} 一一对应，改模型需同步改脚本。
- */
+/** 各变体独立展开 UV，修改几何后通过 CreatureMeshCheck 重新导出贴图。 */
 public class OceanFloorMonsterModel extends EntityModel<OceanFloorMonsterEntity> {
 
     private static final int URCHIN_SPIKES = 16;
@@ -130,64 +122,67 @@ public class OceanFloorMonsterModel extends EntityModel<OceanFloorMonsterEntity>
         // 1. HERMIT_CRAB 寄居蟹（y=24 贴地，体宽约 1.2 格）
         // ════════════════════════════════════════════════════════════
         PartDefinition hc = root.addOrReplaceChild("hermit_crab", CubeListBuilder.create(), PartPose.ZERO);
+        CreatureAtlas atlas = new CreatureAtlas();
         PartDefinition hcBody = hc.addOrReplaceChild("body",
-                CubeListBuilder.create().texOffs(0, 0).addBox(-5.0F, 0.0F, -6.0F, 10.0F, 6.0F, 12.0F),
+                atlas.box(-5.0F, 0.0F, -6.0F, 10.0F, 6.0F, 12.0F),
                 PartPose.offset(0.0F, 18.0F, 0.0F));
         hc.addOrReplaceChild("shell",
-                CubeListBuilder.create().texOffs(0, 20).addBox(-6.0F, -5.5F, -5.5F, 12.0F, 11.0F, 11.0F),
+                atlas.box(-6.0F, -5.5F, -5.5F, 12.0F, 11.0F, 11.0F),
                 PartPose.offset(0.0F, 16.0F, 6.0F));
         hc.addOrReplaceChild("spire",
-                CubeListBuilder.create().texOffs(48, 20).addBox(-3.0F, -3.0F, -3.0F, 6.0F, 6.0F, 6.0F),
+                atlas.box(-3.0F, -3.0F, -3.0F, 6.0F, 6.0F, 6.0F),
                 PartPose.offset(0.0F, 11.0F, 10.0F));
         PartDefinition hcHead = hcBody.addOrReplaceChild("head",
-                CubeListBuilder.create().texOffs(48, 0).addBox(-3.0F, -2.0F, -4.0F, 6.0F, 4.0F, 4.0F),
+                atlas.box(-3.0F, -2.0F, -4.0F, 6.0F, 4.0F, 4.0F),
                 PartPose.offset(0.0F, 3.0F, -6.0F));
         hcHead.addOrReplaceChild("eye_left",
-                CubeListBuilder.create().texOffs(70, 0).addBox(0.0F, -2.5F, -1.0F, 2.0F, 5.0F, 2.0F),
+                atlas.box(0.0F, -2.5F, -1.0F, 2.0F, 5.0F, 2.0F),
                 PartPose.offsetAndRotation(3.0F, -1.0F, -2.0F, 0.0F, 0.0F, 0.35F));
         hcHead.addOrReplaceChild("eye_right",
-                CubeListBuilder.create().texOffs(70, 0).addBox(-2.0F, -2.5F, -1.0F, 2.0F, 5.0F, 2.0F),
+                atlas.box(-2.0F, -2.5F, -1.0F, 2.0F, 5.0F, 2.0F),
                 PartPose.offsetAndRotation(-3.0F, -1.0F, -2.0F, 0.0F, 0.0F, -0.35F));
         hcBody.addOrReplaceChild("claw_left",
-                CubeListBuilder.create().texOffs(80, 0).addBox(0.0F, -2.0F, -2.0F, 8.0F, 4.0F, 4.0F),
+                atlas.box(0.0F, -2.0F, -2.0F, 8.0F, 4.0F, 4.0F),
                 PartPose.offsetAndRotation(5.0F, 3.0F, -4.0F, 0.0F, 0.0F, -0.15F));
         hcBody.addOrReplaceChild("pincer_left",
-                CubeListBuilder.create().texOffs(80, 10).addBox(0.0F, -3.5F, -3.0F, 9.0F, 7.0F, 6.0F),
+                atlas.box(0.0F, -3.5F, -3.0F, 9.0F, 7.0F, 6.0F),
                 PartPose.offsetAndRotation(12.0F, 3.0F, -4.0F, 0.0F, 0.0F, 0.25F));
         hcBody.addOrReplaceChild("claw_right",
-                CubeListBuilder.create().texOffs(80, 0).mirror().addBox(-8.0F, -2.0F, -2.0F, 8.0F, 4.0F, 4.0F),
+                atlas.box(-8.0F, -2.0F, -2.0F, 8.0F, 4.0F, 4.0F, true),
                 PartPose.offsetAndRotation(-5.0F, 3.0F, -4.0F, 0.0F, 0.0F, 0.15F));
         hcBody.addOrReplaceChild("pincer_right",
-                CubeListBuilder.create().texOffs(80, 10).mirror().addBox(-9.0F, -3.5F, -3.0F, 9.0F, 7.0F, 6.0F),
+                atlas.box(-9.0F, -3.5F, -3.0F, 9.0F, 7.0F, 6.0F, true),
                 PartPose.offsetAndRotation(-12.0F, 3.0F, -4.0F, 0.0F, 0.0F, -0.25F));
         for (int s = 0; s < CRAB_LEG_PAIRS; s++) {
             float z = -2.0F + s * 4.0F;
             PartDefinition legL = hcBody.addOrReplaceChild("leg_l_" + s,
-                    CubeListBuilder.create().texOffs(0, 44).addBox(0.0F, -1.0F, -1.0F, 6.0F, 2.0F, 2.0F),
+                    atlas.box(0.0F, -1.0F, -1.0F, 6.0F, 2.0F, 2.0F),
                     PartPose.offsetAndRotation(5.0F, 5.0F, z, 0.0F, 0.0F, 0.5F));
             legL.addOrReplaceChild("foot_l_" + s,
-                    CubeListBuilder.create().texOffs(0, 50).addBox(0.0F, -1.0F, -1.0F, 6.0F, 2.0F, 2.0F),
+                    atlas.box(0.0F, -1.0F, -1.0F, 6.0F, 2.0F, 2.0F),
                     PartPose.offsetAndRotation(6.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.95F));
             PartDefinition legR = hcBody.addOrReplaceChild("leg_r_" + s,
-                    CubeListBuilder.create().texOffs(0, 44).mirror().addBox(-6.0F, -1.0F, -1.0F, 6.0F, 2.0F, 2.0F),
+                    atlas.box(-6.0F, -1.0F, -1.0F, 6.0F, 2.0F, 2.0F, true),
                     PartPose.offsetAndRotation(-5.0F, 5.0F, z, 0.0F, 0.0F, -0.5F));
             legR.addOrReplaceChild("foot_r_" + s,
-                    CubeListBuilder.create().texOffs(0, 50).mirror().addBox(-6.0F, -1.0F, -1.0F, 6.0F, 2.0F, 2.0F),
+                    atlas.box(-6.0F, -1.0F, -1.0F, 6.0F, 2.0F, 2.0F, true),
                     PartPose.offsetAndRotation(-6.0F, 0.0F, 0.0F, 0.0F, 0.0F, -0.95F));
         }
         hc.addOrReplaceChild("barnacle_a",
-                CubeListBuilder.create().texOffs(20, 44).addBox(-1.5F, -1.0F, -1.5F, 3.0F, 2.0F, 3.0F),
+                atlas.box(-1.5F, -1.0F, -1.5F, 3.0F, 2.0F, 3.0F),
                 PartPose.offset(3.5F, 11.0F, 4.0F));
         hc.addOrReplaceChild("barnacle_b",
-                CubeListBuilder.create().texOffs(20, 44).addBox(-1.5F, -1.0F, -1.5F, 3.0F, 2.0F, 3.0F),
+                atlas.box(-1.5F, -1.0F, -1.5F, 3.0F, 2.0F, 3.0F),
                 PartPose.offset(-4.5F, 14.0F, 9.5F));
+        hermitDetails(atlas, hc);
 
         // ════════════════════════════════════════════════════════════
         // 2. URCHIN 海胆（近似球体 + 放射棘刺，直径约 1.2 格）
         // ════════════════════════════════════════════════════════════
         PartDefinition ur = root.addOrReplaceChild("urchin", CubeListBuilder.create(), PartPose.ZERO);
+        atlas = new CreatureAtlas();
         ur.addOrReplaceChild("body",
-                CubeListBuilder.create().texOffs(0, 0).addBox(-6.0F, -6.0F, -6.0F, 12.0F, 12.0F, 12.0F),
+                atlas.box(-6.0F, -6.0F, -6.0F, 12.0F, 12.0F, 12.0F),
                 PartPose.offset(0.0F, 18.0F, 0.0F));
         for (int s = 0; s < 16; s++) {
             double a = s * 0.785;
@@ -199,193 +194,205 @@ public class OceanFloorMonsterModel extends EntityModel<OceanFloorMonsterEntity>
                     (float) (-b + Math.PI / 2), (float) a, 0.0F);
             if (s % 2 == 0) {
                 ur.addOrReplaceChild("spike_" + s,
-                        CubeListBuilder.create().texOffs(50, 0)
-                                .addBox(-1.0F, -5.0F, -1.0F, 2.0F, 10.0F, 2.0F), pose);
+                        atlas.box(-1.0F, -5.0F, -1.0F, 2.0F, 10.0F, 2.0F), pose);
             } else {
                 ur.addOrReplaceChild("spike_" + s,
-                        CubeListBuilder.create().texOffs(60, 0)
-                                .addBox(-1.0F, -5.0F, -1.0F, 2.0F, 6.0F, 2.0F), pose);
+                        atlas.box(-1.0F, -5.0F, -1.0F, 2.0F, 6.0F, 2.0F), pose);
             }
         }
         ur.addOrReplaceChild("eye",
-                CubeListBuilder.create().texOffs(96, 0).addBox(-2.0F, -2.0F, -1.0F, 4.0F, 4.0F, 2.0F),
+                atlas.box(-2.0F, -2.0F, -1.0F, 4.0F, 4.0F, 2.0F),
                 PartPose.offset(0.0F, 18.0F, -6.2F));
         ur.addOrReplaceChild("mouth",
-                CubeListBuilder.create().texOffs(70, 0).addBox(-3.0F, -1.0F, -3.0F, 6.0F, 2.0F, 6.0F),
+                atlas.box(-3.0F, -1.0F, -3.0F, 6.0F, 2.0F, 6.0F),
                 PartPose.offset(0.0F, 24.0F, 0.0F));
+        urchinDetails(atlas, ur);
 
         // ════════════════════════════════════════════════════════════
         // 3. EEL 鳗鱼（长蛇形 6 节 + 背鳍 + 尾鳍，全长约 4 格）
         // ════════════════════════════════════════════════════════════
         PartDefinition el = root.addOrReplaceChild("eel", CubeListBuilder.create(), PartPose.ZERO);
+        atlas = new CreatureAtlas();
         PartDefinition eelHead = el.addOrReplaceChild("head",
-                CubeListBuilder.create().texOffs(0, 0).addBox(-3.0F, -3.0F, -8.0F, 6.0F, 6.0F, 8.0F),
+                atlas.box(-3.0F, -3.0F, -8.0F, 6.0F, 6.0F, 8.0F),
                 PartPose.offset(0.0F, 21.0F, -8.0F));
         eelHead.addOrReplaceChild("jaw",
-                CubeListBuilder.create().texOffs(30, 0).addBox(-3.0F, 0.0F, -7.0F, 6.0F, 2.0F, 7.0F),
-                PartPose.offsetAndRotation(0.0F, 3.0F, -8.0F, 0.18F, 0.0F, 0.0F));
+                atlas.box(-3.0F, 0.0F, -7.0F, 6.0F, 2.0F, 7.0F),
+                PartPose.offsetAndRotation(0.0F, 1.0F, -2.0F, 0.12F, 0.0F, 0.0F));
         eelHead.addOrReplaceChild("eye_l",
-                CubeListBuilder.create().texOffs(58, 0).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 2.0F, 2.0F),
+                atlas.box(-1.0F, -1.0F, -1.0F, 2.0F, 2.0F, 2.0F),
                 PartPose.offset(3.2F, -1.0F, -4.0F));
         eelHead.addOrReplaceChild("eye_r",
-                CubeListBuilder.create().texOffs(58, 0).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 2.0F, 2.0F),
+                atlas.box(-1.0F, -1.0F, -1.0F, 2.0F, 2.0F, 2.0F),
                 PartPose.offset(-3.2F, -1.0F, -4.0F));
         PartDefinition seg0 = el.addOrReplaceChild("seg0",
-                CubeListBuilder.create().texOffs(0, 16).addBox(-3.0F, -3.0F, 0.0F, 6.0F, 6.0F, 7.0F),
+                atlas.box(-3.0F, -3.0F, 0.0F, 6.0F, 6.0F, 7.0F),
                 PartPose.offset(0.0F, 21.0F, -8.0F));
         PartDefinition prev = seg0;
         for (int k = 1; k < EEL_SEGMENTS; k++) {
             // 盒体尺寸统一，锥形收窄靠构造函数里的 xScale/yScale 逐节传递
             prev = prev.addOrReplaceChild("seg" + k,
-                    CubeListBuilder.create().texOffs(0, 16)
-                            .addBox(-3.0F, -3.0F, 0.0F, 6.0F, 6.0F, 7.0F),
+                    atlas.box(-3.0F, -3.0F, 0.0F, 6.0F, 6.0F, 7.0F),
                     PartPose.offset(0.0F, 0.0F, 6.5F));
         }
         prev.addOrReplaceChild("tail",
-                CubeListBuilder.create().texOffs(28, 16).addBox(0.0F, -7.0F, 0.0F, 0.0F, 14.0F, 8.0F),
+                atlas.box(0.0F, -7.0F, 0.0F, 0.0F, 14.0F, 8.0F),
                 PartPose.offset(0.0F, 0.0F, 6.5F));
         eelHead.addOrReplaceChild("gill_l",
-                CubeListBuilder.create().texOffs(0, 34).addBox(0.0F, -2.0F, -1.5F, 0.0F, 4.0F, 3.0F),
+                atlas.box(0.0F, -2.0F, -1.5F, 0.0F, 4.0F, 3.0F),
                 PartPose.offset(3.1F, 0.5F, -1.5F));
         eelHead.addOrReplaceChild("gill_r",
-                CubeListBuilder.create().texOffs(0, 34).addBox(0.0F, -2.0F, -1.5F, 0.0F, 4.0F, 3.0F),
+                atlas.box(0.0F, -2.0F, -1.5F, 0.0F, 4.0F, 3.0F),
                 PartPose.offset(-3.1F, 0.5F, -1.5F));
         el.addOrReplaceChild("dorsal",
-                CubeListBuilder.create().texOffs(48, 16).addBox(0.0F, -12.0F, 0.0F, 0.0F, 12.0F, 10.0F),
+                atlas.box(0.0F, -12.0F, 0.0F, 0.0F, 12.0F, 10.0F),
                 PartPose.offset(0.0F, 18.0F, -8.0F));
         el.addOrReplaceChild("pect_l",
-                CubeListBuilder.create().texOffs(72, 16).addBox(0.0F, 0.0F, -1.5F, 5.0F, 1.0F, 3.0F),
+                atlas.box(0.0F, 0.0F, -1.5F, 5.0F, 1.0F, 3.0F),
                 PartPose.offsetAndRotation(3.0F, 22.0F, -13.0F, 0.0F, 0.0F, 0.5F));
         el.addOrReplaceChild("pect_r",
-                CubeListBuilder.create().texOffs(72, 16).mirror().addBox(-5.0F, 0.0F, -1.5F, 5.0F, 1.0F, 3.0F),
+                atlas.box(-5.0F, 0.0F, -1.5F, 5.0F, 1.0F, 3.0F, true),
                 PartPose.offsetAndRotation(-3.0F, 22.0F, -13.0F, 0.0F, 0.0F, -0.5F));
+        eelDetails(atlas, el);
 
         // ════════════════════════════════════════════════════════════
         // 4. WRAITH 沉船怨灵（人形 + 破斗篷 + 雾尾，高度约 2.5 格）
         // ════════════════════════════════════════════════════════════
         PartDefinition wr = root.addOrReplaceChild("wraith", CubeListBuilder.create(), PartPose.ZERO);
+        atlas = new CreatureAtlas();
         PartDefinition wrHead = wr.addOrReplaceChild("head",
-                CubeListBuilder.create().texOffs(0, 0).addBox(-3.5F, -7.0F, -3.5F, 7.0F, 7.0F, 7.0F),
+                atlas.box(-3.5F, -7.0F, -3.5F, 7.0F, 7.0F, 7.0F),
                 PartPose.offset(0.0F, 13.0F, 0.0F));
         wrHead.addOrReplaceChild("hood",
-                CubeListBuilder.create().texOffs(30, 0).addBox(-4.5F, -8.0F, -4.5F, 9.0F, 8.0F, 9.0F),
+                atlas.box(-4.5F, -8.0F, -4.5F, 9.0F, 8.0F, 9.0F),
                 PartPose.offset(0.0F, 0.0F, 0.0F));
         wrHead.addOrReplaceChild("eye_l",
-                CubeListBuilder.create().texOffs(68, 0).addBox(0.0F, -1.0F, -0.5F, 2.0F, 2.0F, 1.0F),
-                PartPose.offset(0.5F, -3.0F, -3.6F));
+                atlas.box(0.0F, -1.0F, -0.5F, 2.0F, 2.0F, 1.0F),
+                PartPose.offset(0.5F, -3.0F, -4.9F));
         wrHead.addOrReplaceChild("eye_r",
-                CubeListBuilder.create().texOffs(68, 0).addBox(-2.0F, -1.0F, -0.5F, 2.0F, 2.0F, 1.0F),
-                PartPose.offset(-0.5F, -3.0F, -3.6F));
+                atlas.box(-2.0F, -1.0F, -0.5F, 2.0F, 2.0F, 1.0F),
+                PartPose.offset(-0.5F, -3.0F, -4.9F));
         PartDefinition wrBody = wr.addOrReplaceChild("torso",
-                CubeListBuilder.create().texOffs(0, 16).addBox(-4.5F, 0.0F, -2.5F, 9.0F, 12.0F, 5.0F),
+                atlas.box(-4.5F, 0.0F, -2.5F, 9.0F, 12.0F, 5.0F),
                 PartPose.offset(0.0F, 13.0F, 0.0F));
         wrBody.addOrReplaceChild("cloak",
-                CubeListBuilder.create().texOffs(44, 18).addBox(-5.5F, 0.0F, -1.0F, 11.0F, 14.0F, 2.0F),
+                atlas.box(-5.5F, 0.0F, -1.0F, 11.0F, 14.0F, 2.0F),
                 PartPose.offset(0.0F, 0.0F, 2.6F));
         wr.addOrReplaceChild("arm_l",
-                CubeListBuilder.create().texOffs(30, 18).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 12.0F, 3.0F),
+                atlas.box(-1.5F, 0.0F, -1.5F, 3.0F, 12.0F, 3.0F),
                 PartPose.offsetAndRotation(5.0F, 14.0F, 0.0F, 0.0F, 0.0F, -0.08F));
         wr.addOrReplaceChild("arm_r",
-                CubeListBuilder.create().texOffs(30, 18).mirror().addBox(-1.5F, 0.0F, -1.5F, 3.0F, 12.0F, 3.0F),
+                atlas.box(-1.5F, 0.0F, -1.5F, 3.0F, 12.0F, 3.0F, true),
                 PartPose.offsetAndRotation(-5.0F, 14.0F, 0.0F, 0.0F, 0.0F, 0.08F));
         PartDefinition wrTail0 = wr.addOrReplaceChild("tail0",
-                CubeListBuilder.create().texOffs(0, 36).addBox(-3.5F, 0.0F, -2.5F, 7.0F, 8.0F, 5.0F),
+                atlas.box(-3.5F, 0.0F, -2.5F, 7.0F, 8.0F, 5.0F),
                 PartPose.offset(0.0F, 25.0F, 0.0F));
         PartDefinition wrTail1 = wrTail0.addOrReplaceChild("tail1",
-                CubeListBuilder.create().texOffs(26, 36).addBox(-2.5F, 0.0F, -2.0F, 5.0F, 8.0F, 4.0F),
+                atlas.box(-2.5F, 0.0F, -2.0F, 5.0F, 8.0F, 4.0F),
                 PartPose.offset(0.0F, 8.0F, 0.0F));
         wrTail1.addOrReplaceChild("tail2",
-                CubeListBuilder.create().texOffs(46, 36).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 8.0F, 3.0F),
+                atlas.box(-1.5F, 0.0F, -1.5F, 3.0F, 8.0F, 3.0F),
                 PartPose.offset(0.0F, 8.0F, 0.0F));
         wr.addOrReplaceChild("chain",
-                CubeListBuilder.create().texOffs(60, 36).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 8.0F, 3.0F),
+                atlas.box(-1.5F, 0.0F, -1.5F, 3.0F, 8.0F, 3.0F),
                 PartPose.offsetAndRotation(3.5F, 18.0F, 2.0F, 0.2F, 0.0F, 0.15F));
+        wraithDetails(atlas, wr);
 
         // ════════════════════════════════════════════════════════════
         // 5. LURKER 深渊掠食者（鮟鱇型，头部巨大，高约 2 格）
         // ════════════════════════════════════════════════════════════
         PartDefinition lu = root.addOrReplaceChild("lurker", CubeListBuilder.create(), PartPose.ZERO);
+        atlas = new CreatureAtlas();
         PartDefinition luHead = lu.addOrReplaceChild("head",
-                CubeListBuilder.create().texOffs(0, 0).addBox(-7.0F, -6.0F, -8.0F, 14.0F, 12.0F, 12.0F),
+                atlas.box(-7.0F, -6.0F, -8.0F, 14.0F, 12.0F, 12.0F),
                 PartPose.offset(0.0F, 17.0F, 4.0F));
         PartDefinition luJaw = luHead.addOrReplaceChild("jaw",
-                CubeListBuilder.create().texOffs(54, 0).addBox(-7.0F, 0.0F, -7.0F, 14.0F, 4.0F, 11.0F),
-                PartPose.offsetAndRotation(0.0F, 6.0F, -7.0F, -0.35F, 0.0F, 0.0F));
+                atlas.box(-7.0F, 0.0F, -7.0F, 14.0F, 4.0F, 11.0F),
+                PartPose.offsetAndRotation(0.0F, 3.5F, -5.0F, 0.18F, 0.0F, 0.0F));
         luJaw.addOrReplaceChild("teeth",
-                CubeListBuilder.create().texOffs(54, 17).addBox(-7.0F, -2.0F, 0.0F, 14.0F, 2.0F, 1.0F),
+                atlas.box(-7.0F, -2.0F, 0.0F, 14.0F, 2.0F, 1.0F),
                 PartPose.offset(0.0F, 0.0F, -7.0F));
         lu.addOrReplaceChild("lure_stem",
-                CubeListBuilder.create().texOffs(0, 26).addBox(0.0F, -10.0F, 0.0F, 1.0F, 10.0F, 1.0F),
-                PartPose.offsetAndRotation(0.0F, 11.0F, 0.0F, -0.4F, 0.0F, 0.0F));
-        lu.addOrReplaceChild("lure_bulb",
-                CubeListBuilder.create().texOffs(6, 26).addBox(-2.0F, -2.0F, -2.0F, 4.0F, 4.0F, 4.0F),
-                PartPose.offset(0.0F, -12.0F, -2.0F));
+                atlas.box(0.0F, -10.0F, 0.0F, 1.0F, 10.0F, 1.0F),
+                PartPose.offsetAndRotation(0.0F, 11.0F, 0.0F, 0.65F, 0.0F, 0.0F));
+        lu.getChild("lure_stem").addOrReplaceChild("lure_bulb",
+                atlas.box(-2.0F, -2.0F, -2.0F, 4.0F, 4.0F, 4.0F),
+                PartPose.offset(.5F, -10.0F, .5F));
         PartDefinition luBody = lu.addOrReplaceChild("body",
-                CubeListBuilder.create().texOffs(24, 26).addBox(-5.5F, -5.0F, 0.0F, 11.0F, 10.0F, 12.0F),
+                atlas.box(-5.5F, -5.0F, 0.0F, 11.0F, 10.0F, 12.0F),
                 PartPose.offset(0.0F, 18.0F, 8.0F));
         PartDefinition luTail = luBody.addOrReplaceChild("tail",
-                CubeListBuilder.create().texOffs(72, 26).addBox(-4.0F, -4.0F, 0.0F, 8.0F, 8.0F, 8.0F),
+                atlas.box(-4.0F, -4.0F, 0.0F, 8.0F, 8.0F, 8.0F),
                 PartPose.offset(0.0F, 0.0F, 12.0F));
         luTail.addOrReplaceChild("tail_fin",
-                CubeListBuilder.create().texOffs(0, 50).addBox(0.0F, -6.0F, 0.0F, 0.0F, 12.0F, 8.0F),
+                atlas.box(0.0F, -6.0F, 0.0F, 0.0F, 12.0F, 8.0F),
                 PartPose.offset(0.0F, 0.0F, 8.0F));
         lu.addOrReplaceChild("pect_l",
-                CubeListBuilder.create().texOffs(20, 50).addBox(0.0F, -0.5F, -2.5F, 8.0F, 1.0F, 5.0F),
+                atlas.box(0.0F, -0.5F, -2.5F, 8.0F, 1.0F, 5.0F),
                 PartPose.offsetAndRotation(5.0F, 19.0F, 12.0F, 0.0F, 0.0F, 0.35F));
         lu.addOrReplaceChild("pect_r",
-                CubeListBuilder.create().texOffs(20, 50).mirror().addBox(-8.0F, -0.5F, -2.5F, 8.0F, 1.0F, 5.0F),
+                atlas.box(-8.0F, -0.5F, -2.5F, 8.0F, 1.0F, 5.0F, true),
                 PartPose.offsetAndRotation(-5.0F, 19.0F, 12.0F, 0.0F, 0.0F, -0.35F));
         lu.addOrReplaceChild("spine_fin",
-                CubeListBuilder.create().texOffs(48, 50).addBox(0.0F, -3.0F, 0.0F, 0.0F, 6.0F, 2.0F),
+                atlas.box(0.0F, -3.0F, 0.0F, 0.0F, 6.0F, 2.0F),
                 PartPose.offset(0.0F, 11.0F, 10.0F));
         luHead.addOrReplaceChild("side_eye",
-                CubeListBuilder.create().texOffs(56, 50).addBox(-1.5F, -1.5F, -1.0F, 3.0F, 3.0F, 2.0F),
+                atlas.box(-1.5F, -1.5F, -1.0F, 3.0F, 3.0F, 2.0F),
                 PartPose.offset(0.0F, 0.0F, -8.2F));
+        lurkerDetails(atlas, lu);
 
         // ════════════════════════════════════════════════════════════
         // 6. GUARDIAN 珊瑚守卫（宽重型石构，高约 2.8 格）
         // ════════════════════════════════════════════════════════════
         PartDefinition gu = root.addOrReplaceChild("guardian", CubeListBuilder.create(), PartPose.ZERO);
+        atlas = new CreatureAtlas();
         PartDefinition guCore = gu.addOrReplaceChild("core",
-                CubeListBuilder.create().texOffs(0, 0).addBox(-7.0F, -7.0F, -7.0F, 14.0F, 14.0F, 14.0F),
+                atlas.box(-7.0F, -7.0F, -7.0F, 14.0F, 14.0F, 14.0F),
                 PartPose.offset(0.0F, 17.0F, 0.0F));
         guCore.addOrReplaceChild("eye",
-                CubeListBuilder.create().texOffs(58, 0).addBox(-3.0F, -3.0F, -1.0F, 6.0F, 6.0F, 2.0F),
+                atlas.box(-3.0F, -3.0F, -1.0F, 6.0F, 6.0F, 2.0F),
                 PartPose.offset(0.0F, 0.0F, -7.2F));
         guCore.addOrReplaceChild("rune_ring",
-                CubeListBuilder.create().texOffs(58, 10).addBox(-5.0F, -5.0F, -0.5F, 10.0F, 10.0F, 1.0F),
+                atlas.box(-5.0F, -5.0F, -0.5F, 10.0F, 10.0F, 1.0F),
                 PartPose.offset(0.0F, 0.0F, -7.6F));
         gu.addOrReplaceChild("mantle",
-                CubeListBuilder.create().texOffs(0, 30).addBox(-6.0F, -2.0F, -6.0F, 12.0F, 4.0F, 12.0F),
+                atlas.box(-6.0F, -2.0F, -6.0F, 12.0F, 4.0F, 12.0F),
                 PartPose.offset(0.0F, 9.0F, 0.0F));
         gu.addOrReplaceChild("shoulder_l",
-                CubeListBuilder.create().texOffs(50, 30).addBox(-1.5F, -5.0F, -1.5F, 3.0F, 10.0F, 3.0F),
+                atlas.box(-1.5F, -5.0F, -1.5F, 3.0F, 10.0F, 3.0F),
                 PartPose.offsetAndRotation(8.0F, 13.0F, 0.0F, 0.0F, 0.0F, -0.25F));
         gu.addOrReplaceChild("shoulder_r",
-                CubeListBuilder.create().texOffs(50, 30).mirror().addBox(-1.5F, -5.0F, -1.5F, 3.0F, 10.0F, 3.0F),
+                atlas.box(-1.5F, -5.0F, -1.5F, 3.0F, 10.0F, 3.0F, true),
                 PartPose.offsetAndRotation(-8.0F, 13.0F, 0.0F, 0.0F, 0.0F, 0.25F));
         gu.addOrReplaceChild("coral_arm_l",
-                CubeListBuilder.create().texOffs(64, 30).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F),
+                atlas.box(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F),
                 PartPose.offsetAndRotation(9.5F, 16.0F, 2.0F, 0.15F, 0.0F, 0.15F));
         gu.addOrReplaceChild("coral_arm_r",
-                CubeListBuilder.create().texOffs(64, 30).mirror().addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F),
+                atlas.box(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, true),
                 PartPose.offsetAndRotation(-9.5F, 16.0F, 2.0F, 0.15F, 0.0F, -0.15F));
         gu.addOrReplaceChild("base_plate",
-                CubeListBuilder.create().texOffs(0, 48).addBox(-5.0F, -1.5F, -5.0F, 10.0F, 3.0F, 10.0F),
+                atlas.box(-5.0F, -1.5F, -5.0F, 10.0F, 3.0F, 10.0F),
                 PartPose.offset(0.0F, 23.5F, 0.0F));
         gu.addOrReplaceChild("back_spike",
-                CubeListBuilder.create().texOffs(42, 48).addBox(-1.5F, -4.0F, -1.5F, 3.0F, 8.0F, 3.0F),
+                atlas.box(-1.5F, -4.0F, -1.5F, 3.0F, 8.0F, 3.0F),
                 PartPose.offsetAndRotation(0.0F, 9.0F, 7.0F, 0.35F, 0.0F, 0.0F));
         gu.addOrReplaceChild("hover_rune",
-                CubeListBuilder.create().texOffs(56, 48).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 1.0F, 4.0F),
+                atlas.box(-2.0F, 0.0F, -2.0F, 4.0F, 1.0F, 4.0F),
                 PartPose.offset(0.0F, 8.0F, 0.0F));
+        guardianDetails(atlas, gu);
 
-        return LayerDefinition.create(mesh, 128, 128);
+        return CreatureAtlas.layer(mesh);
     }
 
     @Override
     public void setupAnim(OceanFloorMonsterEntity entity, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
+        setupPose(entity.getVariant(), limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, entity.hurtTime);
+    }
+
+    /** 动画姿态单独计算，供客户端和离线美术检查共用。 */
+    public void setupPose(OceanFloorMonsterEntity.Variant v, float limbSwing, float limbSwingAmount,
+                          float ageInTicks, float netHeadYaw, float headPitch, int hurtTicks) {
         // 默认隐藏所有变体组
         hermitCrab.visible = false;
         urchin.visible = false;
@@ -395,7 +402,7 @@ public class OceanFloorMonsterModel extends EntityModel<OceanFloorMonsterEntity>
         guardian.visible = false;
 
         ModelPart active;
-        switch (entity.getVariant()) {
+        switch (v) {
             case URCHIN -> active = urchin;
             case EEL -> active = eel;
             case WRAITH -> active = wraith;
@@ -450,8 +457,8 @@ public class OceanFloorMonsterModel extends EntityModel<OceanFloorMonsterEntity>
             wraithArmR.zRot = 0.08F - Mth.sin(t * 0.4F) * 0.06F;
         } else if (active == lurker) {
             // 潜伏者：巨口张合 + 诱饵灯摇曳 + 尾鳍推水
-            lurkerJaw.xRot = -0.35F + Mth.sin(t * 0.9F) * 0.20F;
-            lurkerLure.xRot = -0.4F + Mth.sin(t * 1.1F) * 0.14F;
+            lurkerJaw.xRot = 0.18F + Mth.sin(t * 0.9F) * 0.20F;
+            lurkerLure.xRot = 0.65F + Mth.sin(t * 1.1F) * 0.14F;
             lurkerLure.zRot = Mth.cos(t * 0.9F) * 0.10F;
             lurkerTail.yRot = Mth.sin(t * 0.6F + walk * 3.0F) * 0.14F;
             lurkerTailFin.yRot = Mth.sin(t * 0.6F - 0.5F) * 0.22F;
@@ -473,5 +480,75 @@ public class OceanFloorMonsterModel extends EntityModel<OceanFloorMonsterEntity>
     public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight,
                                int packedOverlay, int color) {
         root.render(poseStack, buffer, packedLight, packedOverlay, color);
+    }
+
+    private static void hermitDetails(CreatureAtlas a, PartDefinition root) {
+        for (int s : new int[]{-1, 1}) {
+            var claw = root.getChild("body").getChild(s > 0 ? "pincer_left" : "pincer_right");
+            a.detail(claw, "fang", s*10, -2, 0, 6, 2, 4, 0, 0, .27f*s);
+            a.detail(claw, "fang", s*10, 2, 0, 5, 2, 3, 0, 0, -.3f*s);
+            a.detail(root.getChild("shell"), "plate", s*5, -3, 0, 4, 5, 8, 0, 0, s*.48f);
+            a.detail(root.getChild("body").getChild("head"), "barb", s*2, -2, -5, 1, 1, 6, -.35f, -.35f*s, 0);
+        }
+        a.detail(root.getChild("spire"), "barnacle", 0, -3, 0, 4, 2, 4, 0, 0, 0);
+    }
+
+    private static void urchinDetails(CreatureAtlas a, PartDefinition root) {
+        for (int i = 0; i < 12; i++) {
+            float angle = i*Mth.PI/6;
+            float x = Mth.sin(angle), z = Mth.cos(angle);
+            a.detail(root, "spike", x*6, 12, z*6, 1, 8, 1, -.72f, angle, 0);
+            a.detail(root, "glow", x*4, 12, z*4, 2, 2, 2, 0, 0, 0);
+        }
+    }
+
+    private static void eelDetails(CreatureAtlas a, PartDefinition root) {
+        for (int s : new int[]{-1, 1}) {
+            a.detail(root.getChild("head"), "fin", s*3, -2, -2, 1, 4, 6, -.44f, .26f*s, 0);
+            a.detail(root.getChild("head"), "fang", s*2, 2, -8, 1, 3, 1, 0, 0, 0);
+        }
+        var part = root.getChild("seg0");
+        for (int i = 0; i < 5; i++) {
+            if (i > 0) part = part.getChild("seg"+i);
+            a.detail(part, "fin", 0, -3, 3, 1, 3, 6, -.18f, 0, 0);
+            a.detail(part, "glow", 0, -4, 5, 1, 2, 3, -.33f, 0, 0);
+        }
+    }
+
+    private static void wraithDetails(CreatureAtlas a, PartDefinition root) {
+        a.detail(root.getChild("head"), "mouth", 0, -1, -4.5f, 4, 1, 1, 0, 0, 0);
+        for (int s : new int[]{-1, 1}) {
+            a.detail(root.getChild("head"), "hood", s*4, -3, -4.5f, 2, 9, 2, 0, 0, -.12f*s);
+            a.detail(root.getChild("head"), "horn", s*3, -9, 0, 1, 5, 2, -.3f, 0, s*.4f);
+            for (int i = 0; i < 3; i++) {
+                a.detail(root.getChild("torso"), "rib", s*2, 2+i*2, -2.6f, 4, 1, 1, 0, 0, -.24f*s);
+            }
+            a.detail(root.getChild("torso"), "rag", s*4, 12, 2, 3, 10+s, 1, .24f, 0, -.18f*s);
+        }
+    }
+
+    private static void lurkerDetails(CreatureAtlas a, PartDefinition root) {
+        var head = root.getChild("head");
+        for (int s : new int[]{-1, 1}) {
+            a.detail(head, "eye", s*5, -3, -8, 2, 2, 2, 0, 0, 0);
+            a.detail(head, "ridge", s*5, -5, -7, 5, 2, 3, 0, 0, -.26f*s);
+            a.detail(head, "gill", s*7, 0, -1, 1, 8, 4, -.24f, 0, 0);
+        }
+        a.detail(head, "mouth", 0, 2, -8, 12, 3, 1, 0, 0, 0);
+        for (int i = 0; i < 6; i++) {
+            a.detail(head, "fang", i*2-5, 2.7f, -8.7f, 1, 2+i%2, 1, -.18f, 0, 0);
+        }
+    }
+
+    private static void guardianDetails(CreatureAtlas a, PartDefinition root) {
+        for (int i = 0; i < 8; i++) {
+            float angle = i*Mth.PI/4;
+            a.detail(root.getChild("core"), "plate", 5*Mth.sin(angle), 5*Mth.cos(angle), -7, 3, 2, 2, 0, 0, -angle);
+        }
+        for (int s : new int[]{-1, 1}) {
+            a.detail(root, "coral", s*4, 6, 0, 2, 7, 2, .25f, 0, .38f*s);
+            a.detail(root, "glow", s*5, 3, -1, 1, 3, 1, 0, 0, 0);
+            a.detail(root, "coral", s*6, 6, 0, 4, 1, 1, 0, 0, -.6f*s);
+        }
     }
 }
