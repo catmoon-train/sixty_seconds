@@ -25,3 +25,4 @@ run
 /tools/*
 !/tools/creature_art.py
 !/tools/creature_preview.py
+/handoff-drafts
