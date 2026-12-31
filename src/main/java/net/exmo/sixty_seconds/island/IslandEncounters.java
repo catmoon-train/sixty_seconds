@@ -82,11 +82,18 @@ public final class IslandEncounters {
             if (mob == null) break;
             if (site != null) {
                 book.putInt(local, order + 1);
-                EncounterState.station(mob, spot, template == CoastalSites.POST ? 30 : 20);
-                if (order == 0 && island.level >= 3 && !bossSpawned) EncounterState.warnNearby(level, mob, "guard", 64);
+                EncounterState.station(mob, spot, isLandmark(template) ? 30 : 20);
+                if (order == 0 && island.level >= 3 && !bossSpawned) {
+                    var theme = ExpeditionTheme.template(template);
+                    EncounterState.warnNearby(level, mob, theme == null ? "guard" : theme.key, 64);
+                }
             }
             book.putInt(key, ++count);
         }
+    }
+
+    private static boolean isLandmark(int template) {
+        return template == CoastalSites.POST || ExpeditionTheme.template(template) != null;
     }
 
     static int mainQuota(int pack, int sites) {
@@ -113,6 +120,8 @@ public final class IslandEncounters {
             return order == 0 && (island.seed & 3) == 0 ? Variant.RUNNER : Variant.SHAMBLER;
         long seed = OceanGeneration.mix(island.seed ^ (template * 0x5EEDL) ^ order);
         if (order == 0) {
+            var theme = ExpeditionTheme.template(template);
+            if (theme != null) return theme.guard;
             if (island.type == SixtySecondsIsland.Type.FROST) return Variant.FROSTLING;
             if (island.type == SixtySecondsIsland.Type.VOLCANIC || island.type == SixtySecondsIsland.Type.INFERNO) return Variant.CINDERLING;
             if (island.type == SixtySecondsIsland.Type.JUNGLE) return Variant.STALKER;
@@ -125,7 +134,7 @@ public final class IslandEncounters {
                 default -> SixtySecondsIslandGenerator.rollVariant(RandomSource.create(seed), island.level);
             };
         }
-        if (template == CoastalSites.POST && order == 1) return (seed & 1) == 0 ? Variant.SPITTER : Variant.HOWLER;
+        if (isLandmark(template) && order == 1) return (seed & 1) == 0 ? Variant.SPITTER : Variant.HOWLER;
         if (island.hardcore) {
             var pool = SixtySecondsBalance.HARDCORE_GUARD_VARIANTS;
             return pool[Math.floorMod(seed, pool.length)];
@@ -140,7 +149,7 @@ public final class IslandEncounters {
             if (safe(level, island, pos, data, boss)) return pos;
         }
         for (int n = 0; n < 8; n++) {
-            int radius = site == null || boss ? 32 : site.template() == CoastalSites.POST ? 24 : 15;
+            int radius = site == null || boss ? 32 : isLandmark(site.template()) ? 24 : 15;
             int x = anchor.getX() + level.random.nextIntBetweenInclusive(-radius, radius);
             int z = anchor.getZ() + level.random.nextIntBetweenInclusive(-radius, radius);
             if (!level.hasChunk(x >> 4, z >> 4)) continue;
@@ -199,11 +208,16 @@ public final class IslandEncounters {
         int x = Math.floorDiv(pos.getX(), grid), z = Math.floorDiv(pos.getZ(), grid);
         for (int gx = x - 1; gx <= x + 1; gx++) for (int gz = z - 1; gz <= z + 1; gz++) {
             var site = OceanSeabedRuins.plan(gx, gz, world.seed());
-            if (site == null || !CoastalSites.researchSite(site)) continue;
+            if (site == null || site.kind != OceanSeabedRuins.Kind.CORE
+                    || world.version() < 5 && !CoastalSites.researchSite(site)) continue;
             var station = OceanRuinPlanner.candidate(gx, gz, world);
             if (station == null || !OceanRuinPlanner.wins(gx, gz, station.bounds(), world)) continue;
-            var shaft = station.origin().offset(new BlockPos(13, 0, -9).rotate(station.rotation()));
-            var buoy = station.origin().offset(new BlockPos(-4, 0, 17).rotate(station.rotation()));
+            var theme = ExpeditionTheme.template(station.template());
+            if (theme == null && station.template() != CoastalSites.STATION) continue;
+            var shaft = theme != null ? theme.shaft(station) : ExpeditionTheme.local(station, 13, 0, -9);
+            var buoy = theme != null ? theme.buoy(station) : ExpeditionTheme.local(station, -4, 0, 17);
+            if (theme == ExpeditionTheme.WIND && ExpeditionTheme.local(station, -9, 0, -10)
+                    .atY(pos.getY()).distSqr(pos) < (radius + 4) * (radius + 4)) return true;
             if (buoy.atY(pos.getY()).distSqr(pos) < (radius + 5) * (radius + 5)
                     || shaft.atY(pos.getY()).distSqr(pos) < (radius + 4) * (radius + 4)
                     || station.entrance().atY(pos.getY()).distSqr(pos) < (radius + 6) * (radius + 6)) return true;
@@ -246,6 +260,8 @@ public final class IslandEncounters {
 
     public record Dive(BlockPos pos, OceanSeabedTerrain.Type habitat, String key, int template) {
         public OceanFloorMonsterEntity.Variant threat(boolean alternate) {
+            var theme = ExpeditionTheme.template(template);
+            if (theme != null) return theme.diver;
             return switch (template) {
                 case CoastalSites.STATION, 13, 14 -> OceanFloorMonsterEntity.Variant.EEL;
                 case 6, 10 -> OceanFloorMonsterEntity.Variant.WRAITH;

@@ -87,6 +87,9 @@ public final class OceanCreatureCommand {
                         : Component.translatable("command.sixty_seconds.ocean.off")
                         .withStyle(ChatFormatting.RED))
                 .withStyle(ChatFormatting.YELLOW), false);
+        ServerLevel ocean = ctx.getSource().getServer().getLevel(SixtySeconds.OCEAN_DIMENSION);
+        if (ocean != null) ctx.getSource().sendSuccess(() ->
+                net.exmo.sixty_seconds.island.SixtySecondsIslands.generationStats(ocean), false);
         return 1;
     }
 

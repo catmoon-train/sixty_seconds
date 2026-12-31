@@ -69,6 +69,7 @@ public final class SixtySecondsOceanFeature extends Feature<NoneFeatureConfigura
         ChunkAccess chunk = level.getChunk(cx >> 4, cz >> 4);
         // 不通过 feature 重铺已完成的区块，也不回填旧存档。
         if (chunk.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES)) return;
+        long start = System.nanoTime();
         OceanGeneration world = OceanGeneration.of(serverLevel);
         var islands = SixtySecondsOceanWorldGen.islandsForChunk(cx, cz, cx + 15, cz + 15, world);
         var columns = SixtySecondsIslandGenerator.patch(islands, cx, cz);
@@ -94,5 +95,8 @@ public final class SixtySecondsOceanFeature extends Feature<NoneFeatureConfigura
         // 释放 BulkSectionAccess 的 section 锁后才走 ChunkAccess，不能按本块是否有陆地决定是否重放。
         seabed.forEach(plan -> plan.writeTo(chunk, world, serverLevel.registryAccess()));
         land.forEach(plan -> plan.writeTo(chunk, world, serverLevel.registryAccess()));
+        var stats = SixtySecondsIslands.get(serverLevel);
+        stats.generationNanos.add(System.nanoTime() - start);
+        stats.generated.increment();
     }
 }

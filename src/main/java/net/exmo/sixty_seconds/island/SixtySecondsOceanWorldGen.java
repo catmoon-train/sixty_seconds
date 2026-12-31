@@ -21,7 +21,7 @@ public final class SixtySecondsOceanWorldGen {
     }
 
     /** 新建群岛写入的版本。已有群岛始终沿用存档中的 terrainVersion。 */
-    public static final int CURRENT_VERSION = 4;
+    public static final int CURRENT_VERSION = 5;
 
     /** 单区域边长（区块数，旧常量，保留以备兼容）。 */
     public static final int REGION = 32;
@@ -135,6 +135,14 @@ public final class SixtySecondsOceanWorldGen {
     /** v4 三、四星各有 12 个候选。独立抽取新增的 3 席，其余 9 席保留原抽签结果。 */
     private static SixtySecondsIsland.Type islandType(OceanGeneration world, SixtySecondsIsland island,
                                                        SixtySecondsIsland.Type original) {
+        // v5 在二至四星加入四种沿海聚落，未命中时沿用 v4。首岛与五星不参与。
+        if (world.version() >= 5 && island.level >= 2 && island.level <= 4) {
+            int roll = Math.floorMod(OceanGeneration.mix(island.seed ^ 0x434F415354L), island.level == 2 ? 12 : 16);
+            if (roll == 0) return SixtySecondsIsland.Type.SALT_DOCK;
+            if (roll == 1) return SixtySecondsIsland.Type.RECLAIMED_FARM;
+            if (roll == 2) return SixtySecondsIsland.Type.WIND_FARM;
+            if (roll == 3) return SixtySecondsIsland.Type.QUARANTINE_SHIP;
+        }
         if (world.version() < 4 || (island.level != 3 && island.level != 4)) return original;
         return switch (Math.floorMod(OceanGeneration.mix(island.seed ^ 0x54595045L), 12)) {
             case 0 -> SixtySecondsIsland.Type.MARSH;
@@ -297,7 +305,7 @@ public final class SixtySecondsOceanWorldGen {
             evac.dockZ = evac.centerZ;
             islands.add(evac);
         }
-        for (var island : islands) island.shaped = key.world.modern();
+        for (var island : islands) island.applyTerrainVersion(key.world.version());
         return List.copyOf(islands);
     }
 

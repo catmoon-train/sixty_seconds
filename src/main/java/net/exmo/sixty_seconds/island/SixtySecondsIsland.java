@@ -46,7 +46,9 @@ public class SixtySecondsIsland {
         ASHEN,      // 灰烬：灰混凝土+木炭枯骸，Level2~4 低概率，死寂灰白
         SCULK,      // 幽匿：地表与浅层由幽匿块构成，Level3~5 稀有，死寂回响，仅生成幽匿神殿
         EVACUATION, // 撤离点：专门的撤离点岛屿，稀有、不刷新物资箱、海图特殊标记，最后一天登岛即撤离
-        DIAMOND     // 钻石：极稀有（Level5 约1%），整岛由钻石块构成，宝岛
+        DIAMOND,    // 钻石：极稀有（Level5 约1%），整岛由钻石块构成，宝岛
+        // 海图同步枚举序号，新类型只在末尾追加。
+        SALT_DOCK, RECLAIMED_FARM, WIND_FARM, QUARANTINE_SHIP
     }
 
     /** 岛屿规模：小型/中型/大型，决定半径、装饰密度、物资数量。 */
@@ -118,6 +120,13 @@ public class SixtySecondsIsland {
     public int seaY;
     /** 从群岛存档版本恢复。朝向与形状由岛种子导出。 */
     public transient boolean shaped;
+    /** v5 的灰烬和幽匿岛保留内陆高台。仅改变标高，不改变海图轮廓。 */
+    transient boolean terraced;
+
+    void applyTerrainVersion(int version) {
+        shaped = version >= 1;
+        terraced = version >= 5 && (type == Type.ASHEN || type == Type.SCULK);
+    }
 
     /** 陆地基准半径（实际岸线随噪声起伏）。 */
     @SerializedName("radius")
@@ -162,7 +171,7 @@ public class SixtySecondsIsland {
                 .append(Component.translatable(LANG + "name_suffix." + nameSuffix));
         if (type != null) {
             return base.copy().append(Component.literal(" "))
-                    .append(Component.translatable(LANG + "type." + type.name().toLowerCase()));
+                    .append(Component.translatable(LANG + "type." + type.name().toLowerCase(java.util.Locale.ROOT)));
         }
         return base;
     }

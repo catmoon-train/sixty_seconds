@@ -114,10 +114,21 @@ final class OceanRuinPlanner {
 
     /** 只比较优先级更高的原始候选，不递归规划邻居，不依赖先生成了哪个区块。 */
     static boolean wins(int gx, int gz, RuinPlan.Bounds bounds, OceanGeneration world) {
-        for (int x = gx - 1; x <= gx; x++) {
-            for (int z = gz - 1; z <= gz + 1 && (x < gx || z < gz); z++) {
+        // v5 成对核心优先，平级仍按原来的坐标顺序。只查询原始候选，不递归比较胜负。
+        var self = world.version() >= 5 ? candidate(gx, gz, world) : null;
+        boolean paired = self != null && ExpeditionTheme.template(self.template()) != null;
+        for (int x = gx - 1; x <= gx + 1; x++) {
+            for (int z = gz - 1; z <= gz + 1; z++) {
+                boolean earlier = x < gx || x == gx && z < gz;
+                if (!earlier) {
+                    if (world.version() < 5 || paired || x == gx && z == gz) continue;
+                    var raw = OceanSeabedRuins.plan(x, z, world.seed());
+                    if (raw == null || raw.kind != OceanSeabedRuins.Kind.CORE) continue;
+                }
                 RuinPlan other = candidate(x, z, world);
-                if (other != null && bounds.intersects(other.bounds())) return false;
+                if (other == null || !bounds.intersects(other.bounds())) continue;
+                boolean otherPaired = ExpeditionTheme.template(other.template()) != null;
+                if (otherPaired == paired ? earlier : otherPaired) return false;
             }
         }
         return true;
@@ -129,27 +140,31 @@ final class OceanRuinPlanner {
             var site = world.modern() ? OceanSeabedRuins.plan(gx, gz, world.seed())
                     : OceanSeabedRuins.legacyPlan(gx, gz, world.seed());
             if (site == null) return Optional.empty();
+            var paired = ExpeditionRoutes.candidate(site, world);
+            if (paired != null) return Optional.of(paired);
             Rotation rotation = Rotation.getRandom(RandomSource.create(site.seed ^ 0xD1AEL));
             RuinPlan plan = world.landmarks() && CoastalSites.researchSite(site)
                     ? CoastalSites.station(site, rotation, world)
                     : OceanSeabedRuins.fit(site, rotation, world.seaY(),
                     (x, z) -> OceanSeabedTerrain.topAt(world.seed(), x, z, world.seaY(), world.modern()));
-            if (plan == null) return Optional.empty();
-            var b = plan.bounds();
-            if (b.intersects(-12, -12, 12, 12)) return Optional.empty();
-            var nearby = SixtySecondsOceanWorldGen.islandsForChunk(b.x0(), b.z0(), b.x1(), b.z1(), world);
-            for (var island : nearby) {
-                if (island.isEvacuation || island.type == SixtySecondsIsland.Type.EVACUATION
-                        || b.intersects(island.dockX - 12, island.dockZ - 12, island.dockX + 12, island.dockZ + 12)) {
-                    return Optional.empty();
-                }
-            }
-            if (world.modern() && !nearby.isEmpty()) {
-                for (int x = b.x0(); x <= b.x1(); x++) for (int z = b.z0(); z <= b.z1(); z++) {
-                    if (SixtySecondsIslandGenerator.columnAt(nearby, x, z) != null) return Optional.empty();
-                }
-            }
-            return Optional.of(plan);
+            return plan != null && clearSite(plan.bounds(), world) ? Optional.of(plan) : Optional.empty();
         }).orElse(null);
+    }
+
+    static boolean clearSite(RuinPlan.Bounds b, OceanGeneration world) {
+        if (b.intersects(-12, -12, 12, 12)) return false;
+        var nearby = SixtySecondsOceanWorldGen.islandsForChunk(b.x0(), b.z0(), b.x1(), b.z1(), world);
+        for (var island : nearby) {
+            if (island.isEvacuation || island.type == SixtySecondsIsland.Type.EVACUATION
+                    || b.intersects(island.dockX - 12, island.dockZ - 12, island.dockX + 12, island.dockZ + 12)) {
+                return false;
+            }
+        }
+        if (world.modern() && !nearby.isEmpty()) {
+            for (int x = b.x0(); x <= b.x1(); x++) for (int z = b.z0(); z <= b.z1(); z++) {
+                if (SixtySecondsIslandGenerator.columnAt(nearby, x, z) != null) return false;
+            }
+        }
+        return true;
     }
 }

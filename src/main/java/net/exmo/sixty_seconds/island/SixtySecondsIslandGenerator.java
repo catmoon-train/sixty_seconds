@@ -143,7 +143,20 @@ public final class SixtySecondsIslandGenerator {
             double u = (dx * COS[angle] + dz * SIN[angle]) / island.radius;
             double v = (dz * COS[angle] - dx * SIN[angle]) / island.radius;
             double edge;
-            if ((shape & 1) == 0) {
+            // 海图和地形共用岸线，双堤、梯田积水、断崖和潮沟分别改变轮廓。
+            if (island.type == SixtySecondsIsland.Type.SALT_DOCK) {
+                double basin = Math.min(0.82 - Math.abs(v), 0.84 - Math.abs(u + 0.24));
+                double arms = Math.min(1.12 - Math.abs(u), 0.20 - Math.abs(Math.abs(v) - 0.47));
+                edge = Math.max(arms, Math.min(basin, Math.max(0.04 - u, Math.abs(v) - 0.33)));
+            } else if (island.type == SixtySecondsIsland.Type.RECLAIMED_FARM) {
+                double levee = 1 - Math.max(Math.abs(u), Math.abs(v) * 1.16);
+                edge = Math.min(levee, Math.hypot(u - 0.37, v + 0.19) - 0.20);
+            } else if (island.type == SixtySecondsIsland.Type.WIND_FARM) {
+                edge = Math.min(1.25 - Math.abs(u), 0.48 + 0.11 * Math.sin(9 * u) - Math.abs(v));
+            } else if (island.type == SixtySecondsIsland.Type.QUARANTINE_SHIP) {
+                double spit = 1 - Math.hypot(u * 0.86, v * 1.55);
+                edge = Math.min(spit, Math.max(Math.abs(u + 0.25 * v) - 0.05, 0.29 - Math.abs(v)));
+            } else if ((shape & 1) == 0) {
                 double width = 0.70 - 0.14 * u;
                 edge = 1 - Math.sqrt(u * u / 1.69 + v * v / (width * width));
             } else {
@@ -469,6 +482,18 @@ public final class SixtySecondsIslandGenerator {
                     Blocks.GRASS_BLOCK.defaultBlockState(), Blocks.DIRT.defaultBlockState(),
                     Blocks.STONE.defaultBlockState(), Blocks.SAND.defaultBlockState(),
                     Blocks.SANDSTONE.defaultBlockState());
+            case SALT_DOCK -> new Palette(Blocks.GRAVEL.defaultBlockState(), Blocks.ORANGE_TERRACOTTA.defaultBlockState(),
+                    Blocks.TUFF.defaultBlockState(), Blocks.STONE.defaultBlockState(),
+                    Blocks.ANDESITE.defaultBlockState(), Blocks.STONE.defaultBlockState());
+            case RECLAIMED_FARM -> new Palette(Blocks.GRASS_BLOCK.defaultBlockState(), Blocks.PACKED_MUD.defaultBlockState(),
+                    Blocks.DIRT.defaultBlockState(), Blocks.STONE.defaultBlockState(),
+                    Blocks.MUD.defaultBlockState(), Blocks.STONE.defaultBlockState());
+            case WIND_FARM -> new Palette(Blocks.STONE.defaultBlockState(), Blocks.COARSE_DIRT.defaultBlockState(),
+                    Blocks.ANDESITE.defaultBlockState(), Blocks.STONE.defaultBlockState(),
+                    Blocks.GRAVEL.defaultBlockState(), Blocks.STONE.defaultBlockState());
+            case QUARANTINE_SHIP -> new Palette(Blocks.SANDSTONE.defaultBlockState(), Blocks.WHITE_TERRACOTTA.defaultBlockState(),
+                    Blocks.SANDSTONE.defaultBlockState(), Blocks.STONE.defaultBlockState(),
+                    Blocks.SAND.defaultBlockState(), Blocks.STONE.defaultBlockState());
             case DIAMOND -> new Palette(Blocks.DIAMOND_BLOCK.defaultBlockState(),
                     Blocks.DIAMOND_BLOCK.defaultBlockState(), Blocks.DIAMOND_BLOCK.defaultBlockState(),
                     Blocks.DIAMOND_BLOCK.defaultBlockState(), Blocks.DIAMOND_BLOCK.defaultBlockState(),
@@ -510,6 +535,11 @@ public final class SixtySecondsIslandGenerator {
         }
 
         float h = switch (type) {
+            case SALT_DOCK -> (float) (normLand * 5 + mountain);
+            case RECLAIMED_FARM -> (float) Math.floor(normLand * 7);
+            // 小岛留出缓坡滩头，避免 3×3 码头被碎崖截断。
+            case WIND_FARM -> (float) (Math.min(1, normLand * 2.4) * Math.min(island.radius / 12.0, 10 + mountain * 6));
+            case QUARANTINE_SHIP -> (float) (normLand * 4 + mountain);
             case PLATEAU -> {
                 // 高原：平顶+陡崖——中心部分压缩高差，边缘急剧上升
                 double centerDist = Math.sqrt(island.distSqr(x + 0.5, z + 0.5)) / island.radius;
@@ -564,6 +594,8 @@ public final class SixtySecondsIslandGenerator {
                         * (8 + island.level * 5 + mountain * (12 + island.level * 5)));
             }
         };
+        // 内陆高台与原坡面取低值，保持海滩连续。两种生态采用不同台面标高。
+        if (island.terraced) h = Math.min(h, (type == SixtySecondsIsland.Type.ASHEN ? 23 : 17) + mountain * 3);
         return island.seaY + (int) h;
     }
 
@@ -749,7 +781,9 @@ public final class SixtySecondsIslandGenerator {
         int treeMult = treeCountMultiplier(type, island.level);
         int trees = Math.max(type == SixtySecondsIsland.Type.CORAL || type == SixtySecondsIsland.Type.BARREN ? 0 : 1,
                 (int) (dm * treeMult));
-        for (int i = 0; i < trees + rng.nextInt(Math.max(1, (int) (dm * 4))); i++) {
+        boolean industrial = type == SixtySecondsIsland.Type.SALT_DOCK || type == SixtySecondsIsland.Type.WIND_FARM
+                || type == SixtySecondsIsland.Type.QUARANTINE_SHIP;
+        for (int i = 0; !industrial && i < trees + rng.nextInt(Math.max(1, (int) (dm * 4))); i++) {
             BlockPos ground = randomGround(p,island, rng, 0.15, 0.85);
             if (ground == null) continue;
             placeTree(p, island, ground, rng);
@@ -809,6 +843,8 @@ public final class SixtySecondsIslandGenerator {
             case MESA -> 1;
             case SCULK -> 0;
             case DIAMOND -> 0;
+            case SALT_DOCK, WIND_FARM, QUARANTINE_SHIP -> 0;
+            case RECLAIMED_FARM -> 4;
             case EVACUATION -> 3;
         };
     }
@@ -864,6 +900,8 @@ public final class SixtySecondsIslandGenerator {
             case ASHEN -> 4;
             case SCULK -> 0;
             case DIAMOND -> 0;
+            case RECLAIMED_FARM -> 42;
+            case SALT_DOCK, WIND_FARM, QUARANTINE_SHIP -> 0;
             case EVACUATION -> 12;
         };
     }
@@ -928,7 +966,7 @@ public final class SixtySecondsIslandGenerator {
                     || below.is(Blocks.RED_SAND) ? Blocks.DEAD_BUSH.defaultBlockState() : null;
             case ASHEN -> below.is(Blocks.GRAY_CONCRETE) || below.is(Blocks.COAL_BLOCK)
                     || below.is(Blocks.SAND) ? Blocks.DEAD_BUSH.defaultBlockState() : null;
-            case EVACUATION -> (below.is(Blocks.GRASS_BLOCK) || below.is(Blocks.DIRT))
+            case RECLAIMED_FARM, EVACUATION -> (below.is(Blocks.GRASS_BLOCK) || below.is(Blocks.DIRT))
                     ? (rng.nextFloat() < 0.6F ? Blocks.FERN.defaultBlockState()
                             : Blocks.SHORT_GRASS.defaultBlockState()) : null;
             default -> null;

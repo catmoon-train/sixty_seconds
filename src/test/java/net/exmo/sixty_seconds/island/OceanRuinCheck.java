@@ -195,7 +195,7 @@ public final class OceanRuinCheck {
         require(!waterChunk.containsKey(new BlockPos(19, 79, 8)), "water filled");
     }
 
-    static void check(RuinPlan plan, boolean sea) {
+    static Set<BlockPos> check(RuinPlan plan, boolean sea) {
         var b = plan.bounds();
         int width = (b.x1() >> 4) - (b.x0() >> 4) + 1;
         int chunks = width * ((b.z1() >> 4) - (b.z0() >> 4) + 1);
@@ -225,15 +225,17 @@ public final class OceanRuinCheck {
             BlockPos pos = queue.remove();
             if (!plan.bounds().intersects(pos.getX(), pos.getZ(), pos.getX(), pos.getZ())
                     || !clear(plan, pos, sea) || !clear(plan, pos.above(), sea) || !seen.add(pos)) continue;
-            if (!sea && pos.getY() > plan.origin().getY() && !plan.blocks().containsKey(pos.below())) {
+            if (!sea && pos.getY() != plan.origin().getY() && !supports(plan, pos.below())) {
                 seen.remove(pos);
                 continue;
             }
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 BlockPos next = pos.relative(d);
                 queue.add(next);
-                if (plan.template() == CoastalSites.POST && plan.blocks().getOrDefault(next, Blocks.AIR.defaultBlockState())
-                        .is(Blocks.STONE_BRICK_STAIRS) && clear(plan, pos.above(2), false)) queue.add(next.above());
+                if (!sea && (plan.template() == CoastalSites.POST || ExpeditionTheme.template(plan.template()) != null)) {
+                    if (stairs(plan, next) && clear(plan, pos.above(2), false)) queue.add(next.above());
+                    if (stairs(plan, pos.below()) && clear(plan, next.above(), false)) queue.add(next.below());
+                }
             }
         }
         require(!seen.isEmpty(), "blocked entrance");
@@ -249,6 +251,15 @@ public final class OceanRuinCheck {
             for (Direction d : Direction.Plane.HORIZONTAL) reachable |= seen.contains(pos.relative(d));
             require(reachable, "blocked box: " + plan.template() + " at " + pos);
         }
+        return seen;
+    }
+
+    private static boolean stairs(RuinPlan plan, BlockPos pos) {
+        return plan.blocks().getOrDefault(pos, Blocks.AIR.defaultBlockState()).is(Blocks.STONE_BRICK_STAIRS);
+    }
+
+    private static boolean supports(RuinPlan plan, BlockPos pos) {
+        return stairs(plan, pos) || plan.blocks().getOrDefault(pos, Blocks.AIR.defaultBlockState()).isSolidRender(null, pos);
     }
 
     private static boolean inside(BlockPos pos, int x, int z, BitSet mask) {

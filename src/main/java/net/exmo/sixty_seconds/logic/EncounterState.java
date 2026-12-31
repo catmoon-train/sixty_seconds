@@ -150,8 +150,11 @@ public final class EncounterState {
         mob.setTarget(null);
         if (mob.level().hasChunkAt(home)) {
             if (water) mob.getMoveControl().setWantedPosition(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 1);
-            else if (mob.getNavigation().isDone() && (mob.tickCount + mob.getId()) % 60 == 0)
+            else if (mob.getNavigation().isDone() && (mob.tickCount + mob.getId()) % 60 == 0) {
+                if (mob.level() instanceof ServerLevel level && level.dimension() == SixtySeconds.OCEAN_DIMENSION)
+                    net.exmo.sixty_seconds.island.SixtySecondsIslands.recordPatrolPath(level);
                 mob.getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 1);
+            }
         }
         return false;
     }

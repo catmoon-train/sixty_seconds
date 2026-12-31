@@ -163,16 +163,19 @@ final class CoastalSites {
         var plan = build.layout.fit(RuinPlan.SiteKey.seabed(site.centerX, site.centerZ), STATION, site.seed,
                 rotation, site.centerX, site.centerZ, height, world.seaY());
         if (plan == null) return null;
+        return buoy(plan, world, plan.origin().offset(new BlockPos(-4, 0, 17).rotate(rotation)));
+    }
+
+    static RuinPlan buoy(RuinPlan plan, OceanGeneration world, BlockPos anchor) {
         // 浮标只沿已预留的列上伸，绝不在邻块直接放置。
         var blocks = new LinkedHashMap<>(plan.blocks());
-        BlockPos anchor = plan.origin().offset(new BlockPos(-4, 0, 17).rotate(rotation));
         for (int y = anchor.getY(); y <= world.seaY() + 2; y++) {
             var state = y == world.seaY() + 2 ? COLD.defaultBlockState()
                     : y >= world.seaY() - 1 ? Blocks.CYAN_CONCRETE.defaultBlockState()
                     : Blocks.CHAIN.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true);
             blocks.put(anchor.atY(y), state);
         }
-        return new RuinPlan(plan.siteKey(), STATION, site.seed, rotation, plan.origin(), plan.entrance(),
+        return new RuinPlan(plan.siteKey(), plan.template(), plan.seed(), plan.rotation(), plan.origin(), plan.entrance(),
                 plan.bounds(), Collections.unmodifiableMap(blocks), plan.boxes(), plan.encounterPoints());
     }
 
@@ -246,6 +249,8 @@ final class CoastalSites {
 
     // 只在生成航线牌所在区块时查询纯数据。不要在缓存构建过程中递归请求另一类地点。
     static Destination destination(RuinPlan from, OceanGeneration world) {
+        var theme = ExpeditionTheme.template(from.template());
+        if (theme != null) return ExpeditionRoutes.destination(from, theme, world);
         int x = from.origin().getX(), z = from.origin().getZ();
         var nearby = SixtySecondsOceanWorldGen.islandsForChunk(x - 800, z - 800, x + 800, z + 800, world);
         if (from.template() == POST) {

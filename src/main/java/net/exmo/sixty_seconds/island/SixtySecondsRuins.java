@@ -92,6 +92,10 @@ public final class SixtySecondsRuins {
                 new int[]{39});
         // 幽匿神殿：仅 SCULK 岛生成、且必出现一次
         EXCLUSIVE.put(SixtySecondsIsland.Type.SCULK, new int[]{39});
+        PREFERRED.put(SixtySecondsIsland.Type.SALT_DOCK, new int[]{3, 4, 7, 18, 29, 37});
+        PREFERRED.put(SixtySecondsIsland.Type.RECLAIMED_FARM, new int[]{7, 8, 12, 16, 20, 24});
+        PREFERRED.put(SixtySecondsIsland.Type.WIND_FARM, new int[]{1, 5, 13, 18, 24, 36});
+        PREFERRED.put(SixtySecondsIsland.Type.QUARANTINE_SHIP, new int[]{3, 15, 19, 26, 30, 37});
         // 撤离岛不参与常规废墟规划。
     }
 
@@ -165,7 +169,11 @@ public final class SixtySecondsRuins {
         List<RuinPlan> plans = new ArrayList<>();
         RandomSource layout = RandomSource.create(OceanGeneration.mix(island.seed ^ 0x521A5L));
         // 大型建筑占主位，3×3 的幽匿祭坛仍有独立小结构位。旧版保留原先的选址顺序。
-        if (world.version() >= 3 && world.largeSite(island)) tryPlan(island, terrain, plans, CoastalSites.POST, false, true);
+        if (world.version() >= 3 && world.largeSite(island)) {
+            var theme = world.version() >= 5 ? ExpeditionTheme.of(island) : null;
+            int template = theme == null ? CoastalSites.POST : theme.land;
+            tryPlan(island, terrain, plans, template, false, true, theme != null && ExpeditionTheme.alternate(island, world));
+        }
         for (int t : EXCLUSIVE.getOrDefault(island.type, new int[0])) tryPlan(island, terrain, plans, t);
         boolean small = island.size == SixtySecondsIsland.Size.SMALL;
         boolean large = island.size == SixtySecondsIsland.Size.LARGE;
@@ -213,16 +221,18 @@ public final class SixtySecondsRuins {
 
     private static void tryPlan(SixtySecondsIsland island, IntBinaryOperator terrain,
                                 List<RuinPlan> plans, int template, boolean detour) {
-        tryPlan(island, terrain, plans, template, detour, false);
+        tryPlan(island, terrain, plans, template, detour, false, false);
     }
 
     private static void tryPlan(SixtySecondsIsland island, IntBinaryOperator terrain,
-                                List<RuinPlan> plans, int template, boolean detour, boolean fortified) {
+                                List<RuinPlan> plans, int template, boolean detour, boolean fortified, boolean alternate) {
         long seed = island.seed ^ (0x9E3779B97F4A7C15L * (template + 1));
         RandomSource rng = RandomSource.create(seed);
         Rotation initial = Rotation.getRandom(island.shaped ? RandomSource.create(OceanGeneration.mix(seed ^ 0xD1AEL)) : rng);
         var site = RuinPlan.SiteKey.land(island, template);
-        RuinPlan.Layout layout = layout(template, seed, island.level, island.shaped && (plans.isEmpty() || detour));
+        var theme = ExpeditionTheme.template(template);
+        RuinPlan.Layout layout = theme == null ? layout(template, seed, island.level, island.shaped && (plans.isEmpty() || detour))
+                : ExpeditionLayout.build(theme, false, seed, alternate);
         boolean shore = template < SHORE.length && SHORE[template];
         // 幽匿神殿额外尝试低坡外圈，不为保底穿过邻岛或撤离点。
         int attempts = fortified ? 224 : template == 39 ? 128 : 64;
@@ -242,6 +252,25 @@ public final class SixtySecondsRuins {
             if (y < island.seaY || (shore && y > island.seaY + 3)) continue;
             Rotation rotation = template == CoastalSites.POST ? outward(island.dockX - x, island.dockZ - z).getRotated(Rotation.COUNTERCLOCKWISE_90)
                     : hasPier(template) ? outward(x - island.centerX, z - island.centerZ) : initial;
+            if (theme != null) {
+                // 陡坡上先试同一地点的四向入口。出口与主路都落地才接受，不放宽高差。
+                for (int turn = 0; turn < 4; turn++) {
+                    Rotation facing = Rotation.values()[(initial.ordinal() + turn) % 4];
+                    var approach = new BlockPos(0, 0, theme.landZ + 1).rotate(facing);
+                    var escape = new BlockPos(theme.landX + 2, 0, -10).rotate(facing);
+                    int doorY = terrain.applyAsInt(x + approach.getX(), z + approach.getZ());
+                    int exitY = terrain.applyAsInt(x + escape.getX(), z + escape.getZ());
+                    if (doorY < island.seaY || exitY < island.seaY || Math.abs(doorY - exitY) > 1
+                            || Math.abs(y - doorY) > 5 || layout.bounds(x, z, facing).intersects(
+                            island.dockX - 12, island.dockZ - 12, island.dockX + 12, island.dockZ + 12)) continue;
+                    var plan = layout.fit(site, template, seed, facing, x, z, terrain, island.seaY, attempt < 12 ? 3 : 8);
+                    if (plan != null) {
+                        plans.add(plan);
+                        return;
+                    }
+                }
+                continue;
+            }
             if (fortified && attempt >= 32) rotation = Rotation.values()[attempt % 4];
             RuinPlan.Bounds bounds = layout.bounds(x, z, rotation);
             if (bounds.intersects(island.dockX - 12, island.dockZ - 12, island.dockX + 12, island.dockZ + 12)

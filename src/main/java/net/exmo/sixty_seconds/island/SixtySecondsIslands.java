@@ -134,6 +134,27 @@ public final class SixtySecondsIslands {
                 new LinkedHashMap<>();
         private boolean loaded = false;
         OceanGeneration world;
+        // 按维度随运行态回收。区块装饰可能并行，统计不参与抽签或存档。
+        final java.util.concurrent.atomic.LongAdder generated = new java.util.concurrent.atomic.LongAdder();
+        final java.util.concurrent.atomic.LongAdder generationNanos = new java.util.concurrent.atomic.LongAdder();
+        final java.util.concurrent.atomic.LongAdder patrolPaths = new java.util.concurrent.atomic.LongAdder();
+    }
+
+    public static void recordPatrolPath(ServerLevel level) {
+        var data = STATES.get(level);
+        if (data != null) data.patrolPaths.increment();
+    }
+
+    /** 仅管理员主动查看时统计正在模拟的实体，不加载额外区块。 */
+    public static Component generationStats(ServerLevel level) {
+        var data = get(level);
+        int active = 0;
+        for (var entity : level.getAllEntities()) {
+            if (entity.isAlive() && level.isPositionEntityTicking(entity.blockPosition())) active++;
+        }
+        return Component.translatable("command.sixty_seconds.ocean.generation_stats", data.save.terrainVersion,
+                data.generated.sum(), data.generationNanos.sum() / 1_000_000, data.patrolPaths.sum(),
+                level.getChunkSource().getLoadedChunksCount(), active);
     }
 
     /** 一次在途的扬帆去程：目的岛、到期 tick、出发坐标（结算航程消耗用）。 */
@@ -1118,7 +1139,7 @@ public final class SixtySecondsIslands {
                 data.save.evacuationChance = loaded.evacuationChance;
                 data.save.enabled = loaded.enabled;
                 data.save.islands = loaded.islands != null ? loaded.islands : new ArrayList<>();
-                for (var island : data.save.islands) island.shaped = loaded.terrainVersion >= 1;
+                for (var island : data.save.islands) island.applyTerrainVersion(loaded.terrainVersion);
             }
         } catch (IOException | RuntimeException e) {
             SixtySeconds.LOGGER.warn("[60s] Failed to read {}: {}", FILE_NAME, e.toString());
