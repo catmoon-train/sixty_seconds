@@ -9,7 +9,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import org.joml.Vector3f;
 
-/** Wind is sampled once at birth. Tick uses arithmetic and region bounds, with no terrain/height queries. */
+/** Cyclone wind follows local rotation; ticks use arithmetic and region bounds, without terrain queries. */
 public final class RegionalWeatherParticle extends TextureSheetParticle {
     private final RegionalWeatherRegion source;
     private final boolean spray;
