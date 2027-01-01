@@ -31,7 +31,11 @@ public final class ModNetwork {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         // Boss synced entity data gained cast stages and warning geometry. Both peers must update.
-        PayloadRegistrar registrar = event.registrar("3");
+        PayloadRegistrar registrar = event.registrar("5");
+        registrar.playToClient(OceanWeatherS2CPacket.TYPE,OceanWeatherS2CPacket.CODEC,(payload,ctx)->handleS2C(payload,ctx));
+        registrar.playToClient(OceanEventPackets.Open.TYPE,OceanEventPackets.Open.CODEC,(payload,ctx)->handleS2C(payload,ctx));
+        registrar.playToServer(OceanEventPackets.Action.TYPE,OceanEventPackets.Action.CODEC,(payload,ctx)->
+                ctx.enqueueWork(()->{if(ctx.player() instanceof ServerPlayer p) net.exmo.sixty_seconds.logic.OceanEventDirector.action(p,payload.entity(),payload.action(),payload.choice());}));
         registrar.playToServer(BreakInExecuteC2SPacket.ID, adapt(BreakInExecuteC2SPacket.CODEC), (payload, ctx) -> handleC2S(payload, ctx));
         registrar.playToClient(ComponentSyncS2CPacket.ID, adapt(ComponentSyncS2CPacket.CODEC), (payload, ctx) -> handleS2C(payload, ctx));
         registrar.playToClient(CreateClientMarkingAreaPacket.ID, adapt(CreateClientMarkingAreaPacket.CODEC), (payload, ctx) -> handleS2C(payload, ctx));

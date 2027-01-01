@@ -96,12 +96,11 @@ public final class SixtySecondsNpcSystem {
     /** 主海洋与远征海洋共用维度事件，其余维度仍由对局 DAY 驱动。 */
     public static void tickWater(ServerLevel level) {
         long now = level.getGameTime();
-        if (now % 20 != 0 && now % SixtySecondsBalance.PIRATE_CHECK_INTERVAL != 0) return;
+        if (now % 20 != 0) return;
         if (!EncounterState.playing(level)) return;
-        if (now % SixtySecondsBalance.PIRATE_CHECK_INTERVAL == 0 && EncounterState.rules(level).pve()) {
-            var data = EncounterState.data(level);
-            SixtySecondsNpcSpawner.spawnPirates(level, data, SixtySecondsDayCycle.isNight(data, now));
-        }
+        long seaStarted=System.nanoTime();
+        try {OceanEventDirector.tick(level);}
+        finally {WorkTimings.elapsed(level.getServer(),WorkTimings.Work.OCEAN_EVENTS,seaStarted);}
         if (now % 20 == 0) OceanCreatureSpawner.tick(level);
     }
 
@@ -139,6 +138,7 @@ public final class SixtySecondsNpcSystem {
      * {@code SixtySecondsArena} 的 ENTITY_LOAD 清理窗口兜底（NPC 类已加入其白名单）。
      */
     public static void reset(ServerLevel level) {
+        OceanEventDirector.reset(level);
         SixtySecondsNpcTheft.reset();
         List<SixtySecondsNpcEntity> doomed = new ArrayList<>();
         for (net.minecraft.world.entity.Entity entity : level.getAllEntities()) {

@@ -10,28 +10,38 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 
 /** 天气粒子类型。weather_streak/weather_dust 为通用雨幕/柔团，其余为各天气专属贴图粒子。 */
 public final class ModParticles {
-    public static final SimpleParticleType WEATHER_STREAK = new SimpleParticleType(false);
-    public static final SimpleParticleType WEATHER_DUST = new SimpleParticleType(false);
+    /** 子类调用受保护构造器，离线检查也无需依赖运行时访问转换。 */
+    private static final class WeatherParticleType extends SimpleParticleType {
+        WeatherParticleType() {super(false);}
+    }
+    public static final java.util.Map<String,SimpleParticleType> OCEAN_WEATHER;
+    static {
+        var types=new java.util.LinkedHashMap<String,SimpleParticleType>();
+        for(String key:net.exmo.sixty_seconds.weather.OceanWeatherProfiles.KEYS) types.put(key,new WeatherParticleType());
+        OCEAN_WEATHER=java.util.Collections.unmodifiableMap(types);
+    }
+    public static final SimpleParticleType WEATHER_STREAK = new WeatherParticleType();
+    public static final SimpleParticleType WEATHER_DUST = new WeatherParticleType();
 
     // 既有天气专属贴图
-    public static final SimpleParticleType WEATHER_POLLUTION_RAIN = new SimpleParticleType(false);
-    public static final SimpleParticleType WEATHER_BLOOD_MOTE = new SimpleParticleType(false);
-    public static final SimpleParticleType WEATHER_SPARK = new SimpleParticleType(false);
-    public static final SimpleParticleType WEATHER_RADIATION = new SimpleParticleType(false);
-    public static final SimpleParticleType WEATHER_EMBER = new SimpleParticleType(false);
-    public static final SimpleParticleType WEATHER_SNOW = new SimpleParticleType(false);
-    public static final SimpleParticleType WEATHER_BUBBLE = new SimpleParticleType(false);
-    public static final SimpleParticleType WEATHER_SAND = new SimpleParticleType(false);
-    public static final SimpleParticleType WEATHER_SPORE = new SimpleParticleType(false);
+    public static final SimpleParticleType WEATHER_POLLUTION_RAIN = new WeatherParticleType();
+    public static final SimpleParticleType WEATHER_BLOOD_MOTE = new WeatherParticleType();
+    public static final SimpleParticleType WEATHER_SPARK = new WeatherParticleType();
+    public static final SimpleParticleType WEATHER_RADIATION = new WeatherParticleType();
+    public static final SimpleParticleType WEATHER_EMBER = new WeatherParticleType();
+    public static final SimpleParticleType WEATHER_SNOW = new WeatherParticleType();
+    public static final SimpleParticleType WEATHER_BUBBLE = new WeatherParticleType();
+    public static final SimpleParticleType WEATHER_SAND = new WeatherParticleType();
+    public static final SimpleParticleType WEATHER_SPORE = new WeatherParticleType();
 
     // 新增天气专属贴图
-    public static final SimpleParticleType WEATHER_ASH = new SimpleParticleType(false);
-    public static final SimpleParticleType WEATHER_FIRE_RAIN = new SimpleParticleType(false);
-    public static final SimpleParticleType WEATHER_CRYSTAL = new SimpleParticleType(false);
-    public static final SimpleParticleType WEATHER_TOXIC_SPORE = new SimpleParticleType(false);
-    public static final SimpleParticleType WEATHER_SOLAR = new SimpleParticleType(false);
-    public static final SimpleParticleType WEATHER_SOUL = new SimpleParticleType(false);
-    public static final SimpleParticleType WEATHER_EMBER_STORM = new SimpleParticleType(false);
+    public static final SimpleParticleType WEATHER_ASH = new WeatherParticleType();
+    public static final SimpleParticleType WEATHER_FIRE_RAIN = new WeatherParticleType();
+    public static final SimpleParticleType WEATHER_CRYSTAL = new WeatherParticleType();
+    public static final SimpleParticleType WEATHER_TOXIC_SPORE = new WeatherParticleType();
+    public static final SimpleParticleType WEATHER_SOLAR = new WeatherParticleType();
+    public static final SimpleParticleType WEATHER_SOUL = new WeatherParticleType();
+    public static final SimpleParticleType WEATHER_EMBER_STORM = new WeatherParticleType();
 
     private ModParticles() {
     }
@@ -62,6 +72,7 @@ public final class ModParticles {
         register("weather_solar", WEATHER_SOLAR);
         register("weather_soul", WEATHER_SOUL);
         register("weather_ember_storm", WEATHER_EMBER_STORM);
+        OCEAN_WEATHER.forEach((key,type)->register(net.exmo.sixty_seconds.weather.OceanWeatherProfiles.particle(key),type));
     }
 
     private static void register(String name, SimpleParticleType type) {

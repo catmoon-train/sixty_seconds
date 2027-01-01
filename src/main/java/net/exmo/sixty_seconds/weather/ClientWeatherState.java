@@ -31,6 +31,9 @@ public final class ClientWeatherState {
     }
 
     public static SixtySecondsEventSystem.EventType getEventType() {
+        if(previewWeatherId<0) {
+            var local=OceanWeatherClient.theme();if(local!=null) return local;
+        }
         int id = activeId();
         if (id < 0) {
             return null;
@@ -40,11 +43,13 @@ public final class ClientWeatherState {
     }
 
     public static boolean isActive() {
-        return activeId() >= 0;
+        return activeId() >= 0 || OceanWeatherClient.theme()!=null;
     }
+    public static boolean usingLocal() {return previewWeatherId<0 && OceanWeatherClient.theme()!=null;}
 
     /** 离开世界/断开连接时清空两个槽位，避免旧世界的预览带入新世界。 */
     public static void reset() {
+        OceanWeatherClient.reset();
         previewWeatherId = -1;
         eventWeatherId = -1;
     }

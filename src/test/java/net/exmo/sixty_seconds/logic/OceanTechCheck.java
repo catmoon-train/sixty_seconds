@@ -3,6 +3,7 @@ package net.exmo.sixty_seconds.logic;
 import net.exmo.sixty_seconds.logic.SixtySecondsTechTree.Mode;
 import net.exmo.sixty_seconds.state.SixtySecondsState;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 public final class OceanTechCheck {
@@ -11,6 +12,13 @@ public final class OceanTechCheck {
     }
 
     public static void main(String[] args) {
+        for (String id : List.of("sea_warm_wrap", "sea_canopy", "sea_anchor", "sea_grounding_kit")) {
+            var recipe = new SixtySecondsRecipes.Recipe(id, SixtySecondsRecipes.Station.WORKBENCH,
+                    "tools_1", false, List.of(), null, 1, null);
+            for (Mode mode : Mode.values()) {
+                require(recipe.availableIn(mode) == (mode != Mode.NORMAL), id + " / " + mode);
+            }
+        }
         var team = new SixtySecondsState.TeamData(0);
         Set<String> ocean = Set.of("coastal_processing", "marine_repair", "wreck_survey");
         team.unlockedTech.addAll(ocean);

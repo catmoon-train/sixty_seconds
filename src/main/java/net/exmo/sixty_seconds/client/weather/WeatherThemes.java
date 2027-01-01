@@ -63,4 +63,8 @@ public final class WeatherThemes {
     public static WeatherTheme get(SixtySecondsEventSystem.EventType t) {
         return t == null ? null : TABLE.getOrDefault(t, FALLBACK);
     }
+    public static WeatherTheme current() {
+        var local=OceanWeatherVisuals.current();
+        return local!=null?local.theme():get(net.exmo.sixty_seconds.weather.ClientWeatherState.getEventType());
+    }
 }

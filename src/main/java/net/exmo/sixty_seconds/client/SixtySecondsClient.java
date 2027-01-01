@@ -376,6 +376,8 @@ public final class SixtySecondsClient {
 
     @SubscribeEvent
     public static void registerParticleProviders(RegisterParticleProvidersEvent event) {
+        ModParticles.OCEAN_WEATHER.values().forEach(type->event.registerSpriteSet(type,
+                (SpriteSet sprites)->new WeatherParticle.Provider(sprites)));
         event.registerSpriteSet(ModParticles.WEATHER_STREAK,
                 (SpriteSet sprites) -> new WeatherParticle.Provider(sprites));
         event.registerSpriteSet(ModParticles.WEATHER_DUST,
@@ -441,6 +443,7 @@ public final class SixtySecondsClient {
         event.registerEntityRenderer(ModEntities.SIXTY_SECONDS_ACID_SPIT, ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.SIXTY_SECONDS_ARROW, SixtySecondsArrowRenderer::new);
         event.registerEntityRenderer(ModEntities.SIXTY_SECONDS_NPC, SixtySecondsNpcRenderer::new);
+        event.registerEntityRenderer(ModEntities.OCEAN_EVENT_VESSEL.get(), net.exmo.sixty_seconds.client.render.OceanEventVesselRenderer::new);
         event.registerEntityRenderer(ModEntities.OCEAN_SHARK, OceanSharkRenderer::new);
         event.registerEntityRenderer(ModEntities.OCEAN_SEA_MONSTER, OceanSeaMonsterRenderer::new);
         event.registerEntityRenderer(ModEntities.OCEAN_FLOOR_MONSTER, OceanFloorMonsterRenderer::new);
@@ -508,6 +511,7 @@ public final class SixtySecondsClient {
         Minecraft client = Minecraft.getInstance();
         // 离开世界/切换存档时清空天气预览，避免旧世界状态带入新世界
         net.exmo.sixty_seconds.weather.ClientWeatherState.reset();
+        skyTintFade=0;lastSkyTheme=null;
         SixtySecBridgeClient.clearSpecialInventoryOverride();
         net.exmo.sixty_seconds.client.screen.SixtySecondsSearchZonesClient.setInSearchZone(false);
         for (ClientPlayConnectionEvents.Disconnect listener : ClientPlayConnectionEvents.DISCONNECT.invokers()) {
@@ -549,8 +553,7 @@ public final class SixtySecondsClient {
         if (!WeatherVisualConfig.SKY_TINT_ENABLED.get()) {
             return;
         }
-        WeatherTheme theme = ClientWeatherState.isActive()
-                ? WeatherThemes.get(ClientWeatherState.getEventType()) : null;
+        WeatherTheme theme = WeatherThemes.current();
         if (theme != null) {
             lastSkyTheme = theme;
         }
@@ -561,6 +564,7 @@ public final class SixtySecondsClient {
         }
         float strength = (float) WeatherVisualConfig.SKY_TINT_STRENGTH.get().doubleValue();
         float a = strength * lastSkyTheme.skyA * skyTintFade;
+        if(ClientWeatherState.usingLocal()) a*=net.exmo.sixty_seconds.weather.OceanWeatherClient.strength();
         if (a <= 0.001f) {
             return;
         }
@@ -653,6 +657,10 @@ public final class SixtySecondsClient {
     }
 
     private static void registerPayloadReceivers() {
+        ClientPlayNetworking.registerGlobalReceiver(net.exmo.sixty_seconds.network.OceanWeatherS2CPacket.TYPE,(payload,context)->
+                context.client().execute(()->net.exmo.sixty_seconds.weather.OceanWeatherClient.set(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(net.exmo.sixty_seconds.network.OceanEventPackets.Open.TYPE,(payload,context)->
+                context.client().execute(()->context.client().setScreen(new net.exmo.sixty_seconds.client.screen.OceanEventScreen(payload))));
         ClientPlayNetworking.registerGlobalReceiver(OpenSixtySecondsDoorS2CPacket.ID, (payload, context) ->
                 context.client().execute(() -> context.client().setScreen(new SixtySecondsDoorScreen(payload.purpose()))));
         ClientPlayNetworking.registerGlobalReceiver(OpenShelterDoorS2CPacket.ID, (payload, context) ->

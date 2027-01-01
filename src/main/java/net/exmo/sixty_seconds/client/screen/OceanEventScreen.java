@@ -1,0 +1,64 @@
+package net.exmo.sixty_seconds.client.screen;
+
+import net.exmo.sixty_seconds.network.OceanEventPackets;
+import net.exmo.sixty_seconds.logic.OceanEventDefinition;
+import net.exmo.sixty_seconds.bridge.fabric.ClientPlayNetworking;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+/** 一页显示目标、线索、可拒绝选择和当前状态；不暴露服务端配额实现细节。 */
+public final class OceanEventScreen extends Screen {
+    private final OceanEventPackets.Open data;private int x,y,w,panelHeight,storyBottom,scroll,maxScroll;
+    public OceanEventScreen(OceanEventPackets.Open data) {
+        super(Component.translatable(String.format(java.util.Locale.ROOT,"sea.event.e%03d.name",data.event())));this.data=data;
+    }
+    private void send(int action,int choice) {
+        ClientPlayNetworking.send(new OceanEventPackets.Action(data.entity(),action,choice));
+        if(action==2 || action==3) onClose();
+    }
+    @Override protected void init() {
+        w=Math.min(500,width-24);panelHeight=Math.min(370,height-12);x=(width-w)/2;y=Math.max(6,(height-panelHeight)/2);
+        int bottom=y+panelHeight-76;storyBottom=bottom-36;
+        if(data.completed()>=data.total()) {
+            addRenderableWidget(Button.builder(Component.translatable(data.claimed()?"sea.ui.finished":"sea.ui.claim"),b->send(2,0))
+                    .bounds(x+12,bottom,w-24,20).build());
+        } else if(data.operation()==OceanEventDefinition.Operation.DECODE.ordinal()) {
+            for(int i=0;i<3;i++) {int choice=i;addRenderableWidget(Button.builder(Component.translatable("sea.ui.code",i+1),b->send(0,choice))
+                    .bounds(x+12+i*(w-24)/3,bottom,(w-30)/3,20).build());}
+        } else if(data.operation()==OceanEventDefinition.Operation.CHOOSE.ordinal() || data.operation()==OceanEventDefinition.Operation.NEGOTIATE.ordinal()) {
+            addRenderableWidget(Button.builder(Component.translatable("sea.ui.accept"),b->send(0,0)).bounds(x+12,bottom,(w-30)/2,20).build());
+            addRenderableWidget(Button.builder(Component.translatable("sea.ui.alternative"),b->send(0,1)).bounds(x+18+(w-30)/2,bottom,(w-30)/2,20).build());
+        } else addRenderableWidget(Button.builder(Component.translatable("sea.ui.proceed"),b->send(0,0)).bounds(x+12,bottom,w-24,20).build());
+        addRenderableWidget(Button.builder(Component.translatable("sea.ui.shelter"),b->send(1,0)).bounds(x+12,bottom+24,(w-30)/2,20).build());
+        addRenderableWidget(Button.builder(Component.translatable("sea.ui.leave"),b->send(3,0)).bounds(x+18+(w-30)/2,bottom+24,(w-30)/2,20).build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.done"),b->onClose()).bounds(x+12,bottom+48,w-24,20).build());
+    }
+    @Override public void render(GuiGraphics g,int mx,int my,float partial) {
+        g.fill(x,y,x+w,y+panelHeight,0xf018242a);g.renderOutline(x,y,w,panelHeight,0xff809e9b);
+        g.drawCenteredString(font,title,width/2,y+12,0xffe6d6ac);
+        int top=y+34,cursor=top-scroll;
+        String story=Component.translatable(String.format(java.util.Locale.ROOT,"sea.event.e%03d.story",data.event())).getString();
+        String text=story+"\n\n"+Component.translatable(data.objective()).getString()+"\n"+data.detail().getString();
+        var lines=font.split(Component.literal(text),w-34);
+        maxScroll=Math.max(0,lines.size()*(font.lineHeight+2)-(storyBottom-top));scroll=Math.min(scroll,maxScroll);
+        g.enableScissor(x+8,top,x+w-8,storyBottom);
+        for(var line:lines) {g.drawString(font,line,x+12,cursor,0xffd0ddd5);cursor+=font.lineHeight+2;}
+        g.disableScissor();
+        if(maxScroll>0) {
+            int track=storyBottom-top,thumb=Math.max(12,track*track/(track+maxScroll));
+            int offset=(track-thumb)*scroll/Math.max(1,maxScroll);
+            g.fill(x+w-8,top,x+w-5,storyBottom,0xff2d4148);g.fill(x+w-8,top+offset,x+w-5,top+offset+thumb,0xffa8b7a1);
+        }
+        g.drawString(font,Component.translatable(data.objective()),x+12,storyBottom+4,0xffe6d6ac);
+        if(data.progress()>0) g.drawString(font,Component.translatable("sea.ui.working",data.progress()),x+12,storyBottom+17,0xff8ed2bb);
+        else if(data.wave()>0) g.drawString(font,Component.translatable("sea.ui.status",data.completed(),data.total(),data.wave(),data.waves()),x+12,storyBottom+17,0xffb6c9c9);
+        super.render(g,mx,my,partial);
+    }
+    @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical) {
+        if(mx>=x && mx<=x+w && my>=y+34 && my<=storyBottom) {scroll=Math.max(0,Math.min(maxScroll,scroll-(int)(vertical*24)));return true;}
+        return super.mouseScrolled(mx,my,horizontal,vertical);
+    }
+    @Override public boolean isPauseScreen() {return false;}
+}

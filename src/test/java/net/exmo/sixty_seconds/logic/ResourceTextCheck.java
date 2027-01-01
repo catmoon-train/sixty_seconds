@@ -50,6 +50,16 @@ public final class ResourceTextCheck {
                 }
             }
             require(added.size() == 25, "Species hints " + locale);
+            Set<String> stories=new HashSet<>();
+            for(int event=1;event<=100;event++) {
+                String key=String.format(Locale.ROOT,"sea.event.e%03d.story",event);
+                require(language.has(key),"Missing sea story "+locale+"/"+key);
+                String story=language.get(key).getAsString();
+                require(stories.add(story),"Repeated sea story "+locale+"/"+key);
+                require(story.split("\n\n").length>=2,"Story paragraphs "+locale+"/"+key);
+                for(String note:new String[]{"不先强加疾病", "事件源", "状态机", "配额", "冷却账本", "代码里", "服务器端", "服务端"})
+                    require(!story.contains(note),"Design note in player story "+locale+"/"+key);
+            }
             if (reference == null) reference = added;
             else require(reference.equals(added), "Species hint translation coverage " + locale);
             for (String gate : new String[]{"aircraft_1", "sacrifice_1", "omni_tonic"}) {
@@ -61,7 +71,7 @@ public final class ResourceTextCheck {
                 if (!gate.equals("omni_tonic")) require(formatted.contains(gate.equals("aircraft_1") ? "70%" : "45%"), "Gate percentage " + locale);
             }
         }
-        System.out.println("ResourceTextCheck passed, " + count + " JSON files, no duplicate keys, 3 languages and 25 species hints");
+        System.out.println("ResourceTextCheck passed, " + count + " JSON files, no duplicate keys, 3 languages, 25 species hints and 100 distinct paragraph stories per language");
     }
 
     private static void scan(JsonReader reader, int depth) throws IOException {

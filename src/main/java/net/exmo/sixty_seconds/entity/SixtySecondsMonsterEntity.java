@@ -306,6 +306,7 @@ public class SixtySecondsMonsterEntity extends Zombie implements SixtySecondsDoo
         }
         // 模式已结束：全部自毁（免游戏外残留；reset 的按 tag 清扫是二重兜底）
         boolean pulse = (tickCount + getId()) % 20 == 0;
+        if(pulse && !net.exmo.sixty_seconds.logic.OceanEventDirector.managedAlive(serverLevel,this)) {discard();return;}
         if (pulse && getPersistentData().contains("60sMinionExpires")) {
             long expires = getPersistentData().getLong("60sMinionExpires");
             if (serverLevel.getGameTime() >= expires || getPersistentData().hasUUID("60sSummoner")
@@ -377,6 +378,11 @@ public class SixtySecondsMonsterEntity extends Zombie implements SixtySecondsDoo
         else if (current != null) setTarget(null);
     }
 
+    @Override public void remove(RemovalReason reason) {
+        if(level() instanceof ServerLevel l && (reason==RemovalReason.KILLED || reason==RemovalReason.DISCARDED))
+            net.exmo.sixty_seconds.logic.OceanEventDirector.removed(l,this);
+        super.remove(reason);
+    }
     /** 吐酸者：目标在 4~14 格且可视时朝其吐酸（抛物线投射物，命中扣健康+污染）。 */
     private void tickSpit(ServerLevel serverLevel) {
         LivingEntity target = getTarget();

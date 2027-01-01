@@ -38,6 +38,28 @@ public final class OceanCreatureCommand {
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             var root = Commands.literal("60s");
+            root.then(Commands.literal("seaevent").requires(src->src.hasPermission(2))
+                    .then(Commands.literal("status").executes(ctx->{
+                        var source=ctx.getSource();var events=net.exmo.sixty_seconds.logic.OceanEventDirector.active(source.getLevel());
+                        source.sendSuccess(()->Component.literal("Sea events: "+events.size()+" / 3"),false);
+                        for(var event:events) {
+                            var at=BlockPos.of(event.getLong("center"));
+                            source.sendSuccess(()->Component.literal(String.format(java.util.Locale.ROOT,
+                                    "E%03d at %d %d | task=%d | waves=%d/%d | spawned=%d/%d | arrivals=%d | weather=%s",
+                                    event.getInt("type"),at.getX(),at.getZ(),event.getInt("step")+1,event.getInt("wave"),event.getInt("waves"),
+                                    event.getInt("spawned"),event.getInt("maxTotal"),event.getInt("arrivals"),event.getString("weather"))),false);
+                        }
+                        return events.size();
+                    }))
+                    .then(Commands.literal("start").then(Commands.argument("id",com.mojang.brigadier.arguments.IntegerArgumentType.integer(1,100))
+                            .executes(ctx->{
+                                var p=ctx.getSource().getPlayerOrException();
+                                var def=net.exmo.sixty_seconds.logic.OceanEventDefinition.get(com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"id"));
+                                var id=net.exmo.sixty_seconds.logic.OceanEventDirector.start(p.serverLevel(),p,def,true);
+                                if(id==null) {ctx.getSource().sendFailure(Component.translatable("sea.debug.start_failed"));return 0;}
+                                ctx.getSource().sendSuccess(()->Component.literal(id.toString()),false);return 1;
+                            })))
+                    .then(Commands.literal("stop").executes(ctx->{net.exmo.sixty_seconds.logic.OceanEventDirector.reset(ctx.getSource().getLevel());return 1;})));
 
             // 生物生成已统一到 /60s spawn（见 SixtySecondsStartCommand），此处仅保留开关/状态/传送。
             root.then(Commands.literal("ocean")

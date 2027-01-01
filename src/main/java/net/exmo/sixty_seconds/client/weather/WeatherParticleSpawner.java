@@ -19,25 +19,38 @@ public final class WeatherParticleSpawner {
     private static BlockPos exposureColumn;
     private static long exposureCheckedAt = Long.MIN_VALUE;
     private static boolean playerExposed;
+    private static final java.util.ArrayDeque<net.minecraft.client.particle.Particle> LIVE=new java.util.ArrayDeque<>();
+    private static WeatherTheme previousTheme;
+    private static boolean previousShelter;
+    private static void clearParticles() {for(var particle:LIVE) particle.remove();LIVE.clear();}
 
     private WeatherParticleSpawner() {
     }
 
     public static void tick(Minecraft client) {
         if (client.level == null || client.player == null || client.isPaused()) {
+            if(client.level==null) {clearParticles();exposureLevel=null;previousTheme=null;}
             return;
         }
+        Vec3 camera=client.gameRenderer.getMainCamera().getPosition();
+        net.exmo.sixty_seconds.weather.OceanWeatherClient.tick(camera.x,camera.y,camera.z,client.level.dimension().location().toString());
+        if(client.level!=exposureLevel) clearParticles();
+        LIVE.removeIf(particle->!particle.isAlive());
         if (!WeatherVisualConfig.ENABLED.get()) {
+            clearParticles();
             return;
         }
-        SixtySecondsEventSystem.EventType type = ClientWeatherState.getEventType();
-        if (type == null) {
-            return;
-        }
-        WeatherTheme theme = WeatherThemes.get(type);
+        WeatherTheme theme = WeatherThemes.current();
+        if(theme!=previousTheme) {clearParticles();previousTheme=theme;}
         if (theme == null) {
             return;
         }
+        var local=net.exmo.sixty_seconds.weather.OceanWeatherClient.current();
+        boolean regional=ClientWeatherState.usingLocal();
+        boolean shelter=regional && local.sheltered();
+        if(shelter!=previousShelter) {clearParticles();previousShelter=shelter;}
+        if(shelter) return;
+        var profile=OceanWeatherVisuals.current();
 
         Vec3 cam = client.player.position();
         BlockPos playerColumn = BlockPos.containing(cam.x, cam.y + 1.0, cam.z);
@@ -59,12 +72,17 @@ public final class WeatherParticleSpawner {
         }
 
         int count = Math.round(theme.density * (float) WeatherVisualConfig.DENSITY_MULTIPLIER.get().doubleValue());
-        count = Math.max(1, Math.min(count, WeatherVisualConfig.MAX_PER_TICK.get()));
+        if(regional) count=Math.round(count*net.exmo.sixty_seconds.weather.OceanWeatherClient.strength());
+        count = Math.max(0,Math.min(384-LIVE.size(),Math.min(count,Math.min(24,WeatherVisualConfig.MAX_PER_TICK.get()))));
+        if(client.options.particles().get()==net.minecraft.client.ParticleStatus.MINIMAL) {clearParticles();return;}
+        if(client.options.particles().get()==net.minecraft.client.ParticleStatus.DECREASED) count=(count+1)/2;
 
         for (int i = 0; i < count; i++) {
             double x = cam.x + (client.level.random.nextDouble() - 0.5) * RANGE * 2.0;
             double z = cam.z + (client.level.random.nextDouble() - 0.5) * RANGE * 2.0;
             double y = cam.y + client.level.random.nextDouble() * 12.0 + 2.0;
+            if(profile!=null) y=local.y()+profile.minY()+client.level.random.nextDouble()*profile.height();
+            if(regional && net.exmo.sixty_seconds.weather.OceanWeatherClient.regionStrength(x,y,z)<=0) continue;
 
             // Do not create a particle below a roof or inside a building.
             // This is one bounded sky-visibility lookup per attempted spawn;
@@ -78,7 +96,8 @@ public final class WeatherParticleSpawner {
             double vz = theme.vz + (client.level.random.nextDouble() - 0.5) * theme.jitter;
 
             SimpleParticleType pt = (SimpleParticleType) theme.particle;
-            client.level.addParticle(pt, x, y, z, vx, vy, vz);
+            var particle=client.particleEngine.createParticle(pt,x,y,z,vx,vy,vz);
+            if(particle!=null) LIVE.add(particle);
         }
     }
 }

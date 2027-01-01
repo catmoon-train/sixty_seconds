@@ -37,6 +37,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(Registries.ENTITY_TYPE, SixtySeconds.MOD_ID);
+    public static final DeferredHolder<EntityType<?>, EntityType<net.exmo.sixty_seconds.entity.OceanEventVesselEntity>> OCEAN_EVENT_VESSEL =
+            ENTITY_TYPES.register("ocean_event_vessel",()->EntityType.Builder.of(net.exmo.sixty_seconds.entity.OceanEventVesselEntity::new,MobCategory.MISC)
+                    .sized(3,2).clientTrackingRange(10).updateInterval(3).build("ocean_event_vessel"));
 
     public static EntityType<PlayerBodyEntity> PLAYER_BODY;
     public static final DeferredHolder<EntityType<?>, EntityType<PlayerBodyEntity>> HOLD_PLAYER_BODY =

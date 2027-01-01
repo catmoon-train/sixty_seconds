@@ -112,8 +112,12 @@ public final class SixtySecondsRecipes {
             List<Ingredient> inputs, Item output, int outputCount, Supplier<ItemStack> outputFactory) {
         public boolean availableIn(SixtySecondsTechTree.Mode mode) {
             return mode.includes(techId) && (mode == SixtySecondsTechTree.Mode.PREVIEW
-                    || (!id.equals("rv_marine_mod") || mode == SixtySecondsTechTree.Mode.NORMAL)
-                    && (!id.equals("rv_land_drive") || mode == SixtySecondsTechTree.Mode.OCEAN));
+                    || switch (id) {
+                        case "rv_marine_mod" -> mode == SixtySecondsTechTree.Mode.NORMAL;
+                        case "rv_land_drive", "sea_warm_wrap", "sea_canopy",
+                                "sea_anchor", "sea_grounding_kit" -> mode == SixtySecondsTechTree.Mode.OCEAN;
+                        default -> true;
+                    });
         }
     }
 
@@ -480,6 +484,10 @@ public final class SixtySecondsRecipes {
         // ── 工具-I ───────────────────────────────────────────────────
         add(list, "umbrella", Station.WORKBENCH, "tools_1", false,
                 List.of(in(clothRoll, 1), in(Items.STICK, 1)), ModItems.SIXTY_SECONDS_UMBRELLA, 1);
+        add(list,"sea_warm_wrap",Station.WORKBENCH,"tools_1",false,List.of(in(rag,3)),ModItems.SEA_WARM_WRAP.get(),1);
+        add(list,"sea_canopy",Station.WORKBENCH,"tools_1",false,List.of(in(rag,4),in(Items.STICK,2)),ModItems.SEA_CANOPY.get(),1);
+        add(list,"sea_anchor",Station.WORKBENCH,"tools_1",false,List.of(in(scrap,3),in(Items.STICK,1)),ModItems.SEA_ANCHOR.get(),1);
+        add(list,"sea_grounding_kit",Station.WORKBENCH,"tools_1",false,List.of(in(scrap,2),in(wire,1)),ModItems.SEA_GROUNDING_KIT.get(),1);
         add(list, "torch", Station.WORKBENCH, "tools_1", false,
                 List.of(in(charcoal, 1), in(Items.STICK, 1)), ModItems.SIXTY_SECONDS_TORCH, 1);
         add(list, "clock", Station.WORKBENCH, "tools_1", false,

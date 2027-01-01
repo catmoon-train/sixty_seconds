@@ -8,7 +8,7 @@ import java.util.WeakHashMap;
 
 /** Fixed-size recent samples. Reading statistics does not inspect chunks or entities. */
 public final class WorkTimings {
-    public enum Work { CONSTRUCTION, RV_SITE, OCEAN_GENERATION, TASK_QUEUE }
+    public enum Work { CONSTRUCTION, RV_SITE, OCEAN_GENERATION, TASK_QUEUE, OCEAN_EVENTS }
     public record Snapshot(long count, long maxNanos, long recentP95Nanos) {}
     public static final class Samples {
         private final long[] recent = new long[256];

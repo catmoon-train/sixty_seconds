@@ -356,9 +356,9 @@ public final class SixtySecondsHotlineSystem {
         // 未来3天预报：如果尚未安排，则随机生成并存入调度系统
         for (int i = 1; i <= 3; i++) {
             int targetDay = data.dayNumber + i;
-            if (SixtySecondsEventSystem.getScheduledForDay(level, targetDay) == null) {
+            if (!SixtySecondsEventSystem.hasDecision(level, targetDay)) {
                 // 晴朗概率受难度影响：难度 0 = 50%，难度 10 降至 20%
-                if (rand.nextDouble() < SixtySecondsDifficulty.clearWeatherChance(
+                if (rand.nextDouble() >= SixtySecondsDifficulty.clearWeatherChance(
                         SixtySecondsDifficulty.get(level))) {
                     SixtySecondsEventSystem.EventType[] pool =
                             SixtySecondsEventSystem.FORECASTABLE_TYPES;

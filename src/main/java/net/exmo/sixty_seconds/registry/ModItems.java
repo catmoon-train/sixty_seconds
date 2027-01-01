@@ -2282,6 +2282,10 @@ public final class ModItems {
     });
 
     private ModItems() {}
+    public static final DeferredItem<Item> SEA_WARM_WRAP=ITEMS.register("sea_warm_wrap",()->new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> SEA_GROUNDING_KIT=ITEMS.register("sea_grounding_kit",()->new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> SEA_ANCHOR=ITEMS.register("sea_anchor",()->new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> SEA_CANOPY=ITEMS.register("sea_canopy",()->new Item(new Item.Properties().stacksTo(1)));
 
     public static void register(IEventBus bus) {
         net.exmo.sixty_seconds.index.SixtySecDataComponentTypes.register(bus); // 报纸数据组件（RegisterEvent 时注册）

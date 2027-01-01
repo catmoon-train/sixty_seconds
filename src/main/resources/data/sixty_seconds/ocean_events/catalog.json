@@ -1,0 +1,2644 @@
+[
+  {
+    "id": 1,
+    "minDay": 1,
+    "danger": 0,
+    "category": 0,
+    "scene": "flotsam",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e001.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e001.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e001.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "minDay": 4,
+    "danger": 1,
+    "category": 0,
+    "scene": "wreck",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e002.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e002.step1",
+        "seconds": 5
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e002.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "minDay": 2,
+    "danger": 0,
+    "category": 0,
+    "scene": "container",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e003.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e003.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e003.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "minDay": 2,
+    "danger": 0,
+    "category": 0,
+    "scene": "platform",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e004.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "REPAIR",
+        "text": "sea.event.e004.step1",
+        "seconds": 5,
+        "item": "sixty_seconds:sixty_seconds_scrap",
+        "count": 1
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e004.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "minDay": 5,
+    "danger": 1,
+    "category": 0,
+    "scene": "lab",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e005.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e005.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e005.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "minDay": 3,
+    "danger": 0,
+    "category": 0,
+    "scene": "liferaft",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e006.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "SORT",
+        "text": "sea.event.e006.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "CHOOSE",
+        "text": "sea.event.e006.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "minDay": 4,
+    "danger": 1,
+    "category": 0,
+    "scene": "lab",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "POWER",
+        "text": "sea.event.e007.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e007.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "CHOOSE",
+        "text": "sea.event.e007.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "minDay": 6,
+    "danger": 1,
+    "category": 0,
+    "scene": "lab",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e008.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "SORT",
+        "text": "sea.event.e008.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e008.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "minDay": 5,
+    "danger": 1,
+    "category": 0,
+    "scene": "container",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e009.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "REPAIR",
+        "text": "sea.event.e009.step1",
+        "seconds": 5,
+        "item": "sixty_seconds:sixty_seconds_scrap",
+        "count": 1
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e009.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "minDay": 2,
+    "danger": 0,
+    "category": 0,
+    "scene": "platform",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e010.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "REPAIR",
+        "text": "sea.event.e010.step1",
+        "seconds": 5,
+        "item": "sixty_seconds:sixty_seconds_scrap",
+        "count": 1
+      },
+      {
+        "operation": "CHOOSE",
+        "text": "sea.event.e010.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "minDay": 1,
+    "danger": 0,
+    "category": 1,
+    "scene": "liferaft",
+    "weather": "",
+    "reward": "medical",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e011.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "RESCUE",
+        "text": "sea.event.e011.step1",
+        "seconds": 5,
+        "item": "sixty_seconds:sixty_seconds_water_small",
+        "count": 1
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e011.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "minDay": 2,
+    "danger": 0,
+    "category": 1,
+    "scene": "workboat",
+    "weather": "",
+    "reward": "medical",
+    "steps": [
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e012.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "RESCUE",
+        "text": "sea.event.e012.step1",
+        "seconds": 5
+      },
+      {
+        "operation": "CHOOSE",
+        "text": "sea.event.e012.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "minDay": 1,
+    "danger": 0,
+    "category": 1,
+    "scene": "liferaft",
+    "weather": "",
+    "reward": "medical",
+    "steps": [
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e013.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "REPAIR",
+        "text": "sea.event.e013.step1",
+        "seconds": 5,
+        "item": "sixty_seconds:sixty_seconds_scrap",
+        "count": 1
+      },
+      {
+        "operation": "RESCUE",
+        "text": "sea.event.e013.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "minDay": 4,
+    "danger": 1,
+    "category": 1,
+    "scene": "lab",
+    "weather": "",
+    "reward": "medical",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e014.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e014.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "RESCUE",
+        "text": "sea.event.e014.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "minDay": 3,
+    "danger": 0,
+    "category": 1,
+    "scene": "workboat",
+    "weather": "",
+    "reward": "medical",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e015.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e015.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "REPAIR",
+        "text": "sea.event.e015.step2",
+        "seconds": 5,
+        "item": "sixty_seconds:sixty_seconds_scrap",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "minDay": 5,
+    "danger": 1,
+    "category": 1,
+    "scene": "liferaft",
+    "weather": "",
+    "reward": "medical",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e016.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "SORT",
+        "text": "sea.event.e016.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "RESCUE",
+        "text": "sea.event.e016.step2",
+        "seconds": 5,
+        "item": "sixty_seconds:sixty_seconds_water_small",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "minDay": 2,
+    "danger": 0,
+    "category": 1,
+    "scene": "cage",
+    "weather": "",
+    "reward": "medical",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e017.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "RESCUE",
+        "text": "sea.event.e017.step1",
+        "seconds": 5
+      },
+      {
+        "operation": "ESCORT",
+        "text": "sea.event.e017.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "minDay": 6,
+    "danger": 1,
+    "category": 1,
+    "scene": "lab",
+    "weather": "",
+    "reward": "medical",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e018.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e018.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "RESCUE",
+        "text": "sea.event.e018.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "minDay": 5,
+    "danger": 1,
+    "category": 1,
+    "scene": "liferaft",
+    "weather": "",
+    "reward": "medical",
+    "steps": [
+      {
+        "operation": "NEGOTIATE",
+        "text": "sea.event.e019.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "ESCORT",
+        "text": "sea.event.e019.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "RESCUE",
+        "text": "sea.event.e019.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "minDay": 3,
+    "danger": 0,
+    "category": 1,
+    "scene": "container",
+    "weather": "",
+    "reward": "medical",
+    "steps": [
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e020.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e020.step1",
+        "seconds": 5
+      },
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e020.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "minDay": 1,
+    "danger": 0,
+    "category": 2,
+    "scene": "merchant",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e021.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "TRADE",
+        "text": "sea.event.e021.step1",
+        "seconds": 3,
+        "item": "sixty_seconds:sixty_seconds_coin",
+        "count": 2
+      },
+      {
+        "operation": "CHOOSE",
+        "text": "sea.event.e021.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "minDay": 2,
+    "danger": 0,
+    "category": 2,
+    "scene": "workboat",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e022.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "REPAIR",
+        "text": "sea.event.e022.step1",
+        "seconds": 5,
+        "item": "sixty_seconds:sixty_seconds_scrap",
+        "count": 1
+      },
+      {
+        "operation": "CHOOSE",
+        "text": "sea.event.e022.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "minDay": 6,
+    "danger": 1,
+    "category": 2,
+    "scene": "merchant",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e023.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "TRADE",
+        "text": "sea.event.e023.step1",
+        "seconds": 3,
+        "item": "sixty_seconds:sixty_seconds_coin",
+        "count": 3
+      },
+      {
+        "operation": "CHOOSE",
+        "text": "sea.event.e023.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "minDay": 3,
+    "danger": 0,
+    "category": 2,
+    "scene": "signal",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e024.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "TRADE",
+        "text": "sea.event.e024.step1",
+        "seconds": 3,
+        "item": "sixty_seconds:sixty_seconds_coin",
+        "count": 2
+      },
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e024.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 25,
+    "minDay": 4,
+    "danger": 1,
+    "category": 2,
+    "scene": "merchant",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e025.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "TRADE",
+        "text": "sea.event.e025.step1",
+        "seconds": 3,
+        "item": "sixty_seconds:sixty_seconds_coin",
+        "count": 2
+      },
+      {
+        "operation": "RESCUE",
+        "text": "sea.event.e025.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 26,
+    "minDay": 2,
+    "danger": 0,
+    "category": 2,
+    "scene": "platform",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e026.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "POWER",
+        "text": "sea.event.e026.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "TRADE",
+        "text": "sea.event.e026.step2",
+        "seconds": 3,
+        "item": "sixty_seconds:sixty_seconds_coin",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": 27,
+    "minDay": 5,
+    "danger": 1,
+    "category": 2,
+    "scene": "workboat",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "NEGOTIATE",
+        "text": "sea.event.e027.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e027.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e027.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 28,
+    "minDay": 4,
+    "danger": 1,
+    "category": 2,
+    "scene": "container",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e028.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e028.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "TRADE",
+        "text": "sea.event.e028.step2",
+        "seconds": 3,
+        "item": "sixty_seconds:sixty_seconds_coin",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": 29,
+    "minDay": 4,
+    "danger": 0,
+    "category": 2,
+    "scene": "merchant",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e029.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e029.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "CHOOSE",
+        "text": "sea.event.e029.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 30,
+    "minDay": 6,
+    "danger": 1,
+    "category": 2,
+    "scene": "transport",
+    "weather": "",
+    "reward": "supplies",
+    "steps": [
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e030.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "NEGOTIATE",
+        "text": "sea.event.e030.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "TRADE",
+        "text": "sea.event.e030.step2",
+        "seconds": 3,
+        "item": "sixty_seconds:sixty_seconds_coin",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": 31,
+    "minDay": 2,
+    "danger": 0,
+    "category": 3,
+    "scene": "buoy",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e031.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "REPAIR",
+        "text": "sea.event.e031.step1",
+        "seconds": 5,
+        "item": "sixty_seconds:sixty_seconds_scrap",
+        "count": 1
+      },
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e031.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 32,
+    "minDay": 4,
+    "danger": 1,
+    "category": 3,
+    "scene": "platform",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e032.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "POWER",
+        "text": "sea.event.e032.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "CHOOSE",
+        "text": "sea.event.e032.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 33,
+    "minDay": 2,
+    "danger": 0,
+    "category": 3,
+    "scene": "platform",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e033.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "REPAIR",
+        "text": "sea.event.e033.step1",
+        "seconds": 5,
+        "item": "sixty_seconds:sixty_seconds_scrap",
+        "count": 1
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e033.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 34,
+    "minDay": 6,
+    "danger": 1,
+    "category": 3,
+    "scene": "lab",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e034.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e034.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e034.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 35,
+    "minDay": 3,
+    "danger": 0,
+    "category": 3,
+    "scene": "beacon",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e035.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e035.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "NAVIGATE",
+        "text": "sea.event.e035.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 36,
+    "minDay": 3,
+    "danger": 0,
+    "category": 3,
+    "scene": "thermal",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "SORT",
+        "text": "sea.event.e036.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "POWER",
+        "text": "sea.event.e036.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e036.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 37,
+    "minDay": 4,
+    "danger": 1,
+    "category": 3,
+    "scene": "workboat",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e037.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e037.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e037.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 38,
+    "minDay": 8,
+    "danger": 1,
+    "category": 3,
+    "scene": "buoy",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e038.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e038.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "CHOOSE",
+        "text": "sea.event.e038.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 39,
+    "minDay": 4,
+    "danger": 0,
+    "category": 3,
+    "scene": "signal",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e039.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e039.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "CHOOSE",
+        "text": "sea.event.e039.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 40,
+    "minDay": 3,
+    "danger": 0,
+    "category": 3,
+    "scene": "workboat",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e040.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "REPAIR",
+        "text": "sea.event.e040.step1",
+        "seconds": 5,
+        "item": "sixty_seconds:sixty_seconds_scrap",
+        "count": 1
+      },
+      {
+        "operation": "CHOOSE",
+        "text": "sea.event.e040.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 41,
+    "minDay": 1,
+    "danger": 0,
+    "category": 4,
+    "scene": "pirate_skiff",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "NEGOTIATE",
+        "text": "sea.event.e041.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "COMBAT",
+        "text": "sea.event.e041.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e041.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 42,
+    "minDay": 4,
+    "danger": 1,
+    "category": 4,
+    "scene": "raider",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e042.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "COMBAT",
+        "text": "sea.event.e042.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e042.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 43,
+    "minDay": 4,
+    "danger": 1,
+    "category": 4,
+    "scene": "raider",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "NEGOTIATE",
+        "text": "sea.event.e043.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "COMBAT",
+        "text": "sea.event.e043.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e043.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 44,
+    "minDay": 5,
+    "danger": 1,
+    "category": 4,
+    "scene": "liferaft",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e044.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e044.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "COMBAT",
+        "text": "sea.event.e044.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 45,
+    "minDay": 8,
+    "danger": 2,
+    "category": 4,
+    "scene": "transport",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e045.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "COMBAT",
+        "text": "sea.event.e045.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e045.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 46,
+    "minDay": 15,
+    "danger": 3,
+    "category": 4,
+    "scene": "flagship",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e046.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "COMBAT",
+        "text": "sea.event.e046.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e046.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 47,
+    "minDay": 8,
+    "danger": 2,
+    "category": 4,
+    "scene": "raider",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e047.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "NEGOTIATE",
+        "text": "sea.event.e047.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "COMBAT",
+        "text": "sea.event.e047.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 48,
+    "minDay": 8,
+    "danger": 2,
+    "category": 4,
+    "scene": "mine",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e048.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "NAVIGATE",
+        "text": "sea.event.e048.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "COMBAT",
+        "text": "sea.event.e048.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 49,
+    "minDay": 6,
+    "danger": 1,
+    "category": 4,
+    "scene": "raider",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e049.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "NEGOTIATE",
+        "text": "sea.event.e049.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "RESCUE",
+        "text": "sea.event.e049.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 50,
+    "minDay": 6,
+    "danger": 1,
+    "category": 4,
+    "scene": "raider",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e050.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e050.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "COMBAT",
+        "text": "sea.event.e050.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 51,
+    "minDay": 5,
+    "danger": 1,
+    "category": 5,
+    "scene": "flotsam",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e051.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "NAVIGATE",
+        "text": "sea.event.e051.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e051.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 52,
+    "minDay": 6,
+    "danger": 1,
+    "category": 5,
+    "scene": "lab",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e052.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e052.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e052.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 53,
+    "minDay": 6,
+    "danger": 1,
+    "category": 5,
+    "scene": "liferaft",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e053.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "COMBAT",
+        "text": "sea.event.e053.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e053.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 54,
+    "minDay": 8,
+    "danger": 2,
+    "category": 5,
+    "scene": "mine",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e054.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e054.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e054.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 55,
+    "minDay": 8,
+    "danger": 2,
+    "category": 5,
+    "scene": "drone",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e055.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e055.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e055.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 56,
+    "minDay": 10,
+    "danger": 2,
+    "category": 5,
+    "scene": "transport",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e056.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "NEGOTIATE",
+        "text": "sea.event.e056.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "COMBAT",
+        "text": "sea.event.e056.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 57,
+    "minDay": 5,
+    "danger": 1,
+    "category": 5,
+    "scene": "cage",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e057.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "REPAIR",
+        "text": "sea.event.e057.step1",
+        "seconds": 5,
+        "item": "sixty_seconds:sixty_seconds_scrap",
+        "count": 1
+      },
+      {
+        "operation": "RESCUE",
+        "text": "sea.event.e057.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 58,
+    "minDay": 4,
+    "danger": 1,
+    "category": 5,
+    "scene": "wreck",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e058.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "CHOOSE",
+        "text": "sea.event.e058.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "COMBAT",
+        "text": "sea.event.e058.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 59,
+    "minDay": 10,
+    "danger": 2,
+    "category": 5,
+    "scene": "wreck",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e059.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e059.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "COMBAT",
+        "text": "sea.event.e059.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 60,
+    "minDay": 12,
+    "danger": 2,
+    "category": 5,
+    "scene": "raider",
+    "weather": "",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e060.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "NEGOTIATE",
+        "text": "sea.event.e060.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "COMBAT",
+        "text": "sea.event.e060.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 61,
+    "minDay": 2,
+    "danger": 0,
+    "category": 6,
+    "scene": "fauna",
+    "weather": "",
+    "reward": "food",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e061.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e061.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e061.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 62,
+    "minDay": 1,
+    "danger": 0,
+    "category": 6,
+    "scene": "fauna",
+    "weather": "",
+    "reward": "food",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e062.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e062.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "NAVIGATE",
+        "text": "sea.event.e062.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 63,
+    "minDay": 2,
+    "danger": 0,
+    "category": 6,
+    "scene": "fauna",
+    "weather": "",
+    "reward": "food",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e063.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "NAVIGATE",
+        "text": "sea.event.e063.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e063.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 64,
+    "minDay": 1,
+    "danger": 0,
+    "category": 6,
+    "scene": "fauna",
+    "weather": "",
+    "reward": "food",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e064.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e064.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e064.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 65,
+    "minDay": 2,
+    "danger": 0,
+    "category": 6,
+    "scene": "platform",
+    "weather": "",
+    "reward": "food",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e065.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "RESCUE",
+        "text": "sea.event.e065.step1",
+        "seconds": 5,
+        "item": "sixty_seconds:sixty_seconds_water_small",
+        "count": 1
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e065.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 66,
+    "minDay": 2,
+    "danger": 0,
+    "category": 6,
+    "scene": "platform",
+    "weather": "",
+    "reward": "food",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e066.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "SORT",
+        "text": "sea.event.e066.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e066.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 67,
+    "minDay": 10,
+    "danger": 3,
+    "category": 6,
+    "scene": "buoy",
+    "weather": "",
+    "reward": "food",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e067.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e067.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "CHOOSE",
+        "text": "sea.event.e067.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 68,
+    "minDay": 8,
+    "danger": 2,
+    "category": 6,
+    "scene": "fauna",
+    "weather": "",
+    "reward": "food",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e068.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "NAVIGATE",
+        "text": "sea.event.e068.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e068.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 69,
+    "minDay": 4,
+    "danger": 1,
+    "category": 6,
+    "scene": "platform",
+    "weather": "",
+    "reward": "food",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e069.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "SORT",
+        "text": "sea.event.e069.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e069.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 70,
+    "minDay": 12,
+    "danger": 2,
+    "category": 6,
+    "scene": "wreck",
+    "weather": "",
+    "reward": "food",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e070.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "NAVIGATE",
+        "text": "sea.event.e070.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e070.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 71,
+    "minDay": 3,
+    "danger": 0,
+    "category": 7,
+    "scene": "beacon",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e071.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "CHOOSE",
+        "text": "sea.event.e071.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "NAVIGATE",
+        "text": "sea.event.e071.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 72,
+    "minDay": 1,
+    "danger": 0,
+    "category": 7,
+    "scene": "flotsam",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e072.step0",
+        "seconds": 5
+      },
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e072.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e072.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 73,
+    "minDay": 4,
+    "danger": 1,
+    "category": 7,
+    "scene": "beacon",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e073.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e073.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e073.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 74,
+    "minDay": 2,
+    "danger": 0,
+    "category": 7,
+    "scene": "signal",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e074.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e074.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e074.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 75,
+    "minDay": 3,
+    "danger": 0,
+    "category": 7,
+    "scene": "beacon",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e075.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e075.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "NAVIGATE",
+        "text": "sea.event.e075.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 76,
+    "minDay": 4,
+    "danger": 1,
+    "category": 7,
+    "scene": "workboat",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e076.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "REPAIR",
+        "text": "sea.event.e076.step1",
+        "seconds": 5,
+        "item": "sixty_seconds:sixty_seconds_scrap",
+        "count": 1
+      },
+      {
+        "operation": "ESCORT",
+        "text": "sea.event.e076.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 77,
+    "minDay": 4,
+    "danger": 1,
+    "category": 7,
+    "scene": "container",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e077.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e077.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "NAVIGATE",
+        "text": "sea.event.e077.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 78,
+    "minDay": 6,
+    "danger": 1,
+    "category": 7,
+    "scene": "buoy",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e078.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e078.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e078.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 79,
+    "minDay": 2,
+    "danger": 0,
+    "category": 7,
+    "scene": "beacon",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e079.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e079.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SALVAGE",
+        "text": "sea.event.e079.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 80,
+    "minDay": 4,
+    "danger": 1,
+    "category": 7,
+    "scene": "beacon",
+    "weather": "",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "NEGOTIATE",
+        "text": "sea.event.e080.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "NAVIGATE",
+        "text": "sea.event.e080.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "CHOOSE",
+        "text": "sea.event.e080.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 81,
+    "minDay": 4,
+    "danger": 1,
+    "category": 8,
+    "scene": "container",
+    "weather": "pollution_rain",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e081.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e081.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e081.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 82,
+    "minDay": 5,
+    "danger": 1,
+    "category": 8,
+    "scene": "lab",
+    "weather": "acid_fog",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e082.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e082.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e082.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 83,
+    "minDay": 5,
+    "danger": 1,
+    "category": 8,
+    "scene": "transport",
+    "weather": "cold_snap",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e083.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "ESCORT",
+        "text": "sea.event.e083.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "RESCUE",
+        "text": "sea.event.e083.step2",
+        "seconds": 5
+      }
+    ]
+  },
+  {
+    "id": 84,
+    "minDay": 5,
+    "danger": 1,
+    "category": 8,
+    "scene": "lab",
+    "weather": "toxic_spore",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e084.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e084.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e084.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 85,
+    "minDay": 8,
+    "danger": 2,
+    "category": 8,
+    "scene": "beacon",
+    "weather": "thunderstorm",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e085.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "POWER",
+        "text": "sea.event.e085.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e085.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 86,
+    "minDay": 8,
+    "danger": 2,
+    "category": 8,
+    "scene": "thermal",
+    "weather": "tidal_surge",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e086.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e086.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e086.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 87,
+    "minDay": 10,
+    "danger": 2,
+    "category": 8,
+    "scene": "signal",
+    "weather": "electromagnetic_storm",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e087.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "POWER",
+        "text": "sea.event.e087.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e087.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 88,
+    "minDay": 10,
+    "danger": 2,
+    "category": 8,
+    "scene": "container",
+    "weather": "crystal_storm",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e088.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "SORT",
+        "text": "sea.event.e088.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e088.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 89,
+    "minDay": 8,
+    "danger": 2,
+    "category": 8,
+    "scene": "wreck",
+    "weather": "ash_fall",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e089.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e089.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e089.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 90,
+    "minDay": 15,
+    "danger": 3,
+    "category": 8,
+    "scene": "lab",
+    "weather": "blood_moon",
+    "reward": "electronics",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e090.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "POWER",
+        "text": "sea.event.e090.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e090.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 91,
+    "minDay": 4,
+    "danger": 1,
+    "category": 9,
+    "scene": "workboat",
+    "weather": "salt_squall",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e091.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e091.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e091.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 92,
+    "minDay": 3,
+    "danger": 0,
+    "category": 9,
+    "scene": "buoy",
+    "weather": "phosphor_fog",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e092.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "TRACE",
+        "text": "sea.event.e092.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e092.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 93,
+    "minDay": 5,
+    "danger": 1,
+    "category": 9,
+    "scene": "transport",
+    "weather": "oil_vapor",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e093.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e093.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e093.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 94,
+    "minDay": 8,
+    "danger": 2,
+    "category": 9,
+    "scene": "workboat",
+    "weather": "ferro_magnetic_squall",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e094.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "POWER",
+        "text": "sea.event.e094.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e094.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 95,
+    "minDay": 6,
+    "danger": 1,
+    "category": 9,
+    "scene": "buoy",
+    "weather": "static_sea_fog",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e095.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e095.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e095.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 96,
+    "minDay": 5,
+    "danger": 1,
+    "category": 9,
+    "scene": "transport",
+    "weather": "rime_sea_fog",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "INSPECT",
+        "text": "sea.event.e096.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e096.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e096.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 97,
+    "minDay": 8,
+    "danger": 2,
+    "category": 9,
+    "scene": "thermal",
+    "weather": "countercurrent_gust",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e097.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e097.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e097.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 98,
+    "minDay": 10,
+    "danger": 2,
+    "category": 9,
+    "scene": "lab",
+    "weather": "blackout_dome",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e098.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "POWER",
+        "text": "sea.event.e098.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e098.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 99,
+    "minDay": 6,
+    "danger": 1,
+    "category": 9,
+    "scene": "signal",
+    "weather": "echo_rain",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "DECODE",
+        "text": "sea.event.e099.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e099.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e099.step2",
+        "seconds": 3
+      }
+    ]
+  },
+  {
+    "id": 100,
+    "minDay": 8,
+    "danger": 2,
+    "category": 9,
+    "scene": "thermal",
+    "weather": "brine_steam_veil",
+    "reward": "salvage",
+    "steps": [
+      {
+        "operation": "OBSERVE",
+        "text": "sea.event.e100.step0",
+        "seconds": 3
+      },
+      {
+        "operation": "VALVE",
+        "text": "sea.event.e100.step1",
+        "seconds": 3
+      },
+      {
+        "operation": "SHUTDOWN",
+        "text": "sea.event.e100.step2",
+        "seconds": 3
+      }
+    ]
+  }
+]

@@ -156,8 +156,8 @@ public final class SixtySecondsEventSystem {
             return;
         }
         // 优先检查当天是否有预报安排的天气
-        SixtySecondsState.Data stateData = SixtySecondsState.get(level);
-        boolean oneWeatherPerDay = SixtySecondsDifficulty.get(level) < 6;
+        SixtySecondsState.Data stateData = EncounterState.data(level);
+        boolean oneWeatherPerDay = true;
         Map<Integer, EventType> schedule = SCHEDULED.get(level);
         if (schedule != null && schedule.containsKey(stateData.dayNumber)) {
             // 当天已由 startDay / 热线预报明确安排（含「晴朗」null）：
@@ -166,7 +166,7 @@ public final class SixtySecondsEventSystem {
             if (oneWeatherPerDay) {
                 DAILY_WEATHER_DECISION_DAY.put(level, stateData.dayNumber);
             }
-            if (scheduled != null) {
+            if (scheduled != null && allowedOnDay(scheduled,stateData.dayNumber)) {
                 startEvent(level, scheduled, now);
             }
             return;
@@ -183,9 +183,9 @@ public final class SixtySecondsEventSystem {
                 DAILY_WEATHER_DECISION_DAY.put(level, stateData.dayNumber);
             }
             // 根据昼夜选择不同的事件池
-            boolean isNight = level.isNight();
+            boolean isNight = net.exmo.sixty_seconds.SixtySecondsDayCycle.isNight(stateData,now);
             if (isNight) {
-                if (level.getRandom().nextDouble() < 0.2) {
+                if (stateData.dayNumber>3 && level.getRandom().nextDouble() < 0.2) {
                     startEvent(level, EventType.BLOOD_MOON, now);
                     return;
                 }
@@ -194,11 +194,11 @@ public final class SixtySecondsEventSystem {
             EventType[] allTypes = EventType.values();
             List<EventType> filtered = new java.util.ArrayList<>();
             for (EventType t : allTypes) {
-                if (t == EventType.BLOOD_MOON || t == EventType.AIRDROP) continue;
+                if (t == EventType.BLOOD_MOON || t == EventType.AIRDROP || !allowedOnDay(t,stateData.dayNumber)) continue;
                 filtered.add(t);
             }
             EventType[] pool = filtered.toArray(new EventType[0]);
-            startEvent(level, pool[level.getRandom().nextInt(pool.length)], now);
+            if(pool.length>0) startEvent(level, pool[level.getRandom().nextInt(pool.length)], now);
         }
     }
 
@@ -211,6 +211,8 @@ public final class SixtySecondsEventSystem {
     }
 
     private static void startEvent(ServerLevel level, EventType type, long now) {
+        // 前三天只接受晴朗；特殊海上天气有独立来源接口，永不进此随机池。
+        if(!allowedOnDay(type,EncounterState.data(level).dayNumber)) return;
         switch (type) {
             case POLLUTION_RAIN -> {
                 ACTIVE.put(level, new Active(type, now + SixtySecondsBalance.POLLUTION_RAIN_DURATION));
@@ -340,10 +342,10 @@ public final class SixtySecondsEventSystem {
             if (stats.downed || stats.monster) {
                 continue;
             }
-            boolean inHome = isInHome(player, data, stats.teamId);
+            boolean inHome = isInHome(player, data, stats.teamId) || !level.canSeeSky(player.blockPosition().above());
             switch (active.type) {
                 case POLLUTION_RAIN -> {
-                    if (!SixtySecondsSearchZones.isInSearchZone(player) || hasUmbrella(player)
+                    if (inHome || (!SixtySecondsSearchZones.isInSearchZone(player) && level.dimension()!=net.exmo.sixty_seconds.SixtySeconds.OCEAN_DIMENSION) || hasUmbrella(player)
                             || hasGasMask(player)) {
                         continue;
                     }
@@ -384,6 +386,7 @@ public final class SixtySecondsEventSystem {
                     }
                 }
                 case ELECTROMAGNETIC_STORM -> {
+                    if(inHome) continue;
                     // 电磁风暴：全员虚弱 + 理智下降 + 怪物获得强化
                     if (!player.hasEffect(MobEffects.WEAKNESS)) {
                         player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0, false, false, false));
@@ -395,6 +398,7 @@ public final class SixtySecondsEventSystem {
                     // 电磁风暴：全队虚弱 + 理智下降；怪物攻击力强化由 SixtySecondsHealthSystem.applyInjury 依据 isMonsterStrengthBoosted 实现
                 }
                 case SWARM -> {
+                    if(inHome) continue;
                     // 虫潮：户外缓慢 + 持续受击
                     player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 0,
                             false, false, false));
@@ -407,6 +411,7 @@ public final class SixtySecondsEventSystem {
                     }
                 }
                 case HEAT_WAVE -> {
+                    if(inHome) continue;
                     // 热浪：全员虚弱 + 口渴消耗加速
                     if (!player.hasEffect(MobEffects.WEAKNESS)) {
                         player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0, false, false, false));
@@ -451,6 +456,8 @@ public final class SixtySecondsEventSystem {
                     }
                 }
                 case TIDAL_SURGE -> {
+                    // 航行中的乘员不能仅因靠近海水就被反复溺水伤害。
+                    if(inHome || player.getVehicle()!=null || !player.isInWater()) continue;
                     // 潮涌：靠近水体者被水流冲击并溺水扣血（海洋主题）
                     if (now % (20 * 3) == 0 && isNearWater(level, player)) {
                         player.hurt(player.damageSources().drown(), 2.0F);
@@ -467,6 +474,11 @@ public final class SixtySecondsEventSystem {
                             && level.canSeeSky(player.blockPosition())) {
                         double nx = player.getX() + (level.getRandom().nextDouble() - 0.5) * 16.0;
                         double nz = player.getZ() + (level.getRandom().nextDouble() - 0.5) * 16.0;
+                        var at=net.minecraft.core.BlockPos.containing(nx,player.getY(),nz);
+                        if(!level.hasChunkAt(at) || !level.getFluidState(at).isEmpty()
+                                || level.getBlockState(at.below()).getCollisionShape(level,at.below()).isEmpty()
+                                || !level.noCollision(player,player.getBoundingBox().move(nx-player.getX(),0,nz-player.getZ()))
+                                || player.getVehicle()!=null) continue;
                         player.teleportTo(nx, player.getY(), nz);
                         player.displayClientMessage(
                                 Component.translatable("message.sixty_seconds.sixty_seconds.event_void_rift_hit")
@@ -552,7 +564,7 @@ public final class SixtySecondsEventSystem {
                     // 毒雨：户外无伞者每 12 秒中毒 I（5 秒）
                     if (inHome || hasUmbrella(player)) continue;
                     if (now % (20 * 12) == 0) {
-                        player.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 1, false, false, false));
+                        player.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0, false, false, false));
                     }
                 }
                 case FROST_RAIN -> {
@@ -872,6 +884,12 @@ public final class SixtySecondsEventSystem {
         Active active = ACTIVE.get(level);
         return active != null ? active.type : null;
     }
+    /** 前三天的自动天气统一为晴朗，防止预报入口绕过事件保护。 */
+    public static boolean allowedOnDay(EventType type,int day) {return day>3 || type==EventType.AIRDROP;}
+    public static boolean hasDecision(ServerLevel level,int day) {
+        var decisions=EncounterState.book(level).getCompound("weatherDecisions");
+        return decisions.contains(Integer.toString(day)) || SCHEDULED.getOrDefault(level,java.util.Map.of()).containsKey(day);
+    }
 
     /** 检查当前是否处于辐射泄漏事件中 */
     public static boolean isRadiationLeak(ServerLevel level) {
@@ -904,13 +922,19 @@ public final class SixtySecondsEventSystem {
 
     /** 安排某天必定触发的事件（null 表示晴朗，不强制触发） */
     public static void scheduleForDay(ServerLevel level, int dayNumber, EventType type) {
+        if(type!=null && !allowedOnDay(type,dayNumber)) type=null;
         SCHEDULED.computeIfAbsent(level, k -> new java.util.HashMap<>()).put(dayNumber, type);
+        var book=EncounterState.book(level);
+        if(!book.contains("weatherDecisions")) book.put("weatherDecisions",new net.minecraft.nbt.CompoundTag());
+        book.getCompound("weatherDecisions").putString(Integer.toString(dayNumber),type==null?"clear":type.name());
     }
 
     /** 获取某天的预报事件（null 表示晴朗） */
     public static EventType getScheduledForDay(ServerLevel level, int dayNumber) {
         Map<Integer, EventType> map = SCHEDULED.get(level);
-        return map != null ? map.get(dayNumber) : null;
+        if(map!=null && map.containsKey(dayNumber)) return map.get(dayNumber);
+        String saved=EncounterState.book(level).getCompound("weatherDecisions").getString(Integer.toString(dayNumber));
+        try{return EventType.valueOf(saved);}catch(IllegalArgumentException ex){return null;}
     }
 
     /** 获取预报事件的语言键（null 表示晴朗） */

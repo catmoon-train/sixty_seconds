@@ -113,6 +113,7 @@ public final class OceanPopulation {
 
     /** 只在实际尝试生成时检查，避免每刻按玩家搜索 Boss。 */
     public static boolean hasMajorThreat(ServerLevel level, BlockPos pos) {
+        if(OceanEventDirector.threatNear(level,pos)) return true;
         for (var id : MAJOR.getOrDefault(level, Set.of())) {
             var mob = level.getEntity(id);
             if (mob != null && mob.isAlive() && pos.closerToCenterThan(mob.position(), 96)) return true;
