@@ -21,6 +21,8 @@ public final class WeatherVisualConfig {
     public static final ModConfigSpec.DoubleValue SKY_TINT_STRENGTH;
     public static final ModConfigSpec.ConfigValue<String> HUD_SIDE;
     public static final ModConfigSpec.ConfigValue<String> HUD_DISPLAY_MODE;
+    public static final ModConfigSpec.DoubleValue ECHO_VOLUME;
+    public static final ModConfigSpec.BooleanValue ECHO_MOTION;
 
     static {
         ENABLED = BUILDER.comment("启用天气粒子覆盖（封掉原版雨雪渲染并替换为主题化粒子）")
@@ -39,6 +41,10 @@ public final class WeatherVisualConfig {
                 .define("hudSide", "left");
         HUD_DISPLAY_MODE = BUILDER.comment("neoforge.config.sixty_seconds.hudDisplayMode.comment")
                 .define("hudDisplayMode", "vanilla");
+        ECHO_VOLUME=BUILDER.comment("回声雨信号声独立音量；0=关闭，不影响闪灯辨识")
+                .defineInRange("echoSignalVolume",.3,0.0,1.0);
+        ECHO_MOTION=BUILDER.comment("启用回声雨动态波纹；关闭以降低视觉运动，不影响实体信号闪灯")
+                .define("echoMotion",true);
         SPEC = BUILDER.build();
     }
 

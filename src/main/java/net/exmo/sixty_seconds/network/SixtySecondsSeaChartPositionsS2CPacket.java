@@ -31,6 +31,9 @@ import java.util.UUID;
 public record SixtySecondsSeaChartPositionsS2CPacket(boolean hasShelter, int shelterX, int shelterZ,
         List<Mate> mates) implements CustomPacketPayload {
 
+    private record Snapshot(SixtySecondsSeaChartPositionsS2CPacket packet,long tick,String dimension) {}
+    private static final java.util.Map<ServerPlayer,Snapshot> LAST=new java.util.WeakHashMap<>();
+
     /** 一名队友的海图点位。 */
     public record Mate(String name, int x, int z, boolean downed) {
     }
@@ -55,6 +58,7 @@ public record SixtySecondsSeaChartPositionsS2CPacket(boolean hasShelter, int she
                 int shelterX = buf.readVarInt();
                 int shelterZ = buf.readVarInt();
                 int count = buf.readVarInt();
+                if(count<0 || count>64) throw new IllegalArgumentException("Radar teammate count");
                 List<Mate> mates = new ArrayList<>(count);
                 for (int i = 0; i < count; i++) {
                     mates.add(new Mate(buf.readUtf(32), buf.readVarInt(), buf.readVarInt(), buf.readBoolean()));
@@ -92,14 +96,17 @@ public record SixtySecondsSeaChartPositionsS2CPacket(boolean hasShelter, int she
                 }
                 ServerPlayer mate = level.getServer().getPlayerList().getPlayer(uuid);
                 // 旁观者（已淘汰/观战）不在海图上暴露位置——否则死人能给活人当侦察兵
-                if (mate == null || mate.isSpectator()) {
+                if (mate == null || mate.isSpectator() || mate.serverLevel()!=level || mates.size()>=64) {
                     continue;
                 }
                 mates.add(new Mate(mate.getGameProfile().getName(), (int) mate.getX(), (int) mate.getZ(),
                         SixtySecondsStatsComponent.KEY.get(mate).downed));
             }
         }
-        ServerPlayNetworking.send(player, new SixtySecondsSeaChartPositionsS2CPacket(shelter != null,
-                shelter == null ? 0 : shelter.getX(), shelter == null ? 0 : shelter.getZ(), mates));
+        var packet=new SixtySecondsSeaChartPositionsS2CPacket(shelter != null,
+                shelter == null ? 0 : shelter.getX(), shelter == null ? 0 : shelter.getZ(),List.copyOf(mates));
+        var previous=LAST.get(player);long tick=level.getGameTime();String dimension=level.dimension().location().toString();
+        if(previous!=null && previous.dimension.equals(dimension) && tick>=previous.tick && tick-previous.tick<100 && previous.packet.equals(packet)) return;
+        LAST.put(player,new Snapshot(packet,tick,dimension));ServerPlayNetworking.send(player,packet);
     }
 }

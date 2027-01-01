@@ -414,6 +414,7 @@ public class SixtySecondsNpcEntity extends PathfinderMob implements SixtySeconds
             amount = Math.min(amount, SixtySecondsBalance.NPC_MAX_SINGLE_HIT);
             boolean hurt = super.hurt(source, amount);
             if (hurt) {
+                net.exmo.sixty_seconds.logic.OceanEventDirector.combatContribution((ServerLevel)level(),this,attacker);
                 onAttackedBy(attacker);
             }
             return hurt;

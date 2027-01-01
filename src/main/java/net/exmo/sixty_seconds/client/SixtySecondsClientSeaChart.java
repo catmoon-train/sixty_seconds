@@ -24,6 +24,7 @@ public final class SixtySecondsClientSeaChart {
     /** 网络接收（主线程）。 */
     public static void accept(SixtySecondsSeaChartS2CPacket packet) {
         data = packet;
+        if(Minecraft.getInstance().screen instanceof SeaChartFullScreen radar) {radar.refresh(packet);return;}
         if (packet.openScreen()) {
             open();
         }
@@ -45,7 +46,8 @@ public final class SixtySecondsClientSeaChart {
     /** 打开海图界面；无数据/未开启时给聊天提示。 */
     public static void open() {
         Minecraft minecraft = Minecraft.getInstance();
-        if (data == null || !data.enabled() || data.islands().isEmpty()) {
+        if (data == null || !data.enabled() || data.islands().isEmpty() || minecraft.level==null
+                || !minecraft.level.dimension().location().toString().equals(data.dimension())) {
             if (minecraft.player != null) {
                 minecraft.player.displayClientMessage(Component.translatable(
                         "message.sixty_seconds.sixty_seconds.island.chart_no_data")

@@ -131,6 +131,9 @@ public class SixtySecondsIsland {
         terraced = version >= 5 && (type == Type.ASHEN || type == Type.SCULK);
     }
 
+    /** Client raster metadata must use the saved terrain version, including v9 special coastlines. */
+    public void setClientTerrainVersion(int version) { applyTerrainVersion(version); }
+
     /** 陆地基准半径（实际岸线随噪声起伏）。 */
     @SerializedName("radius")
     public int radius;

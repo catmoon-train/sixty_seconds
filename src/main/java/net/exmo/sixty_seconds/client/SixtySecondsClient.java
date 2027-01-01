@@ -231,6 +231,9 @@ public final class SixtySecondsClient {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            net.minecraft.client.renderer.item.ItemProperties.register(net.exmo.sixty_seconds.registry.ModItems.HOLD_STAR_MAP.get(),
+                    net.exmo.sixty_seconds.SixtySeconds.id("ocean_radar"),(stack,world,entity,seed)->
+                    world!=null && world.dimension()==net.exmo.sixty_seconds.SixtySeconds.OCEAN_DIMENSION?1:0);
             // PetiteInventory defaults this switch to false.  Without it,
             // normal chest/storage screens never contribute their container
             // slots to PetiteInventory's grid, so item footprints appear as
@@ -267,6 +270,9 @@ public final class SixtySecondsClient {
                 Minecraft minecraft = Minecraft.getInstance();
                 if (minecraft.player == null) {
                     return;
+                }
+                if(minecraft.level!=null && minecraft.level.dimension()==net.exmo.sixty_seconds.SixtySeconds.OCEAN_DIMENSION) {
+                    SeaChartReturnHud.openFullScreenChart();return;
                 }
                 StarMapManager.loadExploredChunks();
                 ClientPlayNetworking.send(new SixtySecondsStarMapRequestC2SPacket());

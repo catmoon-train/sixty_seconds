@@ -44,12 +44,36 @@ final class OceanRuinPlanner {
     private record CellKey(int gx, int gz, OceanGeneration world) {}
     private static final Cache<CellKey, Optional<RuinPlan>> SEABED = CacheBuilder.newBuilder().maximumSize(256).build();
     // planRegion 按世界种子、海平面和撤离概率隔离了岛实例，不使用可能冲突的 island.id。
-    private static final Cache<SixtySecondsIsland, List<RuinPlan>> LAND = CacheBuilder.newBuilder().maximumWeight(700_000)
-            .weigher((SixtySecondsIsland island,List<RuinPlan> plans) -> Math.max(1,
+    private record LandKey(SixtySecondsIsland island,OceanGeneration world) {}
+    private static final Cache<LandKey, List<RuinPlan>> LAND = CacheBuilder.newBuilder().maximumWeight(700_000)
+            .weigher((LandKey key,List<RuinPlan> plans) -> Math.max(1,
                     plans.stream().mapToInt(plan -> plan.blocks().size()+plan.boxes().size()).sum())).build();
 
+    static BlockPos information(OceanGeneration world,BlockPos from,int event) {
+        BlockPos best=null;double distance=2048.0*2048;
+        for(var entry:LAND.asMap().entrySet()) {
+            if(!entry.getKey().world.equals(world)) continue;
+            for(var plan:entry.getValue()) {
+                int t=plan.template();
+                boolean match=switch(event) {
+                    case 73 -> t>=330 && t<=332 || t==5;
+                    case 74 -> ApocalypseSites.friendly(t);
+                    case 38 -> t==304 || t==315;
+                    default -> true;
+                };
+                double d=plan.origin().distSqr(from);if(match && d<distance) {best=plan.entrance();distance=d;}
+            }
+        }
+        for(var entry:SEABED.asMap().entrySet()) if(entry.getKey().world.equals(world) && entry.getValue().isPresent()) {
+            var plan=entry.getValue().get();
+            boolean match=switch(event) {case 67 -> true;case 38 -> plan.template()==CoastalSites.STATION;default -> false;};
+            double d=plan.origin().distSqr(from);if(match && d<distance) {best=plan.entrance();distance=d;}
+        }
+        return best;
+    }
+
     static List<RuinPlan> sites(SixtySecondsIsland island, OceanGeneration world) {
-        return LAND.asMap().computeIfAbsent(island, key -> planIsland(key, world));
+        return LAND.asMap().computeIfAbsent(new LandKey(island,world), key -> planIsland(key.island, key.world));
     }
 
     static List<RuinPlan> land(int x, int z, List<SixtySecondsIsland> islands, OceanGeneration world) {

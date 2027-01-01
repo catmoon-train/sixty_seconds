@@ -80,11 +80,12 @@ public final class OceanWeatherMechanics {
                     if(now%160==0) {
                         int signal=Math.floorMod(r.getInt("seed"),3)+1;
                         p.displayClientMessage(Component.translatable("sea.play.signal",signal),false);
-                        p.playNotifySound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(),net.minecraft.sounds.SoundSource.AMBIENT,.3F,.7F+signal*.15F);
                         drain(stats,e,"sanity",1,cap(danger,"sanity"));
                     }
                 }
                 case "oil_vapor","smog","acid_fog","spore_fog","toxic_spore","ash_fall","ember_storm","salt_squall","pollution_rain","acid_rain" -> {
+                    if(profile.equals("oil_vapor") && !r.getBoolean("fireSuppressed") && now%100==0
+                            && p.blockPosition().closerThan(OceanEventGameplay.node(r,1),7)) damage(p,e,3,cap(danger,"health"));
                     if(now%200==0) {
                         int add=p.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.SIXTY_SECONDS_HAZMAT_SUIT)?1:2;
                         int n=reserve(e,"pollution",add,cap(danger,"pollution"));stats.pollution=Math.min(100,stats.pollution+n);

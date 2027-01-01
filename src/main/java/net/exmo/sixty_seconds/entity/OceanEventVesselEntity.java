@@ -91,6 +91,7 @@ public final class OceanEventVesselEntity extends Boat {
             return true;
         }
         int health=Math.max(0,engineHealth()-Math.min(20,Math.max(1,(int)amount*3)));entityData.set(HEALTH,health);
+        OceanEventDirector.combatContribution((ServerLevel)level(),this,(ServerPlayer)source.getEntity());
         setHurtTime(8);
         if(health==0) {
             setRaider(false);

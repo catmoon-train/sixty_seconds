@@ -155,6 +155,7 @@ public final class SixtySecondsIslands {
         public final Map<UUID, Long> playerReturnLockUntil = new HashMap<>();
         /** 正开着海图的玩家（{@code SeaChartWatchC2SPacket} 登记）：只对这些人每秒推队友点位。 */
         public final Set<UUID> chartWatchers = new HashSet<>();
+        public final Map<UUID,Long> chartLease = new HashMap<>();
         /** 生成快照（还原用，仅本进程内存）。 */
         public final LinkedHashMap<BlockPos, SixtySecondsIslandGenerator.Snapshot> snapshots =
                 new LinkedHashMap<>();
@@ -169,6 +170,9 @@ public final class SixtySecondsIslands {
 
     public static BlockPos nearestRuin(ServerLevel level, BlockPos from) {
         return SixtySeconds.isOcean(level) ? OceanRuinPlanner.nearest(OceanGeneration.of(level), from) : null;
+    }
+    public static BlockPos informationTarget(ServerLevel level,BlockPos from,int event) {
+        return SixtySeconds.isOcean(level)?OceanRuinPlanner.information(OceanGeneration.of(level),from,event):null;
     }
 
     public static void recordPatrolPath(ServerLevel level) {
@@ -496,10 +500,12 @@ public final class SixtySecondsIslands {
     public static void setChartWatching(ServerPlayer player, boolean watching) {
         Data data = get(player.serverLevel());
         if (watching) {
-            data.chartWatchers.add(player.getUUID());
-            SixtySecondsSeaChartPositionsS2CPacket.send(player);
+            boolean added=data.chartWatchers.add(player.getUUID());
+            data.chartLease.put(player.getUUID(),player.serverLevel().getGameTime()+220);
+            if(added) SixtySecondsSeaChartPositionsS2CPacket.send(player);
         } else {
             data.chartWatchers.remove(player.getUUID());
+            data.chartLease.remove(player.getUUID());
         }
     }
 
@@ -510,7 +516,8 @@ public final class SixtySecondsIslands {
         }
         data.chartWatchers.removeIf(uuid -> {
             ServerPlayer watcher = level.getServer().getPlayerList().getPlayer(uuid);
-            if (watcher == null) {
+            if (watcher == null || watcher.serverLevel()!=level || now>data.chartLease.getOrDefault(uuid,0L)) {
+                data.chartLease.remove(uuid);
                 return true;
             }
             SixtySecondsSeaChartPositionsS2CPacket.send(watcher);

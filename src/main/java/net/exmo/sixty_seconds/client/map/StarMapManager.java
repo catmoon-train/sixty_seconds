@@ -138,6 +138,7 @@ public final class StarMapManager {
 
     /** 玩家是否正手持星图物品。 */
     public static boolean isHoldingStarMap(Player player) {
+        if(player==null || player.level().dimension()==net.exmo.sixty_seconds.SixtySeconds.OCEAN_DIMENSION) return false;
         return player.getMainHandItem().getItem() instanceof StarMapItem
                 || player.getOffhandItem().getItem() instanceof StarMapItem;
     }

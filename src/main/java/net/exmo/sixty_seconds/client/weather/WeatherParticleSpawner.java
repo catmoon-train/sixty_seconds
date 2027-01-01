@@ -51,6 +51,7 @@ public final class WeatherParticleSpawner {
         if(shelter!=previousShelter) {clearParticles();previousShelter=shelter;}
         if(shelter) return;
         var profile=OceanWeatherVisuals.current();
+        if(profile!=null && profile.key().equals("echo_rain") && !WeatherVisualConfig.ECHO_MOTION.get()) {clearParticles();return;}
 
         Vec3 cam = client.player.position();
         BlockPos playerColumn = BlockPos.containing(cam.x, cam.y + 1.0, cam.z);

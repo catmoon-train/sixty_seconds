@@ -29,7 +29,14 @@ import java.util.Set;
  * {@link SixtySecondsSeaChartPositionsS2CPacket}，只在玩家开着海图时按秒推。
  */
 public record SixtySecondsSeaChartS2CPacket(boolean enabled, boolean openScreen, boolean teleportAllowed,
-        int seaY, int seaChartRadius, List<Entry> islands, boolean shaped) implements CustomPacketPayload {
+        int seaY, int seaChartRadius, List<Entry> islands, boolean shaped, int terrainVersion, String dimension) implements CustomPacketPayload {
+
+    public static final int MAX_ISLANDS=512;
+    public SixtySecondsSeaChartS2CPacket {
+        if(islands.size()>MAX_ISLANDS || terrainVersion<0 || terrainVersion>net.exmo.sixty_seconds.island.SixtySecondsOceanWorldGen.CURRENT_VERSION)
+            throw new IllegalArgumentException("Invalid radar metadata");
+        islands=List.copyOf(islands);
+    }
 
     /** 单岛条目：locked（未解锁）条目在客户端画成迷雾「未知海域」。typeOrd -1=旧存档无类型。 */
     public record Entry(int id, int level, int namePrefix, int nameSuffix, int centerX, int centerZ,
@@ -68,6 +75,7 @@ public record SixtySecondsSeaChartS2CPacket(boolean enabled, boolean openScreen,
                     buf.writeBoolean(entry.hardcore());
                 }
                 buf.writeBoolean(packet.shaped());
+                buf.writeVarInt(packet.terrainVersion());buf.writeUtf(packet.dimension(),128);
             }, buf -> {
                 boolean enabled = buf.readBoolean();
                 boolean openScreen = buf.readBoolean();
@@ -75,6 +83,7 @@ public record SixtySecondsSeaChartS2CPacket(boolean enabled, boolean openScreen,
                 int seaY = buf.readVarInt();
                 int seaChartRadius = buf.readVarInt();
                 int count = buf.readVarInt();
+                if(count<0 || count>MAX_ISLANDS) throw new IllegalArgumentException("Radar island count");
                 List<Entry> islands = new ArrayList<>(count);
                 for (int i = 0; i < count; i++) {
                     islands.add(new Entry(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
@@ -83,7 +92,7 @@ public record SixtySecondsSeaChartS2CPacket(boolean enabled, boolean openScreen,
                             buf.readBoolean(), buf.readBoolean()));
                 }
                 return new SixtySecondsSeaChartS2CPacket(enabled, openScreen, teleportAllowed, seaY,
-                        seaChartRadius, islands, buf.isReadable() && buf.readBoolean());
+                        seaChartRadius, islands, buf.readBoolean(),buf.readVarInt(),buf.readUtf(128));
             });
 
     @Override
@@ -103,7 +112,7 @@ public record SixtySecondsSeaChartS2CPacket(boolean enabled, boolean openScreen,
         boolean ocean = level.dimension() == SixtySeconds.OCEAN_DIMENSION;
         List<Entry> entries = new ArrayList<>();
         int seaY = 0;
-        for (SixtySecondsIsland island : data.save.islands) {
+        for (SixtySecondsIsland island : data.save.islands.stream().sorted(java.util.Comparator.comparingDouble(i->i.distSqr(player.getX(),player.getZ()))).limit(MAX_ISLANDS).toList()) {
             seaY = island.seaY;
             boolean isUnlocked = seeAll || ocean || island.level <= 1
                     || (unlocked != null && unlocked.contains(island.id));
@@ -119,6 +128,6 @@ public record SixtySecondsSeaChartS2CPacket(boolean enabled, boolean openScreen,
         int seaChartRadius = SixtySecondsConfigStore.current(level)
                 .map(c -> c.seaChartRadius).orElse(3600);
         ServerPlayNetworking.send(player, new SixtySecondsSeaChartS2CPacket(data.save.enabled, openScreen,
-                teleportAllowed, seaY, seaChartRadius, entries, data.save.terrainVersion >= 1));
+                teleportAllowed, seaY, seaChartRadius, entries, data.save.terrainVersion >= 1,data.save.terrainVersion,level.dimension().location().toString()));
     }
 }

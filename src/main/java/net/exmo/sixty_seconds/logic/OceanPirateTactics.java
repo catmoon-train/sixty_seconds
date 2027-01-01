@@ -58,7 +58,10 @@ public final class OceanPirateTactics {
                 if(npc.distanceToSqr(rival)<20*20 && npc.hasLineOfSight(rival) && now%60==0) rival.hurt(npc.damageSources().mobAttack(npc),3);
                 return true;
             }
-            if(r.getInt("spawned")>=2 && r.getInt("arrivals")==0) {r.putBoolean("rivalryEnded",true);r.putInt("waves",r.getInt("wave"));}
+            if(r.getInt("spawned")>=2 && r.getInt("arrivals")==0) {
+                r.putBoolean("rivalryEnded",true);r.putBoolean("alliedWon",r.getBoolean("rivalryAccepted") && t.getInt("60sFaction")==r.getInt("alliedFaction"));r.putInt("waves",r.getInt("wave"));
+            }
+            if(r.getBoolean("rivalryAccepted") && t.getInt("60sFaction")==r.getInt("alliedFaction")) {npc.setTarget(null);return true;}
         }
         if(npc.getHealth()<npc.getMaxHealth()*.25 && npc.pirateRole()==PirateRole.SCAVENGER) {
             if(npc.getTarget()!=null) {

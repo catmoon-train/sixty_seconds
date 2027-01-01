@@ -59,7 +59,7 @@ public final class OceanEventGameplay {
         r.putInt("identity",Math.floorMod(r.getInt("seed"),3));
         // Information is a reference to an actual planned site, never a fabricated coordinate.
         if (INFORMATION.contains(d.id())) {
-            var target=SixtySecondsIslands.nearestRuin(l,center(r));
+            var target=Set.of(20,31,39,62,71,75,78,79).contains(d.id())?null:SixtySecondsIslands.informationTarget(l,center(r),d.id());
             if(target!=null) {r.putLong("informationTarget",target.asLong());r.putBoolean("hasInformation",true);}
         }
         var primary=primary(l,r);
@@ -94,8 +94,8 @@ public final class OceanEventGameplay {
         if(id==64) return index<3?"bird":"";
         if(id==65) return index<3?"crab":"";
         if(id==66) return index<2?"clam":"";
-        if(id==68) return index==0?"predator":index<3?"fish":"";
-        if(id==70) return index<2?"fish":"";
+        if(id==68) return index<2?"predator":index==2?"fish":"";
+        if(id==70) return index<2?"crab":index==2?"fish":"";
         return "";
     }
 
@@ -138,6 +138,7 @@ public final class OceanEventGameplay {
     public static void tick(ServerLevel l,UUID id,CompoundTag r,List<ServerPlayer> people,long now) {
         var d=OceanEventDefinition.get(r.getInt("type"));
         if(!r.contains("gameplayVersion")) initialize(l,r,d);
+        OceanEventObjectives.tick(l,id,r,people,now);
         OceanEventDirector.ensureNodes(l,id,r);
         int cursor=r.getInt("actorCursor");
         if(cursor<3) {
@@ -172,7 +173,7 @@ public final class OceanEventGameplay {
             if(vessel.engineHealth()>0) vessel.moveToward(destination(r),.045);
             if(vessel.position().distanceToSqr(destination(r))<9) {r.putBoolean("escaped",true);r.putBoolean("partial",true);r.putInt("waves",r.getInt("wave"));}
         }
-        if((d.id()==39 || d.id()==40 || d.id()==50) && boat instanceof OceanEventVesselEntity vessel && !r.getBoolean("deviceStopped")) {
+        if((d.id()==39 || d.id()==40) && boat instanceof OceanEventVesselEntity vessel && !r.getBoolean("deviceStopped")) {
             double theta=(now-r.getLong("start"))*.0015;
             vessel.moveToward(Vec3.atCenterOf(center(r)).add(Math.cos(theta)*8,0,Math.sin(theta)*8),.035);
         }
@@ -242,9 +243,12 @@ public final class OceanEventGameplay {
         if(event==57 && r.getBoolean("cageReleased")) target=destination(r).add(0,-1,0);
         if(event==62) target=base.add(((now-r.getLong("start"))%1000)*.025-10,-1,Math.sin(phase)*2);
         if(kind.equals("clam")) target=base.add(5,-.5,-3);
-        if(event==68) target=base.add(Math.cos(phase)*4,-2,Math.sin(phase)*4);
+        if(event==68) {
+            boolean window=OceanEventObjectives.recoveryWindow(now-r.getLong("start"));
+            target=base.add(window?14+Math.cos(phase)*3:Math.cos(phase)*4,-2,Math.sin(phase)*4);
+        }
         if((kind.equals("predator") || kind.equals("reef_shark")) && now%100==0) {
-            if(event==68) {
+            if(event==68 && !OceanEventObjectives.recoveryWindow(now-r.getLong("start"))) {
                 for(String key:r.getCompound("entities").getAllKeys()) if(key.startsWith("actor/")) {
                     var other=l.getEntity(r.getCompound("entities").getUUID(key));
                     if(other instanceof LivingEntity living && living!=e && e.distanceToSqr(other)<25) {living.hurt(e.damageSources().generic(),2);break;}
@@ -266,11 +270,11 @@ public final class OceanEventGameplay {
         int code=Math.floorMod(r.getInt("seed")+r.getInt("step")*7,3)+1;
         var message=Component.translatable("sea.play.state",r.getInt("pressure"),r.getInt("energy"),code);
         if(MOVING.contains(d.id())) message.append("\n").append(Component.translatable("sea.play.destination",node(r,2).getX(),node(r,2).getZ()));
-        if(op==OceanEventDefinition.Operation.TRADE) for(int i=0;i<3;i++) message.append("\n").append(Component.translatable("sea.play.offer",i+1,offer(r,i).getDescription().copy().append(" ×"+tradeQuantity(r,i)),price(p,r,i),tradeCurrency(d).getDescription(),r.getInt("stock"+i)));
+        if(op==OceanEventDefinition.Operation.TRADE && d.id()!=25 && d.id()!=28) for(int i=0;i<3;i++) message.append("\n").append(Component.translatable("sea.play.offer",i+1,offer(r,i).getDescription().copy().append(" ×"+tradeQuantity(r,i)),price(p,r,i),tradeCurrency(d).getDescription(),r.getInt("stock"+i)));
         if(op==OceanEventDefinition.Operation.SORT) message.append("\n").append(Component.translatable("sea.play.safe_sample",Math.floorMod(r.getInt("seed"),3)+1));
         if(REPAIR_SERVICE.contains(d.id())) {var vehicle=vehicle(l,p);message.append("\n").append(Component.translatable("sea.play.repair_quote",vehicle==null?0:Math.max(0,vehicle.maxVehicleHealth()-vehicle.vehicleHealth())));}
         if(d.id()==28) message.append("\n").append(Component.translatable("sea.play.auction",2+Math.floorMod(r.getInt("seed"),4),7));
-        if(d.id()==99) message.append("\n").append(Component.translatable("sea.play.signal",Math.floorMod(r.getInt("seed"),3)+1));
+        if(d.id()==99) message.append("\n").append(Component.translatable("sea.branch.distress_hint"));
         if(d.id()==49 && !r.getBoolean("guardsCleared")) message.append("\n").append(Component.translatable("sea.play.hostage_guards"));
         if(d.id()==45) message.append("\n").append(Component.translatable("sea.play.transport"));
         if(d.id()==50) message.append("\n").append(Component.translatable("sea.play.deceptive_route",node(r,1).getX(),node(r,1).getZ()));
@@ -279,6 +283,7 @@ public final class OceanEventGameplay {
         if(d.id()==17) message.append("\n").append(Component.translatable("sea.play.animal_food"));
         if(!r.getBoolean("routeAvailable") && MOVING.contains(d.id())) message.append("\n").append(Component.translatable("sea.play.route_blocked"));
         message.append("\n").append(OceanEventServices.detail(l,p,r,d));
+        message.append("\n").append(OceanEventObjectives.detail(r));
         return message;
     }
 
@@ -304,6 +309,8 @@ public final class OceanEventGameplay {
         if(choice<0 || choice>2) return Result.REJECT;
         var service=OceanEventServices.begin(l,p,r,d,step,choice,now);
         if(service!=Result.CONTINUE) return service;
+        var objective=OceanEventObjectives.begin(l,p,r,d,step,choice,now);
+        if(objective!=Result.CONTINUE) return objective;
         if(op==OceanEventDefinition.Operation.COMBAT && !EncounterState.rules(l).pve()) return Result.REJECT;
         if(op==OceanEventDefinition.Operation.NEGOTIATE && (d.id()==56 || d.id()==60) && choice==1) {
             r.putBoolean("peace",true);r.putBoolean("rescueReleased",true);r.putInt("step",d.steps().size());return Result.HANDLED;
@@ -364,7 +371,7 @@ public final class OceanEventGameplay {
             if(choice!=Math.floorMod(r.getInt("seed")+r.getInt("step")*7,3)) {p.displayClientMessage(Component.translatable("sea.ui.wrong_code"),true);return Result.REJECT;}
         }
         if(op==OceanEventDefinition.Operation.POWER && r.getInt("energy")<=0) {r.putBoolean("partial",true);return Result.REJECT;}
-        if(op==OceanEventDefinition.Operation.NAVIGATE && d.id()==80) {
+        if(op==OceanEventDefinition.Operation.NAVIGATE && d.id()==80 && !r.getBoolean("courseDone") && !r.getBoolean("courseUnavailable")) {
             if(!r.contains("trialAt")) {r.putLong("trialAt",now);p.displayClientMessage(Component.translatable("sea.play.trial"),false);return Result.REJECT;}
             if(now-r.getLong("trialAt")<100 || p.getRootVehicle()==p || p.getRootVehicle().getDeltaMovement().horizontalDistanceSqr()>.12) return Result.REJECT;
         }
@@ -397,6 +404,7 @@ public final class OceanEventGameplay {
     }
 
     public static void complete(ServerLevel l,ServerPlayer p,CompoundTag r,OceanEventDefinition d,OceanEventDefinition.Step step,long now) {
+        OceanEventObjectives.complete(l,p,r,d,step,now);
         OceanEventServices.complete(l,p,r,d,step,now);
         switch(step.operation()) {
             case INSPECT,OBSERVE -> r.putBoolean("inspected",true);
@@ -477,7 +485,7 @@ public final class OceanEventGameplay {
         else if(d.category()==3 || d.category()==7) reward=ModItems.SIXTY_SECONDS_ELECTRONICS;
         else reward=ModItems.SIXTY_SECONDS_SCRAP;
         if(reward==Items.AIR) reward=ModItems.SIXTY_SECONDS_SCRAP;
-        give(p,new ItemStack(reward,Math.min(6,quality+d.danger())));
+        give(p,new ItemStack(reward,Math.min(10,quality+d.danger()+OceanEventObjectives.extraReward(r,OceanEventDirector.teamKey(p)))));
     }
 
     public static void tickBoss(ServerLevel l,UUID id,CompoundTag r) {
