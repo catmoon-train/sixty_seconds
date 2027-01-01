@@ -26,7 +26,7 @@ public final class OceanEventDirector {
     private static CompoundTag root(ServerLevel level) {
         var book=EncounterState.book(level);if(!book.contains(BOOK)) book.put(BOOK,new CompoundTag());return book.getCompound(BOOK);
     }
-    private static CompoundTag table(ServerLevel level,String key) {
+    static CompoundTag table(ServerLevel level,String key) {
         var book=root(level);if(!book.contains(key)) book.put(key,new CompoundTag());return book.getCompound(key);
     }
     public static long clock(ServerLevel level) {

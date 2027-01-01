@@ -105,6 +105,7 @@ public final class NeoForgeEvents {
             }
             net.exmo.sixty_seconds.lostcities.SixtySecondsBuildingTitles.tick(level);
             SixtySecGameWorldComponent.KEY.get(level).serverTick();
+            net.exmo.sixty_seconds.logic.RegionalWeatherDirector.tick(level);
             // 停局后 DAY 调度停止，仍需回收已加载但不再模拟的自然海怪。
             if (level.getGameTime() % 100 == 0) OceanPopulation.sweep(level);
             OceanPopulation.tickSummons(level);
@@ -321,6 +322,7 @@ public final class NeoForgeEvents {
     public static void onServerStopped(ServerStoppedEvent event) {
         net.exmo.sixty_seconds.weather.WeatherSync.clearRuntime();
         net.exmo.sixty_seconds.logic.OceanEventWeather.clearRuntime();
+        net.exmo.sixty_seconds.logic.RegionalWeatherDirector.clearRuntime();
         net.exmo.sixty_seconds.logic.SixtySecondsEventSystem.clearRuntime();
         // 先重置 RUNNING 标志，否则重进存档时 onPlayerJoin 检查 !RUNNING 为 false，不会触发 resume
         SixtySecondsMod.RUNNING = false;
@@ -333,6 +335,7 @@ public final class NeoForgeEvents {
     @SubscribeEvent
     public static void onLeave(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            net.exmo.sixty_seconds.logic.RegionalWeatherMechanics.remove(player);
             ServerPlayConnectionEvents.Handler handler = new ServerPlayConnectionEvents.Handler(player);
             // Capture the player's inventory/component snapshot first.  The
             // save manager can then include it even when the integrated server
@@ -344,6 +347,16 @@ public final class NeoForgeEvents {
             // save while the round component is still unfinished.
             net.exmo.sixty_seconds.logic.SixtySecondsSaveManager.queueIfUnfinished(player.serverLevel());
         }
+    }
+
+    @SubscribeEvent
+    public static void onRegionalDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if(event.getEntity() instanceof ServerPlayer player) net.exmo.sixty_seconds.logic.RegionalWeatherMechanics.remove(player);
+    }
+
+    @SubscribeEvent
+    public static void onRegionalRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if(event.getEntity() instanceof ServerPlayer player) net.exmo.sixty_seconds.logic.RegionalWeatherMechanics.remove(player);
     }
 
     // 庇护所内禁止使用采掘镐 / 采掘锹 / 采掘剪刀挖掘方块。

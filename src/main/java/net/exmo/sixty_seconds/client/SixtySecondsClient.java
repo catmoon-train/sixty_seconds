@@ -382,6 +382,9 @@ public final class SixtySecondsClient {
 
     @SubscribeEvent
     public static void registerParticleProviders(RegisterParticleProvidersEvent event) {
+        ModParticles.REGIONAL_WEATHER.values().forEach(type->event.registerSpriteSet(type,
+                sprites->new net.exmo.sixty_seconds.client.weather.RegionalWeatherParticle.Provider(sprites,false)));
+        event.registerSpriteSet(ModParticles.REGIONAL_SPRAY,sprites->new net.exmo.sixty_seconds.client.weather.RegionalWeatherParticle.Provider(sprites,true));
         ModParticles.OCEAN_WEATHER.values().forEach(type->event.registerSpriteSet(type,
                 (SpriteSet sprites)->new WeatherParticle.Provider(sprites)));
         event.registerSpriteSet(ModParticles.WEATHER_STREAK,
@@ -488,6 +491,7 @@ public final class SixtySecondsClient {
         }
         ClientMarkingAreaManager.tick(); // 标记弹粒子区域推进/过期
         WeatherParticleSpawner.tick(client);
+        net.exmo.sixty_seconds.client.weather.RegionalWeatherEffects.tick(client);
         // 潜水艇：把空格(上浮)/左 Ctrl(下潜) 通过网络包发给服务端。
         // 注意：不能直接 sub.setAscending(...) —— entityData 由服务端权威持有，
         // 客户端写入不会同步，服务端永远读到 false，升降就会失效。
@@ -517,6 +521,7 @@ public final class SixtySecondsClient {
         Minecraft client = Minecraft.getInstance();
         // 离开世界/切换存档时清空天气预览，避免旧世界状态带入新世界
         net.exmo.sixty_seconds.weather.ClientWeatherState.reset();
+        net.exmo.sixty_seconds.client.weather.RegionalWeatherEffects.reset();
         skyTintFade=0;lastSkyTheme=null;
         SixtySecBridgeClient.clearSpecialInventoryOverride();
         net.exmo.sixty_seconds.client.screen.SixtySecondsSearchZonesClient.setInSearchZone(false);
@@ -533,6 +538,7 @@ public final class SixtySecondsClient {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             return;
         }
+        net.exmo.sixty_seconds.client.render.RegionalFunnelRenderer.render(event);
         WorldRenderContext context = new WorldRenderContext.Simple(event.getCamera(), event.getPoseStack(),
                 event.getLevelRenderer() != null ? Minecraft.getInstance().renderBuffers().bufferSource() : null);
         if (context.consumers() == null) {
@@ -571,6 +577,7 @@ public final class SixtySecondsClient {
         float strength = (float) WeatherVisualConfig.SKY_TINT_STRENGTH.get().doubleValue();
         float a = strength * lastSkyTheme.skyA * skyTintFade;
         if(ClientWeatherState.usingLocal()) a*=net.exmo.sixty_seconds.weather.OceanWeatherClient.strength();
+        if(ClientWeatherState.usingRegional()) a*=WeatherVisualConfig.REGIONAL_ENABLED.get()?Math.min(1,net.exmo.sixty_seconds.weather.RegionalWeatherClient.strength()):0;
         if (a <= 0.001f) {
             return;
         }
@@ -663,6 +670,23 @@ public final class SixtySecondsClient {
     }
 
     private static void registerPayloadReceivers() {
+        ClientPlayNetworking.registerGlobalReceiver(net.exmo.sixty_seconds.network.RegionalWeatherImpactS2CPacket.TYPE,(payload,context)->
+                context.client().execute(()->net.exmo.sixty_seconds.client.weather.RegionalWeatherEffects.receive(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(net.exmo.sixty_seconds.network.RegionalWeatherS2CPacket.TYPE,(payload,context)->
+                context.client().execute(()->net.exmo.sixty_seconds.weather.RegionalWeatherClient.set(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(net.exmo.sixty_seconds.network.RegionalWeatherPushS2CPacket.TYPE,(payload,context)->context.client().execute(()->{
+            var player=context.client().player;if(player==null) return;var root=player.getRootVehicle();
+            if(root==player || root.getId()!=payload.entity() || root.getControllingPassenger()!=player) return;
+            var force=new net.minecraft.world.phys.Vec3(payload.x(),payload.y(),payload.z());
+            if(root instanceof net.exmo.sixty_seconds.content.entity.SixtySecondsSeaVehicleEntity || root instanceof net.exmo.sixty_seconds.content.entity.SixtySecondsRvEntity)
+                net.exmo.sixty_seconds.weather.RegionalWeatherVehicleMotion.push(root,force,payload.speed(),payload.ceiling());
+            else {
+                var velocity=net.exmo.sixty_seconds.weather.RegionalWeatherRegion.accelerate(root.getDeltaMovement().multiply(payload.speed(),1,payload.speed()),force);
+                if(velocity.y>0) velocity=new net.minecraft.world.phys.Vec3(velocity.x,Math.min(velocity.y,Math.max(0,payload.ceiling()-root.getY())),velocity.z);
+                root.setDeltaMovement(velocity);
+            }
+            root.setYRot(root.getYRot()+payload.yaw());
+        }));
         ClientPlayNetworking.registerGlobalReceiver(net.exmo.sixty_seconds.network.OceanWeatherS2CPacket.TYPE,(payload,context)->
                 context.client().execute(()->net.exmo.sixty_seconds.weather.OceanWeatherClient.set(payload)));
         ClientPlayNetworking.registerGlobalReceiver(net.exmo.sixty_seconds.network.OceanEventPackets.Open.TYPE,(payload,context)->

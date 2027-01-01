@@ -36,6 +36,14 @@ public final class OceanWeatherProtection {
     }
     public static boolean protects(String profile,Exposure e) {
         return switch(profile) {
+            case "regional_waterspout","regional_hail"->e.impact() || e.sealed() || e.refuge();
+            case "regional_gale","regional_squall_line"->e.impact() || e.anchored() || e.sealed() || e.refuge();
+            case "regional_rainstorm"->e.rain() || e.sealed() || e.refuge();
+            case "regional_thunderzone"->e.impact() || e.insulated() || e.sealed() || e.refuge();
+            case "regional_whirlpool"->e.anchored() || e.sealed() || e.refuge();
+            case "regional_drift_ice"->e.warm() || e.sealed() || e.refuge();
+            case "regional_geothermal_steam"->e.sun() || e.warm() || e.sealed() || e.refuge();
+            case "regional_ashfall"->e.filter() || e.sealed() || e.refuge();
             case "salt_squall" -> e.rain() || e.sealed();
             case "oil_vapor","smog","acid_fog","spore_fog","toxic_spore","ash_fall","ember_storm" -> e.filter();
             case "ferro_magnetic_squall","electromagnetic_storm","blood_moon","blackout_dome","echo_rain","radiation_leak" -> e.shielded() || e.refuge();

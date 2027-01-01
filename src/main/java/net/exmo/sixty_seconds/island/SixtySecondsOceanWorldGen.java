@@ -40,7 +40,7 @@ public final class SixtySecondsOceanWorldGen {
     private static final Map<RegionKey, List<SixtySecondsIsland>> REGIONS = new ConcurrentHashMap<>();
 
     /** 同时收集区块及过渡带内的岛，保证跨区域和跨区块的坡面使用相同的采样结果。 */
-    static List<SixtySecondsIsland> islandsForChunk(int x0, int z0, int x1, int z1,
+    public static List<SixtySecondsIsland> islandsForChunk(int x0, int z0, int x1, int z1,
             OceanGeneration world) {
         List<SixtySecondsIsland> result = new ArrayList<>();
         int pad = SixtySecondsIslandGenerator.JOIN_RADIUS;

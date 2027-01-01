@@ -35,13 +35,18 @@ public final class OceanWeatherRenderEffects {
                 || client.player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)
                 || client.player.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS)) return 0;
         var pos=camera.getPosition();
+        if(ClientWeatherState.usingRegional()) {
+            var r=RegionalWeatherClient.current();
+            return !WeatherVisualConfig.REGIONAL_ENABLED.get() || r==null?0:Math.min(r.at(pos.x,pos.y,pos.z),RegionalWeatherClient.strength())
+                    *WeatherVisualConfig.SKY_TINT_STRENGTH.get().floatValue()*(r.sheltered()?.15F:1);
+        }
         float at=OceanWeatherClient.regionStrength(pos.x,pos.y,pos.z);
         var packet=OceanWeatherClient.current();
         return Math.min(at,OceanWeatherClient.strength())*(float)WeatherVisualConfig.SKY_TINT_STRENGTH.get().doubleValue()
                 *(packet!=null && packet.sheltered()?.15F:1);
     }
     @SubscribeEvent public static void fogColor(ViewportEvent.ComputeFogColor event) {
-        var profile=OceanWeatherVisuals.current();if(profile==null) return;
+        var profile=RegionalWeatherVisuals.currentAtmosphere();if(profile==null) return;
         float t=strength(event.getCamera())*profile.fogMix();if(t<=0) return;
         var theme=profile.theme();
         event.setRed(Mth.lerp(t,event.getRed(),theme.skyR));
@@ -49,7 +54,7 @@ public final class OceanWeatherRenderEffects {
         event.setBlue(Mth.lerp(t,event.getBlue(),theme.skyB));
     }
     @SubscribeEvent public static void fogDistance(ViewportEvent.RenderFog event) {
-        var profile=OceanWeatherVisuals.current();
+        var profile=RegionalWeatherVisuals.currentAtmosphere();
         if(profile==null || event.getMode()!=FogRenderer.FogMode.FOG_TERRAIN || event.getType()!=FogType.NONE) return;
         float t=strength(event.getCamera());if(t<=0) return;
         event.setFarPlaneDistance(Mth.lerp(t,event.getFarPlaneDistance(),Math.min(event.getFarPlaneDistance(),profile.fogEnd())));
@@ -58,6 +63,7 @@ public final class OceanWeatherRenderEffects {
     }
     @SubscribeEvent public static void hud(RenderGuiEvent.Post event) {
         var client=Minecraft.getInstance();var packet=OceanWeatherClient.current();
+        if(ClientWeatherState.usingRegional()) {regionalHud(event);return;}
         if(packet==null || client.player==null || client.screen!=null || client.options.hideGui || !ClientWeatherState.usingLocal()) return;
         var g=event.getGuiGraphics();int width=Math.min(260,g.guiWidth()-24),x=g.guiWidth()-width-8,y=9;
         var title=Component.translatable("sea.weather.hud",Component.translatable("sea.weather."+packet.profile()),(OceanWeatherClient.remaining()+19)/20);
@@ -67,5 +73,16 @@ public final class OceanWeatherRenderEffects {
         g.fill(x,y,x+width,y+23+count*11,0xb0182931);
         g.drawString(client.font,title,x+8,y+6,0xffd4e7d4);
         for(int i=0;i<count;i++) g.drawString(client.font,lines.get(i),x+8,y+20+i*11,0xffbdcdd0);
+    }
+    private static void regionalHud(RenderGuiEvent.Post event) {
+        var client=Minecraft.getInstance();var r=RegionalWeatherClient.current();
+        if(r==null || client.player==null || client.screen!=null || client.options.hideGui) return;
+        var g=event.getGuiGraphics();int width=Math.min(270,g.guiWidth()-24),x=g.guiWidth()-width-8,y=9;
+        var advice=Component.translatable(r.sheltered()?"sea.weather.hud.sheltered":"sea.weather."+r.type().key+".advice");
+        var lines=client.font.split(advice,width-16);int count=Math.min(3,lines.size());
+        g.fill(x,y,x+width,y+37+count*11,0xc010202b);
+        g.drawString(client.font,Component.translatable("sea.regional.hud",Component.translatable("sea.weather."+r.type().key),(r.remaining()+19)/20),x+8,y+6,0xffd4e7e8);
+        g.drawString(client.font,Component.translatable("sea.regional.wind",Math.floorMod((int)Math.toDegrees(r.angle())+90,360)),x+8,y+19,0xff91bcc5);
+        for(int i=0;i<count;i++) g.drawString(client.font,lines.get(i),x+8,y+33+i*11,0xffbdcdd0);
     }
 }

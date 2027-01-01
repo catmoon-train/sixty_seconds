@@ -15,10 +15,15 @@ public final class ModParticles {
         WeatherParticleType() {super(false);}
     }
     public static final java.util.Map<String,SimpleParticleType> OCEAN_WEATHER;
+    public static final java.util.Map<String,SimpleParticleType> REGIONAL_WEATHER;
+    public static final SimpleParticleType REGIONAL_SPRAY=new WeatherParticleType();
     static {
         var types=new java.util.LinkedHashMap<String,SimpleParticleType>();
         for(String key:net.exmo.sixty_seconds.weather.OceanWeatherProfiles.KEYS) types.put(key,new WeatherParticleType());
         OCEAN_WEATHER=java.util.Collections.unmodifiableMap(types);
+        var regional=new java.util.LinkedHashMap<String,SimpleParticleType>();
+        for(var type:net.exmo.sixty_seconds.weather.RegionalWeatherType.values()) regional.put(type.key,new WeatherParticleType());
+        REGIONAL_WEATHER=java.util.Collections.unmodifiableMap(regional);
     }
     public static final SimpleParticleType WEATHER_STREAK = new WeatherParticleType();
     public static final SimpleParticleType WEATHER_DUST = new WeatherParticleType();
@@ -73,6 +78,8 @@ public final class ModParticles {
         register("weather_soul", WEATHER_SOUL);
         register("weather_ember_storm", WEATHER_EMBER_STORM);
         OCEAN_WEATHER.forEach((key,type)->register(net.exmo.sixty_seconds.weather.OceanWeatherProfiles.particle(key),type));
+        REGIONAL_WEATHER.forEach((key,type)->register(key,type));
+        register("regional_spray",REGIONAL_SPRAY);
     }
 
     private static void register(String name, SimpleParticleType type) {

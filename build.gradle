@@ -212,6 +212,7 @@ def handoffChecks = [
         checkMaritimeRadar: 'client.radar.RadarCheck',
         checkOceanEventArt: 'client.render.OceanEventArtCheck',
         checkOceanWeatherVisuals: 'client.weather.OceanWeatherVisualCheck',
+        checkRegionalWeather: 'logic.RegionalWeatherCheck',
         checkVehicles: 'client.render.VehicleModelCheck',
         checkOceanLandscapes: 'island.OceanLandscapeCheck',
         checkOceanExpeditions: 'island.ExpeditionCheck',

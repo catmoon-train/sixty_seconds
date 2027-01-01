@@ -65,6 +65,7 @@ public final class WeatherThemes {
     }
     public static WeatherTheme current() {
         var local=OceanWeatherVisuals.current();
+        var regional=RegionalWeatherVisuals.current();if(regional!=null) return regional.theme();
         return local!=null?local.theme():get(net.exmo.sixty_seconds.weather.ClientWeatherState.getEventType());
     }
 }

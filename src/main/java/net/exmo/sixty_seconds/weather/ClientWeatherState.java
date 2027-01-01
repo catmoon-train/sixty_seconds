@@ -43,13 +43,17 @@ public final class ClientWeatherState {
     }
 
     public static boolean isActive() {
-        return activeId() >= 0 || OceanWeatherClient.theme()!=null;
+        return hasPriorityWeather() || usingRegional();
     }
+    public static boolean hasPriorityWeather() {return activeId()>=0 || OceanWeatherClient.theme()!=null;}
+    public static boolean usingRegional() {return !hasPriorityWeather() && RegionalWeatherClient.strength()>0;}
     public static boolean usingLocal() {return previewWeatherId<0 && OceanWeatherClient.theme()!=null;}
 
     /** 离开世界/断开连接时清空两个槽位，避免旧世界的预览带入新世界。 */
     public static void reset() {
         OceanWeatherClient.reset();
+        RegionalWeatherClient.reset();
+        RegionalWeatherVehicleMotion.clear();
         previewWeatherId = -1;
         eventWeatherId = -1;
     }

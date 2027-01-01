@@ -34,6 +34,8 @@ public final class WeatherParticleSpawner {
         }
         Vec3 camera=client.gameRenderer.getMainCamera().getPosition();
         net.exmo.sixty_seconds.weather.OceanWeatherClient.tick(camera.x,camera.y,camera.z,client.level.dimension().location().toString());
+        net.exmo.sixty_seconds.weather.RegionalWeatherClient.tick(camera.x,camera.y,camera.z,client.level.dimension().location().toString());
+        RegionalWeatherAmbience.update(client);
         if(client.level!=exposureLevel) clearParticles();
         LIVE.removeIf(particle->!particle.isAlive());
         if (!WeatherVisualConfig.ENABLED.get()) {
@@ -45,6 +47,7 @@ public final class WeatherParticleSpawner {
         if (theme == null) {
             return;
         }
+        if(ClientWeatherState.usingRegional()) {tickRegional(client);return;}
         var local=net.exmo.sixty_seconds.weather.OceanWeatherClient.current();
         boolean regional=ClientWeatherState.usingLocal();
         boolean shelter=regional && local.sheltered();
@@ -98,6 +101,37 @@ public final class WeatherParticleSpawner {
 
             SimpleParticleType pt = (SimpleParticleType) theme.particle;
             var particle=client.particleEngine.createParticle(pt,x,y,z,vx,vy,vz);
+            if(particle!=null) LIVE.add(particle);
+        }
+    }
+
+    private static void tickRegional(Minecraft client) {
+        var r=net.exmo.sixty_seconds.weather.RegionalWeatherClient.current();
+        if(r==null || !WeatherVisualConfig.REGIONAL_ENABLED.get() || r.sheltered() || client.options.particles().get()==net.minecraft.client.ParticleStatus.MINIMAL) {clearParticles();return;}
+        var pos=client.player.blockPosition().above();long now=client.level.getGameTime();
+        if(client.level!=exposureLevel || exposureColumn==null || !exposureColumn.equals(pos) || now-exposureCheckedAt>=10) {
+            exposureLevel=client.level;exposureColumn=pos;exposureCheckedAt=now;playerExposed=client.level.canSeeSky(pos);
+        }
+        if(!playerExposed) {clearParticles();return;}
+        int count=Math.round(RegionalWeatherVisuals.get(r.type()).theme().density*Math.min(1,net.exmo.sixty_seconds.weather.RegionalWeatherClient.strength())*WeatherVisualConfig.DENSITY_MULTIPLIER.get().floatValue());
+        count=Math.min(384-LIVE.size(),Math.min(count,Math.min(24,Math.min(WeatherVisualConfig.MAX_PER_TICK.get(),WeatherVisualConfig.REGIONAL_PARTICLES.get()))));
+        if(client.options.particles().get()==net.minecraft.client.ParticleStatus.DECREASED) count=(count+1)/2;
+        var cam=client.gameRenderer.getMainCamera().getPosition();var random=client.level.random;var wind=r.wind();
+        for(int n=0;n<count;n++) {
+            boolean spray=n%3==0 && switch(r.type()) {case RAINSTORM,GALE,SQUALL_LINE,WATERSPOUT,REEF_BREAKERS,WHIRLPOOL->true;default->false;};
+            double x=cam.x+(random.nextDouble()-.5)*40,z=cam.z+(random.nextDouble()-.5)*40,y=r.y()+.15+random.nextDouble()*4;
+            double vx=wind.x*.09,vy=.008,vz=wind.z*.09;
+            if(!spray) switch(r.type()) {
+                case RAINSTORM,THUNDERZONE,HAIL,GALE,SQUALL_LINE->{y=cam.y+5+random.nextDouble()*12;vy=r.type()==net.exmo.sixty_seconds.weather.RegionalWeatherType.HAIL?-.65:-.85;vx=wind.x*.30;vz=wind.z*.30;}
+                case WATERSPOUT->{double a=random.nextDouble()*Math.PI*2,d=4+random.nextDouble()*12;x=r.x()+Math.cos(a)*d;z=r.z()+Math.sin(a)*d;y=r.y()+random.nextDouble()*52;}
+                case WHIRLPOOL,REEF_BREAKERS,BIOLUMINESCENCE->{y=r.y()+.1+random.nextDouble()*.6;vy=.002;}
+                case ASHFALL,DRIFT_ICE->{y=cam.y+2+random.nextDouble()*10;vy=-.065;vx*=.4;vz*=.4;}
+                case GEOTHERMAL_STEAM->{y=r.y()+.3+random.nextDouble()*4;vy=.03;}
+                default->{}
+            }
+            if(r.at(x,y,z)<=0 || !client.level.hasChunkAt(BlockPos.containing(x,y,z)) || !client.level.canSeeSky(BlockPos.containing(x,y,z))) continue;
+            var particle=client.particleEngine.createParticle(spray?net.exmo.sixty_seconds.registry.ModParticles.REGIONAL_SPRAY:
+                    net.exmo.sixty_seconds.registry.ModParticles.REGIONAL_WEATHER.get(r.type().key),x,y,z,vx,vy,vz);
             if(particle!=null) LIVE.add(particle);
         }
     }

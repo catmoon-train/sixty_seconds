@@ -18,7 +18,7 @@ public abstract class WeatherRendererMixin {
 
     @Inject(method = "tickRain", at = @At("HEAD"), cancellable = true)
     private void sixty_cancelTickRain(Camera camera, CallbackInfo ci) {
-        if (ClientWeatherState.isActive() && net.exmo.sixty_seconds.weather.WeatherVisualConfig.ENABLED.get()) {
+        if (sixty_shouldReplaceWeather()) {
             ci.cancel();
         }
     }
@@ -26,8 +26,12 @@ public abstract class WeatherRendererMixin {
     @Inject(method = "renderSnowAndRain", at = @At("HEAD"), cancellable = true)
     private void sixty_cancelRenderSnowAndRain(LightTexture lightTexture, float partialTick,
                                                double camX, double camY, double camZ, CallbackInfo ci) {
-        if (ClientWeatherState.isActive() && net.exmo.sixty_seconds.weather.WeatherVisualConfig.ENABLED.get()) {
+        if (sixty_shouldReplaceWeather()) {
             ci.cancel();
         }
+    }
+    private static boolean sixty_shouldReplaceWeather() {
+        return net.exmo.sixty_seconds.weather.WeatherVisualConfig.ENABLED.get() && (ClientWeatherState.hasPriorityWeather()
+                || ClientWeatherState.usingRegional() && net.exmo.sixty_seconds.weather.WeatherVisualConfig.REGIONAL_ENABLED.get());
     }
 }

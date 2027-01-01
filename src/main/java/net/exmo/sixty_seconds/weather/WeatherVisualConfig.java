@@ -23,6 +23,10 @@ public final class WeatherVisualConfig {
     public static final ModConfigSpec.ConfigValue<String> HUD_DISPLAY_MODE;
     public static final ModConfigSpec.DoubleValue ECHO_VOLUME;
     public static final ModConfigSpec.BooleanValue ECHO_MOTION;
+    public static final ModConfigSpec.BooleanValue REGIONAL_ENABLED;
+    public static final ModConfigSpec.IntValue REGIONAL_DISTANCE;
+    public static final ModConfigSpec.IntValue FUNNEL_QUALITY;
+    public static final ModConfigSpec.IntValue REGIONAL_PARTICLES;
 
     static {
         ENABLED = BUILDER.comment("启用天气粒子覆盖（封掉原版雨雪渲染并替换为主题化粒子）")
@@ -45,6 +49,10 @@ public final class WeatherVisualConfig {
                 .defineInRange("echoSignalVolume",.3,0.0,1.0);
         ECHO_MOTION=BUILDER.comment("启用回声雨动态波纹；关闭以降低视觉运动，不影响实体信号闪灯")
                 .define("echoMotion",true);
+        REGIONAL_ENABLED=BUILDER.define("regionalEnabled",true);
+        REGIONAL_DISTANCE=BUILDER.defineInRange("regionalMaxDistance",384,96,1024);
+        FUNNEL_QUALITY=BUILDER.comment("漏斗质量：0=远景面片，1=低，2=中，3=高；不改变危险范围").defineInRange("funnelQuality",2,0,3);
+        REGIONAL_PARTICLES=BUILDER.defineInRange("regionalParticleBudget",24,0,24);
         SPEC = BUILDER.build();
     }
 

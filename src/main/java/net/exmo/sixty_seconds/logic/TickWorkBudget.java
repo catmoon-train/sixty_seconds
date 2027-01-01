@@ -3,7 +3,7 @@ package net.exmo.sixty_seconds.logic;
 /** 每个游戏 tick 的固定工作量预算，拒绝的 AI 工作由调用方延后重试。 */
 public final class TickWorkBudget {
     public enum Work {
-        PATH(8), CAST_START(4), CAST_RELEASE(4), SUMMON(2), PROJECTILE(16), PARTICLE_PACKET(12);
+        PATH(8), CAST_START(4), CAST_RELEASE(4), SUMMON(2), PROJECTILE(16), PARTICLE_PACKET(12), WEATHER_PULL(24), WEATHER_PULSE(24);
         public final int limit;
         Work(int limit) { this.limit = limit; }
     }

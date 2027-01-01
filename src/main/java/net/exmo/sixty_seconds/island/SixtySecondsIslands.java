@@ -705,6 +705,7 @@ public final class SixtySecondsIslands {
      * </p>
      */
     public static void sail(ServerPlayer player, int islandId) {
+        if (!net.exmo.sixty_seconds.logic.RegionalWeatherDirector.checkRadar(player)) return;
         ServerLevel level = player.serverLevel();
         Data data = get(level);
         boolean ocean = level.dimension() == SixtySeconds.OCEAN_DIMENSION;
@@ -794,6 +795,7 @@ public final class SixtySecondsIslands {
         ServerLevel level = player.serverLevel();
         Data data = get(level);
         data.playerSailing.remove(player.getUUID());
+        if (!net.exmo.sixty_seconds.logic.RegionalWeatherDirector.checkRadar(player)) return;
         SixtySecondsIsland island = byId(data, order.islandId());
         if (island == null) {
             return;
@@ -982,6 +984,7 @@ public final class SixtySecondsIslands {
      * </p>
      */
     public static void requestReturn(ServerPlayer player) {
+        if (!net.exmo.sixty_seconds.logic.RegionalWeatherDirector.checkRadar(player)) return;
         ServerLevel level = player.serverLevel();
         Data data = get(level);
         boolean ocean = level.dimension() == SixtySeconds.OCEAN_DIMENSION;
@@ -1084,6 +1087,7 @@ public final class SixtySecondsIslands {
      * 完成返回：真正把玩家传送回家（由 tick 倒计时触发）。
      */
     private static void completeReturn(ServerPlayer player) {
+        if (!net.exmo.sixty_seconds.logic.RegionalWeatherDirector.checkRadar(player)) {get(player.serverLevel()).playerReturningUntil.remove(player.getUUID());return;}
         ServerLevel level = player.serverLevel();
         Data data = get(level);
 

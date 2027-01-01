@@ -166,6 +166,7 @@ public class SixtySecondsSeaVehicleEntity extends Boat {
                 movement = new Vec3(movement.x * kind.speedMult, movement.y, movement.z * kind.speedMult);
             }
         }
+        if(type==MoverType.SELF) movement=net.exmo.sixty_seconds.weather.RegionalWeatherVehicleMotion.movement(this,movement);
         super.move(type, movement);
     }
 

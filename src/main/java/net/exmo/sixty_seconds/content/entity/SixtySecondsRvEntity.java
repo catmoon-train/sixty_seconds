@@ -495,6 +495,12 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
         super.travel(input);
     }
 
+    @Override
+    public void move(net.minecraft.world.entity.MoverType type,Vec3 input) {
+        if(type==net.minecraft.world.entity.MoverType.SELF) input=net.exmo.sixty_seconds.weather.RegionalWeatherVehicleMotion.movement(this,input);
+        super.move(type,input);
+    }
+
     /**
      * 汽车风格 tick：撤销父类（轮椅）的 xxa 直接转向，改用基于油门 + 转向角的汽车转向。
      * <ul>

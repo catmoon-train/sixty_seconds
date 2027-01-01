@@ -1,6 +1,6 @@
 # Sixty Seconds 项目说明
 
-更新：2027-01-01。适用 Minecraft 1.21.1、NeoForge 21.1.248、Java 21；新群岛生成版本 **v9**，网络协议 **7**。客户端与服务端须同时更新。
+更新：2027-01-01。适用 Minecraft 1.21.1、NeoForge 21.1.248、Java 21；新群岛生成版本 **v9**，网络协议 **9**。客户端与服务端须同时更新。
 
 本文统一维护原有载具、群岛、生态、性能、Boss、海上事件和天气文档。功能缺项只记在 [HANDOFF.md](../HANDOFF.md)，避免多份进度表互相冲突。下文百事件目录是设计目标，不能据此判断独立玩法已经完成；代码接入、离线检查和实机验收分别记录。
 
@@ -18,6 +18,7 @@
 | 场景交互 | 机关位移/压力/温度、短程护送与拖带、脚本生态、对症治疗/有限竞价/供电负载/释放系泊与修船、救援回报；`OceanEventGameplay`、`OceanEventServices`、`OceanEventVesselEntity`。独立分支余项见 HANDOFF |
 | 海盗战斗 | 十兵种、有限弹药/装填、抛物线手雷、维修及舰长信号打断、艉部发动机弱点；`PirateRole`、`PirateCombat`、`OceanPirateTactics` |
 | 天气与防护 | 来源校验、局部区域、十种独立视觉、危害累计上限、舱门/座位防护、挂载附件、全局天气续档；`OceanEventWeather`、`OceanWeatherMechanics`、`OceanWeatherProtection`、`GlobalWeatherState`、`WeatherSync` |
+| 区域天气 | 海洋事件层独立调度十四类区域、岛屿加权、解析风场/根载具受力、雨雾/漏斗/浪环、共享损耗上限、雷达范围与干扰、当前位置测试召唤；`RegionalWeatherDirector`、`RegionalWeatherMechanics`、`RegionalWeatherClient`，详见 [REGIONAL_WEATHER.md](REGIONAL_WEATHER.md) |
 | 伤害、性能与保存 | 玩家/怪物/环境/NPC 伤害分流、共享工作预算、Boss 预警、串行快照写盘与备份恢复；`SixtySecondsHealthSystem`、`TickWorkBudget`、`BossCombat`、`WorkTimings` |
 
 ## 2. 世界、生态、科技与载具
@@ -301,6 +302,12 @@ v8 玩家贴近海床时每 100 tick 检查小型区域遭遇：维度、160 格
 | 理智 | 8 | 15 |
 
 健康按最终换算后的实际扣减累计；环境伤害与怪物强化分流。预报保存“已安排晴天”与“尚未决定”的区别。全局天气保存类型、剩余时间、未来日程与已消费决定；登录补同步，原版雨天恢复核验归属，不覆盖后来命令。
+
+海洋区域天气为独立低优先级来源，十四类使用单独的 `regional_*` 键，不占用 W01～W10；不读取或写入原版晴雨，不改云层、水体或方块。每天清晨每队最多抽一次，概率随天数和难度小幅增加且不超过 30%，前三天减半并排除高危；共享当天天气额度，结束后冷却一整天，世界最多 2 片。整天固定 11400 tick，单区域预警至消散最多 22800 tick；睡眠/无人/全局天气压制冻结活动时钟。
+
+区域与事件天气同时受本场和当日共享账本限制，不能叠加上表额度。根载具去重、有界施力和升空；雷区仅干扰雷达及相关导航操作，闪电在客户端显示、服务端独立结算保护后的损耗，避免铜块/避雷针副作用。粒子共用 24/tick、384 存活预算；不采用 PMWeather 的体积云、区块强载、拆方块、逐粒子风场或后处理。完整类型、参考开销及原计划修订见 [REGIONAL_WEATHER.md](REGIONAL_WEATHER.md)，实测/验收状态只记在 [HANDOFF.md](../HANDOFF.md)。
+
+测试：海洋维度的权限 2 玩家使用 `/60s regionalweather summon <类型> [秒数] [半径]`，在当前 X/Z 召唤，支持类型补全和 `list / status / clear`；测试不占自然额度，未开局时可检查表现与受力，不扣健康和生存资源。旧 `/60s weather` 仍只管理原来的预览槽。
 
 ### 5.3 十种专属天气及当前防护
 

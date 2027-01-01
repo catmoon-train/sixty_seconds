@@ -56,23 +56,23 @@ public final class OceanWeatherMechanics {
                 }
                 case "ferro_magnetic_squall","electromagnetic_storm" -> {
                     p.getPersistentData().putLong("60sScannerNoise",l.getGameTime()+40);
-                    if(now%200==0) drain(stats,e,"sanity",1,cap(danger,"sanity"));
+                    if(now%200==0) drain(l,p,stats,e,"sanity",1,cap(danger,"sanity"));
                 }
                 case "static_sea_fog","thunderstorm","spark_rain" -> {
                     // Charge circles are fixed to the apparatus; leaving the marked circle evades the release.
                     Vec3 charge=center.add(Math.floorMod(r.getInt("seed"),2)==0?12:-12,0,8);
                     if(elapsed%240<60 && now%60==0) p.displayClientMessage(Component.translatable("sea.play.discharge",(int)charge.x,(int)charge.z),true);
-                    if(pulse(elapsed,240,100,20) && p.position().distanceToSqr(charge)<5*5) damage(p,e,3,cap(danger,"health"));
+                    if(pulse(elapsed,240,100,20) && p.position().distanceToSqr(charge)<5*5) damage(l,p,e,3,cap(danger,"health"));
                 }
                 case "brine_steam_veil" -> {
                     if(now%240==0) p.displayClientMessage(Component.translatable("sea.play.steam_warning"),true);
                     if(pulse(elapsed,240,100,60) && p.distanceToSqr(center)<18*18) {
-                        damage(p,e,2,cap(danger,"health"));drain(stats,e,"thirst",1,cap(danger,"thirst"));
+                        damage(l,p,e,2,cap(danger,"health"));drain(l,p,stats,e,"thirst",1,cap(danger,"thirst"));
                     }
                 }
                 case "rime_sea_fog","cold_snap","frost_rain" -> {
                     if(now%200==0) {
-                        drain(stats,e,"hunger",1,cap(danger,"hunger"));
+                        drain(l,p,stats,e,"hunger",1,cap(danger,"hunger"));
                         p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,40,0,false,false,false));
                     }
                 }
@@ -80,36 +80,59 @@ public final class OceanWeatherMechanics {
                     if(now%160==0) {
                         int signal=Math.floorMod(r.getInt("seed"),3)+1;
                         p.displayClientMessage(Component.translatable("sea.play.signal",signal),false);
-                        drain(stats,e,"sanity",1,cap(danger,"sanity"));
+                        drain(l,p,stats,e,"sanity",1,cap(danger,"sanity"));
                     }
                 }
                 case "oil_vapor","smog","acid_fog","spore_fog","toxic_spore","ash_fall","ember_storm","salt_squall","pollution_rain","acid_rain" -> {
                     if(profile.equals("oil_vapor") && !r.getBoolean("fireSuppressed") && now%100==0
-                            && p.blockPosition().closerThan(OceanEventGameplay.node(r,1),7)) damage(p,e,3,cap(danger,"health"));
+                            && p.blockPosition().closerThan(OceanEventGameplay.node(r,1),7)) damage(l,p,e,3,cap(danger,"health"));
                     if(now%200==0) {
                         int add=p.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.SIXTY_SECONDS_HAZMAT_SUIT)?1:2;
-                        int n=reserve(e,"pollution",add,cap(danger,"pollution"));stats.pollution=Math.min(100,stats.pollution+n);
+                        int n=reserve(l,p,e,"pollution",add,cap(danger,"pollution"));stats.pollution=Math.min(100,stats.pollution+n);
                     }
                 }
                 case "hail","crystal_storm" -> {
                     if(now%240==0) {e.putLong("impactAt",now+100);e.putLong("impactPos",p.blockPosition().asLong());p.displayClientMessage(Component.translatable("sea.play.impact_warning"),true);}
                     if(e.contains("impactAt") && now>=e.getLong("impactAt")) {
-                        if(p.blockPosition().distSqr(BlockPos.of(e.getLong("impactPos")))<9) damage(p,e,3,cap(danger,"health"));e.remove("impactAt");
+                        if(p.blockPosition().distSqr(BlockPos.of(e.getLong("impactPos")))<9) damage(l,p,e,3,cap(danger,"health"));e.remove("impactAt");
                     }
                 }
-                case "heat_wave","fire_rain" -> {if(now%200==0) drain(stats,e,"thirst",1,cap(danger,"thirst"));}
-                default -> {if(now%200==0) drain(stats,e,"sanity",1,cap(danger,"sanity"));}
+                case "heat_wave","fire_rain" -> {if(now%200==0) drain(l,p,stats,e,"thirst",1,cap(danger,"thirst"));}
+                default -> {if(now%200==0) drain(l,p,stats,e,"sanity",1,cap(danger,"sanity"));}
             }
             stats.sync();
         }
     }
-    private static void damage(ServerPlayer p,CompoundTag e,int request,int cap) {
+    public static CompoundTag sharedBudget(ServerLevel l,ServerPlayer p) {
+        var table=OceanEventDirector.table(l,"weatherLoss");
+        int day=EncounterState.data(l).dayNumber;
+        if(table.getInt("day")!=day) {for(String key:List.copyOf(table.getAllKeys())) table.remove(key);table.putInt("day",day);}
+        String key=p.getUUID().toString();if(!table.contains(key)) table.put(key,new CompoundTag());
+        return table.getCompound(key);
+    }
+    public static int reserve(ServerLevel l,ServerPlayer p,CompoundTag local,String stat,int request,int cap) {
+        return reserve(local,sharedBudget(l,p),stat,request,cap);
+    }
+    public static int reserve(CompoundTag local,CompoundTag shared,String stat,int request,int cap) {
+        int n=Math.max(0,Math.min(request,Math.min(cap-local.getInt(stat),cap-shared.getInt(stat))));
+        reserve(local,stat,n,cap);reserve(shared,stat,n,cap);return n;
+    }
+    public static void damage(ServerLevel l,ServerPlayer p,CompoundTag local,int request,int cap) {
+        var shared=sharedBudget(l,p);int remaining=Math.max(0,Math.min(cap-local.getInt("health"),cap-shared.getInt("health")));
+        if(remaining==0) return;int actual=SixtySecondsHealthSystem.applyEnvironmentalInjury(p,request,remaining);
+        reserve(local,"health",actual,cap);reserve(shared,"health",actual,cap);
+    }
+    public static void drain(ServerLevel l,ServerPlayer p,SixtySecondsStatsComponent s,CompoundTag local,String stat,int request,int cap) {
+        int amount=reserve(l,p,local,stat,request,cap);
+        switch(stat) {case "hunger"->s.hunger=Math.max(15,s.hunger-amount);case "thirst"->s.thirst=Math.max(15,s.thirst-amount);default->s.sanity=Math.max(0,s.sanity-amount);}
+    }
+    public static void damage(ServerPlayer p,CompoundTag e,int request,int cap) {
         int remaining=Math.max(0,cap-e.getInt("health"));
         if(remaining==0) return;
         int actual=SixtySecondsHealthSystem.applyEnvironmentalInjury(p,request,remaining);
         e.putInt("health",e.getInt("health")+actual);
     }
-    private static void drain(SixtySecondsStatsComponent s,CompoundTag e,String stat,int n,int cap) {
+    public static void drain(SixtySecondsStatsComponent s,CompoundTag e,String stat,int n,int cap) {
         int amount=reserve(e,stat,n,cap);
         switch(stat) {case "hunger"->s.hunger=Math.max(15,s.hunger-amount);case "thirst"->s.thirst=Math.max(15,s.thirst-amount);default->s.sanity=Math.max(0,s.sanity-amount);}
     }
