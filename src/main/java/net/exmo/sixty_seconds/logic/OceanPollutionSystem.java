@@ -16,7 +16,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 public final class OceanPollutionSystem {
     private OceanPollutionSystem() {}
     public static boolean protectedBySuit(ServerPlayer player) {
-        return player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.SIXTY_SECONDS_HAZMAT_SUIT);
+        return OceanEquipment.hazmat(player);
     }
     public static double nuclearMultiplier(ServerPlayer player) {
         if(protectedBySuit(player) || player.level().dimension()!=SixtySeconds.OCEAN_DIMENSION) return 1;
@@ -50,6 +50,7 @@ public final class OceanPollutionSystem {
                     Component.translatable(type.translation())),true);
         }
         if(type==null || !wet) return;
+        if(level.getGameTime()%200==0) OceanVoyageProgress.note(player,"polluted");
         long now=level.getGameTime(); boolean suit=protectedBySuit(player);
         if(now%200==0) {
             // One persisted fractional counter prevents relogging or boundary hopping from discarding doses.

@@ -66,6 +66,7 @@ public final class NeoForgeEvents {
         var entity=event.getEntity();
         if(!(entity.level() instanceof ServerLevel level)) return;
         if(net.exmo.sixty_seconds.logic.RoundTimeStop.paused(level)) return;
+        if(entity.getTags().contains(net.exmo.sixty_seconds.logic.OceanNightRaid.TAG) && entity.tickCount%20==0 && net.exmo.sixty_seconds.logic.OceanNightRaid.expired(level,entity)) {entity.discard();return;}
         net.exmo.sixty_seconds.logic.OceanWeatherProtection.tickMount(entity);
         net.exmo.sixty_seconds.logic.OceanMountedEquipment.tick(level,entity);
         if(entity.tickCount%20==0 && entity.getPersistentData().hasUUID(net.exmo.sixty_seconds.logic.OceanEventDirector.EVENT)
@@ -102,6 +103,7 @@ public final class NeoForgeEvents {
     @SubscribeEvent
     public static void onServerTickPost(ServerTickEvent.Post event) {
         if(!net.exmo.sixty_seconds.logic.RoundTimeStop.paused(event.getServer())) GameUtils.tickTaskQueue(event.getServer());
+        for(var player:event.getServer().getPlayerList().getPlayers()) net.exmo.sixty_seconds.logic.OceanRoundContext.enforce(player);
         net.exmo.sixty_seconds.weather.WeatherSync.serverTick(event.getServer());
         // 迭代前做快照，避免事件列表在别处被并发注册/注销导致 ConcurrentModificationException
         for (ServerTickEvents.EndServerTick listener : new java.util.ArrayList<>(ServerTickEvents.END_SERVER_TICK.invokers())) {
@@ -142,6 +144,7 @@ public final class NeoForgeEvents {
                 net.exmo.sixty_seconds.island.SixtySecondsIslands.tickSiteKnowledge(level);
                 net.exmo.sixty_seconds.island.SixtySecondsIslands.tick(level);
                 net.exmo.sixty_seconds.island.ShoreHabitats.tick(level);
+                net.exmo.sixty_seconds.logic.OceanVoyageProgress.tick(level);
                 net.exmo.sixty_seconds.logic.SixtySecondsNpcSystem.tickWater(level);
             }
             // 迭代前做快照，避免事件列表在别处被并发注册/注销导致 ConcurrentModificationException
@@ -160,11 +163,7 @@ public final class NeoForgeEvents {
 
     /** 玩家是否穿戴整套潜水服（头盔/胸甲/护腿/靴）。 */
     private static boolean isFullDivingSuit(net.minecraft.world.entity.player.Player player) {
-        var armor = player.getInventory().armor;
-        return !armor.get(3).isEmpty() && armor.get(3).getItem() == net.exmo.sixty_seconds.registry.ModItems.SIXTY_SECONDS_DIVING_HELMET
-                && !armor.get(2).isEmpty() && armor.get(2).getItem() == net.exmo.sixty_seconds.registry.ModItems.SIXTY_SECONDS_DIVING_CHESTPLATE
-                && !armor.get(1).isEmpty() && armor.get(1).getItem() == net.exmo.sixty_seconds.registry.ModItems.SIXTY_SECONDS_DIVING_LEGGINGS
-                && !armor.get(0).isEmpty() && armor.get(0).getItem() == net.exmo.sixty_seconds.registry.ModItems.SIXTY_SECONDS_DIVING_BOOTS;
+        return player.level().dimension()==SixtySeconds.OCEAN_DIMENSION && net.exmo.sixty_seconds.logic.OceanEquipment.diving(player);
     }
 
     @SubscribeEvent
@@ -388,16 +387,22 @@ public final class NeoForgeEvents {
     }
 
     @SubscribeEvent
+    public static void onOceanDimensionTravel(net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent event) {
+        if(event.getEntity() instanceof ServerPlayer p && net.exmo.sixty_seconds.logic.OceanRoundContext.blocksExit(p,event.getDimension())) {
+            event.setCanceled(true);p.displayClientMessage(Component.translatable("sea.round.dimension_locked"),true);
+        }
+    }
+    @SubscribeEvent
     public static void onRegionalDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
         if(event.getEntity() instanceof ServerPlayer player) net.exmo.sixty_seconds.island.SixtySecondsIslands.clearTravel(player);
-        if(event.getEntity() instanceof ServerPlayer p) net.exmo.sixty_seconds.logic.RoundTimeStop.sync(p);
+        if(event.getEntity() instanceof ServerPlayer p) {net.exmo.sixty_seconds.logic.OceanRoundContext.enforce(p);net.exmo.sixty_seconds.logic.RoundTimeStop.sync(p);}
         if(event.getEntity() instanceof ServerPlayer player) net.exmo.sixty_seconds.logic.RegionalWeatherMechanics.remove(player);
     }
 
     @SubscribeEvent
     public static void onRegionalRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if(event.getEntity() instanceof ServerPlayer player) net.exmo.sixty_seconds.island.SixtySecondsIslands.clearTravel(player);
-        if(event.getEntity() instanceof ServerPlayer p) net.exmo.sixty_seconds.logic.RoundTimeStop.sync(p);
+        if(event.getEntity() instanceof ServerPlayer p) {net.exmo.sixty_seconds.logic.OceanRoundContext.enforce(p);net.exmo.sixty_seconds.logic.RoundTimeStop.sync(p);}
         if(event.getEntity() instanceof ServerPlayer player) net.exmo.sixty_seconds.logic.RegionalWeatherMechanics.remove(player);
     }
 

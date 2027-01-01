@@ -194,7 +194,7 @@ public final class SixtySecondsRecipes {
 
     /** 各科技的默认分类（产物类型判定不出时的兜底），按科技树重构版大类映射。 */
     private static Category categoryOfTech(String techId) {
-        if (techId.equals("wreck_survey") || techId.equals("marine_repair") || techId.startsWith("work_env") || techId.startsWith("materials")
+        if (techId.equals("marine_maintenance") || techId.equals("wreck_survey") || techId.equals("marine_repair") || techId.startsWith("work_env") || techId.startsWith("materials")
                 || techId.startsWith("tools") || techId.startsWith("power")
                 || techId.startsWith("lockpick_craft") || techId.startsWith("smelt")
                 || techId.startsWith("fuel") || techId.startsWith("horse")
@@ -435,6 +435,10 @@ public final class SixtySecondsRecipes {
                 List.of(in(steel, 2), in(nails, 2), in(gear, 2), in(scrap, 6)),
                 net.exmo.sixty_seconds.registry.ModBlocks.SIXTY_SECONDS_MELTING_POT.asItem(), 1);
 
+        add(list, "marine_hull_patch", Station.WORKBENCH, "marine_maintenance", false,
+                List.of(in(oak,2),in(scrap,2),in(rag,1)), ModItems.MARINE_HULL_PATCH.get(),1);
+        add(list, "marine_hatch_patch", Station.WORKBENCH, "marine_maintenance", false,
+                List.of(in(scrap,3),in(rag,2),in(tape,1)), ModItems.MARINE_HATCH_PATCH.get(),1);
         // ── 材料工艺-I ────────────────────────────────────────────────
         add(list, "duct_tape", Station.WORKBENCH, "materials_1", false,
                 List.of(in(clothRoll, 1), in(chem, 1)), ModItems.SIXTY_SECONDS_DUCT_TAPE, 1);
@@ -1087,6 +1091,14 @@ public final class SixtySecondsRecipes {
                 List.of(in(alloy, 3)), List.of(in(alloy, 6)), List.of(in(alloy, 4)), List.of(in(alloy, 3)),
                 ModItems.SIXTY_SECONDS_ALLOY_HELMET, ModItems.SIXTY_SECONDS_ALLOY_CHESTPLATE,
                 ModItems.SIXTY_SECONDS_ALLOY_LEGGINGS, ModItems.SIXTY_SECONDS_ALLOY_BOOTS);
+        add(list, "diving_hazmat_helmet", Station.ARMOR_FORGE, "diving_hazmat", true,
+                List.of(in(ModItems.SIXTY_SECONDS_DIVING_HELMET,1), in(plastic,3), in(tape,2), in(chem,2)), ModItems.DIVING_HAZMAT_HELMET,1);
+        add(list, "diving_hazmat_chestplate", Station.ARMOR_FORGE, "diving_hazmat", true,
+                List.of(in(ModItems.SIXTY_SECONDS_DIVING_CHESTPLATE,1), in(plastic,3), in(tape,2), in(chem,2)), ModItems.DIVING_HAZMAT_CHESTPLATE,1);
+        add(list, "diving_hazmat_leggings", Station.ARMOR_FORGE, "diving_hazmat", true,
+                List.of(in(ModItems.SIXTY_SECONDS_DIVING_LEGGINGS,1), in(plastic,3), in(tape,2), in(chem,2)), ModItems.DIVING_HAZMAT_LEGGINGS,1);
+        add(list, "diving_hazmat_boots", Station.ARMOR_FORGE, "diving_hazmat", true,
+                List.of(in(ModItems.SIXTY_SECONDS_DIVING_BOOTS,1), in(plastic,3), in(tape,2), in(chem,2)), ModItems.DIVING_HAZMAT_BOOTS,1);
         // ── 功能性防具 ────────────────────────────────────────────────
         add(list, "night_goggles", Station.ARMOR_FORGE, "func_armor_1", true,
                 List.of(in(glassPlate, 1), in(elec, 2), in(battery, 2)), ModItems.SIXTY_SECONDS_NIGHT_GOGGLES, 1);

@@ -235,6 +235,7 @@ public final class SixtySecondsAutoJoin {
         stats.dayNumber = data.dayNumber;
         stats.totalDays = SixtySecondsManager.totalDays(level);
         stats.phaseEndTick = data.phaseEndTick;
+            stats.daytimeTicks = data.daytimeTicks;
         stats.sync();
         teleport(player, level, team.shelterSpawn, team.shelterBox, team.shelterSpawn);
         net.exmo.sixty_seconds.bridge.stubs.SubtitleCommand.sendToPlayerTop(player,

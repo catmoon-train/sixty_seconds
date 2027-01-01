@@ -100,6 +100,7 @@ public final class SixtySecondsStartCommand {
                                 .requires(source -> source.hasPermission(2))
                                 .then(literal("morning").executes(c -> setTime(c.getSource(), "morning")))
                                 .then(literal("daytime").executes(c -> setTime(c.getSource(), "daytime")))
+                                .then(literal("twilight").executes(c -> setTime(c.getSource(), "twilight")))
                                 .then(literal("night").executes(c -> setTime(c.getSource(), "night")))
                                 .then(literal("sleep").executes(c -> setTime(c.getSource(), "sleep"))))
                         // 管理指令：直接设置玩家的生存状态值 / 状态位
@@ -228,6 +229,9 @@ public final class SixtySecondsStartCommand {
                         // 地形由海洋维度（sixty_seconds:ocean）确定性生成，不再手动生成。
                         // map=打开海图、sail <id>=扬帆、home=返回住所、list=列表、unlock=解锁队伍
                         .then(literal("island")
+                                .then(literal("journal").executes(c->{var p=c.getSource().getPlayerOrException();net.exmo.sixty_seconds.logic.OceanVoyageProgress.journal(p);return 1;}))
+                                .then(literal("investigate").then(argument("species",IntegerArgumentType.integer(0,9)).executes(c->net.exmo.sixty_seconds.logic.OceanTitanInvestigation.investigate(c.getSource().getPlayerOrException(),IntegerArgumentType.getInteger(c,"species")))))
+                                .then(literal("challenge").executes(c->net.exmo.sixty_seconds.logic.OceanTitanInvestigation.challenge(c.getSource().getPlayerOrException())))
                                 .then(literal("map").executes(c -> islandMap(c.getSource())))
                                 .then(literal("home").executes(c -> islandHome(c.getSource())))
                                 .then(literal("list")

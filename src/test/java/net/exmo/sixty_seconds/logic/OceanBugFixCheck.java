@@ -82,7 +82,7 @@ public final class OceanBugFixCheck {
         require(!r.getCompound("teams").contains("t1") && visitor.getInt("used")==0,"sighting consumed nearby team quota");
         require(OceanEventDirector.joinTeam(r,visitor,"t1",5,12000,false),"explicit join rejected");
         require(visitor.getInt("used")==1 && OceanEventDirector.joinTeam(r,visitor,"t1",5,12001,false) && visitor.getInt("used")==1,"repeated join duplicated quota");
-        var exhausted=new CompoundTag();exhausted.putInt("day",5);exhausted.putInt("used",1);
+        var exhausted=new CompoundTag();exhausted.putInt("day",5);exhausted.putInt("used",OceanEventRules.dailyCap(5));
         require(!OceanEventDirector.joinTeam(r,exhausted,"t2",5,12000,false),"daily cap bypassed by joining");
         var cooling=new CompoundTag();cooling.putLong("end",11999);
         require(!OceanEventDirector.joinTeam(r,cooling,"t3",5,12000,false),"cooldown bypassed by joining");

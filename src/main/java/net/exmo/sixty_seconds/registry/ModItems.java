@@ -1348,6 +1348,24 @@ public final class ModItems {
     });
 
     // 潜水服（穿戴材质继承原版钻石装备，防护能力与钢套相当；全套触发水下呼吸，见 NeoForgeEvents）
+    public static final DeferredItem<Item> MARINE_HULL_PATCH=ITEMS.register("marine_hull_patch",()->new net.exmo.sixty_seconds.content.item.MarineRepairItem(false));
+    public static final DeferredItem<Item> MARINE_HATCH_PATCH=ITEMS.register("marine_hatch_patch",()->new net.exmo.sixty_seconds.content.item.MarineRepairItem(true));
+    public static Item DIVING_HAZMAT_HELMET;
+    public static final DeferredItem<Item> HOLD_DIVING_HAZMAT_HELMET=ITEMS.register("diving_hazmat_helmet",()->{
+        DIVING_HAZMAT_HELMET=new net.exmo.sixty_seconds.content.item.DivingHazmatArmorItem(ArmorItem.Type.HELMET);return DIVING_HAZMAT_HELMET;
+    });
+    public static Item DIVING_HAZMAT_CHESTPLATE;
+    public static final DeferredItem<Item> HOLD_DIVING_HAZMAT_CHESTPLATE=ITEMS.register("diving_hazmat_chestplate",()->{
+        DIVING_HAZMAT_CHESTPLATE=new net.exmo.sixty_seconds.content.item.DivingHazmatArmorItem(ArmorItem.Type.CHESTPLATE);return DIVING_HAZMAT_CHESTPLATE;
+    });
+    public static Item DIVING_HAZMAT_LEGGINGS;
+    public static final DeferredItem<Item> HOLD_DIVING_HAZMAT_LEGGINGS=ITEMS.register("diving_hazmat_leggings",()->{
+        DIVING_HAZMAT_LEGGINGS=new net.exmo.sixty_seconds.content.item.DivingHazmatArmorItem(ArmorItem.Type.LEGGINGS);return DIVING_HAZMAT_LEGGINGS;
+    });
+    public static Item DIVING_HAZMAT_BOOTS;
+    public static final DeferredItem<Item> HOLD_DIVING_HAZMAT_BOOTS=ITEMS.register("diving_hazmat_boots",()->{
+        DIVING_HAZMAT_BOOTS=new net.exmo.sixty_seconds.content.item.DivingHazmatArmorItem(ArmorItem.Type.BOOTS);return DIVING_HAZMAT_BOOTS;
+    });
     public static Item SIXTY_SECONDS_DIVING_HELMET;
     public static final DeferredItem<Item> HOLD_SIXTY_SECONDS_DIVING_HELMET = ITEMS.register("sixty_seconds_diving_helmet", () -> {
         SIXTY_SECONDS_DIVING_HELMET = new ArmorItem(ArmorMaterials.DIAMOND, ArmorItem.Type.HELMET, new Item.Properties().stacksTo(1).fireResistant());

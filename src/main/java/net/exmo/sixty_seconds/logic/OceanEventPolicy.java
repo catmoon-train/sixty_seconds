@@ -8,10 +8,18 @@ import java.util.random.RandomGenerator;
 public final class OceanEventPolicy {
     private OceanEventPolicy() {}
     public record Context(int day, boolean pve, boolean weather, boolean major, boolean ocean,
-                          int participants, int equipment, int depth, int islandTheme) {}
+                          int participants, int equipment, int depth, int islandTheme,int totalDays) {
+        public Context(int day,boolean pve,boolean weather,boolean major,boolean ocean,int participants,int equipment,int depth,int islandTheme) {
+            this(day,pve,weather,major,ocean,participants,equipment,depth,islandTheme,0);
+        }
+    }
+    public static int effectiveMinDay(int minimum,int totalDays) {
+        if(totalDays<=0 || totalDays>=15 || minimum<=3) return minimum;
+        return Math.max(4,Math.min(minimum,1+(int)Math.ceil((minimum-1)*Math.max(1,totalDays-1)/14.0)));
+    }
 
     public static String rejection(OceanEventDefinition d, Context c, CompoundTag team) {
-        if (d.minDay() > c.day()) return "min_day";
+        if (effectiveMinDay(d.minDay(),c.totalDays()) > c.day()) return "min_day";
         if (c.day() <= 3 && (d.danger() > 0 || d.harmfulWeather())) return "early_protection";
         if (!c.pve() && (d.danger() > 0 || d.steps().stream().anyMatch(s->s.operation()==OceanEventDefinition.Operation.COMBAT))) return "pve_disabled";
         if (d.harmfulWeather() && !c.weather()) return "weather_quota";
@@ -28,18 +36,20 @@ public final class OceanEventPolicy {
     public static int weight(OceanEventDefinition d, Context c, CompoundTag team) {
         int last = team.getInt("categoryDay" + d.category());
         int pity = Math.min(3, Math.max(0, c.day() - last) / 3);
-        return 10 + pity * 3;
+        int seen=team.contains("last"+d.id())?0:5;
+        return 10 + pity * 3 + seen;
     }
 
     static int categoryWeight(int category,Context c,CompoundTag team) {
         int absent=Math.min(3,Math.max(0,c.day()-team.getInt("categoryDay"+category))/3);
         int theme=c.islandTheme()==category?2:1;
-        return OceanEventDefinition.WEIGHTS[category]*(10+absent*3)*theme;
+        int related=OceanVoyageProgress.relevance(team.getCompound("voyage"),"category/"+category,c.day());
+        return OceanEventDefinition.WEIGHTS[category]*(10+absent*3+related*2)*theme;
     }
 
     public static OceanEventDefinition choose(Context c, CompoundTag team, RandomGenerator random) {
         var groups = new ArrayList<List<OceanEventDefinition>>();
-        boolean rareWindow = random.nextDouble() < .05;
+        boolean rareWindow = random.nextDouble() < Math.min(.15,.05+Math.max(0,c.day()-team.getInt("rareDay")-3)*.02);
         int sum = 0;int[] groupWeights=new int[10];
         for (int category = 0; category < 10; category++) {
             var pool = new ArrayList<OceanEventDefinition>();
@@ -66,6 +76,7 @@ public final class OceanEventPolicy {
         OceanEventRules.consume(team, day, d.id(), now);
         team.putInt("categoryDay" + d.category(), day);
         if (d.danger() >= 2) team.putInt("majorDay", day);
+        if (d.danger() >= 3) team.putInt("rareDay",day);
         if (d.harmfulWeather()) team.putInt("weatherDay", day);
     }
 }

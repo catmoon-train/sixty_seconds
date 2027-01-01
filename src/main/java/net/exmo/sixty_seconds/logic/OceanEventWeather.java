@@ -59,7 +59,7 @@ public final class OceanEventWeather {
                 Component.translatable("sea.ui.return_shelter",at.getX(),at.getZ()),true);
     }
     private static boolean mask(ServerPlayer p) {return p.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.SIXTY_SECONDS_GAS_MASK);}
-    private static boolean hazmat(ServerPlayer p) {return p.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.SIXTY_SECONDS_HAZMAT_SUIT);}
+    private static boolean hazmat(ServerPlayer p) {return OceanEquipment.hazmat(p);}
     private static boolean carries(ServerPlayer p,net.minecraft.world.item.Item item) {return p.getMainHandItem().is(item)||p.getOffhandItem().is(item);}
     public static void tick(ServerLevel l,UUID id,CompoundTag r,List<ServerPlayer> participants,long now) {
         OceanWeatherMechanics.tick(l,id,r,now);

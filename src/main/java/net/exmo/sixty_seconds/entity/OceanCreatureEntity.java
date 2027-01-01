@@ -194,7 +194,7 @@ public abstract class OceanCreatureEntity extends PathfinderMob {
         }
     }
 
-    private void acquireOceanTarget(ServerLevel level) {
+    protected void acquireOceanTarget(ServerLevel level) {
         LivingEntity current = getTarget();
         if (current instanceof ServerPlayer player
                 && player.isAlive()

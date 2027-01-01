@@ -224,12 +224,12 @@ public final class SixtySecondsHud {
             Component subName = sleep
                     ? Component.translatable("hud.sixty_seconds.sixty_seconds.subphase.sleep")
                     : Component.translatable(net.exmo.sixty_seconds.SixtySecondsDayCycle
-                            .subPhaseByRemaining(remaining).translationKey());
-            long left = net.exmo.sixty_seconds.SixtySecondsDayCycle.subPhaseRemainingByRemaining(remaining);
+                            .subPhaseByRemaining(remaining, stats.daytimeTicks).translationKey());
+            long left = net.exmo.sixty_seconds.SixtySecondsDayCycle.subPhaseRemainingByRemaining(remaining, stats.daytimeTicks);
             long seconds = left / 20;
             String time = String.format("%02d:%02d", seconds / 60, seconds % 60);
             int color = sleep ? 0xFFB06AE6
-                    : net.exmo.sixty_seconds.SixtySecondsDayCycle.subPhaseByRemaining(remaining)
+                    : net.exmo.sixty_seconds.SixtySecondsDayCycle.subPhaseByRemaining(remaining, stats.daytimeTicks)
                             == net.exmo.sixty_seconds.SixtySecondsDayCycle.SubPhase.NIGHT
                                     ? 0xFF6FA8FF : 0xFFFFD08A;
             graphics.drawString(client.font,

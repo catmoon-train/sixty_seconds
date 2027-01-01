@@ -183,6 +183,7 @@ public final class SixtySecondsDefenseSystem {
 
     /** 晚上是否自动刷新夜袭者：按图配置 {@code nightAssaultEnabled}（默认关）。仅夜晚首 tick 读一次。 */
     private static boolean nightAssaultEnabled(ServerLevel level) {
+        if(level.dimension()==net.exmo.sixty_seconds.SixtySeconds.OCEAN_DIMENSION) return false;
         return net.exmo.sixty_seconds.config.SixtySecondsConfigStore.current(level)
                 .map(config -> config.nightAssaultEnabled).orElse(false);
     }

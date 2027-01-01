@@ -49,7 +49,7 @@ public final class RegionalWeatherMechanics {
         if(s.safe || e.refuge() || e.sealed()) return true;
         return OceanWeatherProtection.protects(r.type().key,e)
                 || r.type()==RegionalWeatherType.RAINSTORM && OceanWeatherProtection.carries(p,ModItems.SIXTY_SECONDS_UMBRELLA)
-                || r.type()==RegionalWeatherType.ASHFALL && p.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.SIXTY_SECONDS_HAZMAT_SUIT);
+                || r.type()==RegionalWeatherType.ASHFALL && OceanEquipment.hazmat(p);
     }
     public static void clear(ServerLevel l) {if(!AFFECTED.remove(l)) return;for(var p:l.players()) {speed(p,0);swim(p,0);nightVision(p,false);POSITIONS.remove(p.getUUID());}}
     public static void clearRuntime() {SAMPLES.clear();POSITIONS.clear();NIGHT_VISION.clear();AFFECTED.clear();}
@@ -80,6 +80,7 @@ public final class RegionalWeatherMechanics {
             double slow=0,bonus=0,swimSlow=0;boolean glow=false;
             for(var r:regions) {
                 float s=Math.min(1,r.at(p.getX(),p.getY(),p.getZ()));
+                if(s>0 && l.getGameTime()%200==0) {OceanVoyageProgress.note(p,"weather");OceanVoyageProgress.note(p,"weather/"+r.type().key); }
                 if(s<=0 || protectedFrom(l,p,r) || RegionalWeatherDirector.eventAt(l,p.getX(),p.getZ())) continue;
                 if((r.type()==RegionalWeatherType.GALE || r.type()==RegionalWeatherType.SQUALL_LINE) && !p.isPassenger()
                         && walking.dot(r.wind())<-.001) slow=Math.max(slow,.45*s);

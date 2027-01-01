@@ -61,6 +61,7 @@ public class SixtySecondsStatsComponent implements AutoSyncedComponent {
     public int totalDays = net.exmo.sixty_seconds.logic.SixtySecondsManager.DEFAULT_TOTAL_DAYS;
     /** 本日相位截止时间戳（gameTime，换日/跳时间时同步一次），客户端据此推算子相位与倒计时（HUD 时钟）。 */
     public long phaseEndTick = 0L;
+    public int daytimeTicks = net.exmo.sixty_seconds.SixtySecondsDayCycle.DAYTIME_TICKS;
 
     public boolean sick = false;
     public boolean downed = false;
@@ -211,6 +212,7 @@ public class SixtySecondsStatsComponent implements AutoSyncedComponent {
         buf.writeVarInt(dayNumber);
         buf.writeVarInt(totalDays);
         buf.writeVarLong(phaseEndTick);
+        buf.writeVarInt(daytimeTicks);
         buf.writeVarLong(exploreCooldownEndTick);
         buf.writeVarInt(playerKills);
         buf.writeByte((sick ? 1 : 0) | (downed ? 2 : 0) | (monster ? 4 : 0));
@@ -258,6 +260,7 @@ public class SixtySecondsStatsComponent implements AutoSyncedComponent {
         dayNumber = buf.readVarInt();
         totalDays = buf.readVarInt();
         phaseEndTick = buf.readVarLong();
+        daytimeTicks = buf.readVarInt();
         exploreCooldownEndTick = buf.readVarLong();
         playerKills = buf.readVarInt();
         int flags = buf.readByte();
@@ -292,6 +295,7 @@ public class SixtySecondsStatsComponent implements AutoSyncedComponent {
         tag.putInt("Day", dayNumber);
         tag.putInt("TotalDays", totalDays);
         tag.putLong("PhaseEndTick", phaseEndTick);
+        tag.putInt("DaytimeTicks", daytimeTicks);
         tag.putBoolean("Sick", sick);
         tag.putBoolean("Downed", downed);
         tag.putBoolean("Monster", monster);
@@ -333,6 +337,7 @@ public class SixtySecondsStatsComponent implements AutoSyncedComponent {
             totalDays = tag.getInt("TotalDays");
         }
         phaseEndTick = tag.getLong("PhaseEndTick");
+        daytimeTicks = tag.contains("DaytimeTicks") ? tag.getInt("DaytimeTicks") : net.exmo.sixty_seconds.SixtySecondsDayCycle.DAYTIME_TICKS;
         sick = tag.getBoolean("Sick");
         downed = tag.getBoolean("Downed");
         monster = tag.getBoolean("Monster");

@@ -129,7 +129,7 @@ public final class OceanEventGameplay {
             default -> OceanFaunaEntity.Variant.MANTA_RAY;
         });
         if(e instanceof SixtySecondsMonsterEntity mob) {mob.applyVariant(SixtySecondsMonsterEntity.Variant.SHAMBLER,1,1);mob.setBattleMob(true);}
-        if(e instanceof Mob mob) {mob.setNoAi(true);mob.setPersistenceRequired();}
+        if(e instanceof Mob mob) {mob.setNoAi(!(mob instanceof OceanFaunaEntity));mob.setPersistenceRequired();}
         e.setNoGravity(true);EncounterState.mark(l,e);
         e.getPersistentData().putUUID(OceanEventDirector.EVENT,event);
         e.getPersistentData().putString("60sActorKind",kind);
@@ -163,7 +163,7 @@ public final class OceanEventGameplay {
             Entity e=l.getEntity(r.getCompound("entities").getUUID(key));
             if(e==null) continue;
             if(key.startsWith("npc/") && boat!=null && !e.isPassenger()) e.startRiding(boat,true);
-            if(key.startsWith("actor/")) moveActor(l,r,e,d.id(),now);
+            if(key.startsWith("actor/") && !(e instanceof OceanFaunaEntity)) moveActor(l,r,e,d.id(),now);
         }
         if(r.getBoolean("escortActive") && boat instanceof OceanEventVesselEntity vessel) {
             boolean nearby=people.stream().anyMatch(p->p.distanceToSqr(vessel)<24*24);
@@ -505,8 +505,13 @@ public final class OceanEventGameplay {
         else if(d.id()==6 || d.id()==7) reward=r.getInt("choice")==0?ModItems.SIXTY_SECONDS_CANNED_FOOD:ModItems.SIXTY_SECONDS_BANDAGE;
         else if(d.id()==11) reward=switch(Math.floorMod(r.getInt("identity"),3)) {case 0 -> Items.COD;case 1 -> ModItems.SIXTY_SECONDS_MEDICINE;default -> ModItems.SIXTY_SECONDS_ELECTRONICS;};
         else if(d.id()==16 || d.category()==1) reward=ModItems.SIXTY_SECONDS_BANDAGE;
-        else if(d.category()==3 || d.category()==7) reward=ModItems.SIXTY_SECONDS_ELECTRONICS;
-        else reward=ModItems.SIXTY_SECONDS_SCRAP;
+        else reward=switch(d.reward()) {
+            case "electronics"->ModItems.SIXTY_SECONDS_ELECTRONICS;
+            case "medical"->ModItems.SIXTY_SECONDS_BANDAGE;
+            case "food"->Items.COD;
+            case "supplies"->Math.floorMod(r.getInt("seed"),2)==0?ModItems.SIXTY_SECONDS_CANNED_FOOD:ModItems.SIXTY_SECONDS_WATER_SMALL;
+            default->ModItems.SIXTY_SECONDS_SCRAP;
+        };
         if(reward==Items.AIR) reward=ModItems.SIXTY_SECONDS_SCRAP;
         give(p,new ItemStack(reward,Math.min(10,quality+d.danger()+OceanEventObjectives.extraReward(r,OceanEventDirector.teamKey(p)))));
     }

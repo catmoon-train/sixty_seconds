@@ -68,6 +68,7 @@ public final class SixtySecondsTechTree {
      * 未解锁的额外前置会在科技树 tooltip 里逐条列出。
      */
     public static final java.util.Map<String, List<String>> EXTRA_REQUIREMENTS = java.util.Map.ofEntries(
+            java.util.Map.entry("diving_hazmat", List.of("armor_3")),
             java.util.Map.entry("marine_repair", List.of("boat_2", "materials_2")),
             java.util.Map.entry("wreck_survey", List.of("power_2", "work_env_2")),
             java.util.Map.entry("arrow_craft_2", List.of("archery_2")),
@@ -199,6 +200,8 @@ public final class SixtySecondsTechTree {
         list.add(new TechNode("coastal_processing", 5, "cooking_2", "cooking", true));
         list.add(new TechNode("marine_repair", 8, "vehicle_repair", "transport", true));
         list.add(new TechNode("wreck_survey", 10, "tools_3", "survival", true));
+        list.add(new TechNode("marine_maintenance", 3, "tools_1", "survival", true));
+        list.add(new TechNode("diving_hazmat", 12, "func_armor_3", "military", true));
         return List.copyOf(list);
     }
 

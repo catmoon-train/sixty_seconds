@@ -14,7 +14,7 @@ import java.util.UUID;
 /**
  * 服务端→客户端：60s 模式结算数据，携带玩家状态详情供自定义结算页面展示。
  */
-public record SixtySecondsEndGamePayload(GameUtils.WinStatus winStatus, int dayNumber,
+public record SixtySecondsEndGamePayload(GameUtils.WinStatus winStatus, int dayNumber, int totalDays,
         List<PlayerResult> players) implements CustomPacketPayload {
 
     public static final Type<SixtySecondsEndGamePayload> ID =
@@ -26,6 +26,8 @@ public record SixtySecondsEndGamePayload(GameUtils.WinStatus winStatus, int dayN
                     SixtySecondsEndGamePayload::winStatus,
                     ByteBufCodecs.VAR_INT,
                     SixtySecondsEndGamePayload::dayNumber,
+                    ByteBufCodecs.VAR_INT,
+                    SixtySecondsEndGamePayload::totalDays,
                     PlayerResult.STREAM_CODEC.apply(ByteBufCodecs.list()),
                     SixtySecondsEndGamePayload::players,
                     SixtySecondsEndGamePayload::new);
@@ -78,6 +80,8 @@ public record SixtySecondsEndGamePayload(GameUtils.WinStatus winStatus, int dayN
     public static final class Builder {
         private GameUtils.WinStatus winStatus;
         private int dayNumber;
+        private int totalDays=7;
+        public Builder totalDays(int total) {this.totalDays=total;return this;}
         private final List<PlayerResult> players = new ArrayList<>();
 
         public Builder winStatus(GameUtils.WinStatus ws) {
@@ -96,7 +100,7 @@ public record SixtySecondsEndGamePayload(GameUtils.WinStatus winStatus, int dayN
         }
 
         public SixtySecondsEndGamePayload build() {
-            return new SixtySecondsEndGamePayload(winStatus, dayNumber, List.copyOf(players));
+            return new SixtySecondsEndGamePayload(winStatus, dayNumber, totalDays, List.copyOf(players));
         }
     }
 }

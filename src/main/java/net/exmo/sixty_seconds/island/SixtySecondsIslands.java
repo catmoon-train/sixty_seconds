@@ -175,6 +175,14 @@ public final class SixtySecondsIslands {
         final java.util.concurrent.atomic.LongAdder patrolPaths = new java.util.concurrent.atomic.LongAdder();
     }
 
+    public static void recordStructureVisit(ServerPlayer player) {
+        if(!SixtySeconds.isOcean(player.serverLevel())) return;
+        var site=get(player.serverLevel()).siteKnowledge.entrance(player.blockPosition());
+        if(site!=null) {
+            net.exmo.sixty_seconds.logic.OceanVoyageProgress.note(player,"structure");
+            net.exmo.sixty_seconds.logic.OceanVoyageProgress.note(player,"structure/"+site.template());
+        }
+    }
     public static BlockPos nearestRuin(ServerLevel level, BlockPos from) {
         return SixtySeconds.isOcean(level) ? get(level).siteKnowledge.nearest(from) : null;
     }
@@ -539,6 +547,12 @@ public final class SixtySecondsIslands {
     public static void setChartWatching(ServerPlayer player, boolean watching) {
         Data data = get(player.serverLevel());
         if (watching) {
+            if(SixtySeconds.isOcean(player.serverLevel()) && !player.isCreative() && SixtySecondsMonsterEntity.isValidPrey(player)) {
+                var memory=net.exmo.sixty_seconds.logic.OceanVoyageProgress.memory(player.serverLevel(),net.exmo.sixty_seconds.logic.OceanEventDirector.teamKey(player));
+                boolean changed=false;
+                for(var island:data.save.islands) if(island.distSqr(player.getX(),player.getZ())<=512*512 && !memory.getBoolean("knownIsland/"+island.id)) {memory.putBoolean("knownIsland/"+island.id,true);changed=true;}
+                if(changed) syncChart(player,false);
+            }
             data.chartWatchers.add(player.getUUID());
             data.chartLease.put(player.getUUID(),(long)player.server.getTickCount()+220);
             SixtySecondsSeaChartPositionsS2CPacket.send(player);
@@ -590,7 +604,7 @@ public final class SixtySecondsIslands {
     private static boolean canTravel(ServerPlayer player) {
         var game=net.exmo.sixty_seconds.logic.EncounterState.data(player.serverLevel());
         return travelEligible(player.isCreative(),net.exmo.sixty_seconds.logic.EncounterState.playing(player.serverLevel()),
-                SixtySecondsMonsterEntity.isValidPrey(player),game.teams.containsKey(SixtySecondsStatsComponent.KEY.get(player).teamId));
+                SixtySecondsMonsterEntity.isValidPrey(player),game.teams.values().stream().anyMatch(t->t.members.contains(player.getUUID())));
     }
     /** Disconnect/dimension change must not leave an overdue teleport waiting in another level. */
     public static synchronized void clearTravel(ServerPlayer player) {
@@ -607,6 +621,9 @@ public final class SixtySecondsIslands {
 
     /** 登岛：SubTitle 报幕 + 高危警报 + 全队解锁 + 首登刷守岛怪 + 区域地图切到本岛。 */
     private static void onLanded(ServerLevel level, Data data, ServerPlayer player, SixtySecondsIsland island) {
+        net.exmo.sixty_seconds.logic.OceanVoyageProgress.note(player,"island");
+        if(island.type!=null) net.exmo.sixty_seconds.logic.OceanVoyageProgress.note(player,"island/"+island.type.name());
+        if(island.type==SixtySecondsIsland.Type.NUCLEAR || island.type==SixtySecondsIsland.Type.QUARANTINE || island.type==SixtySecondsIsland.Type.OIL) net.exmo.sixty_seconds.logic.OceanVoyageProgress.note(player,"polluted");
         // 撤离点岛屿：不触发常规探岛流程（不刷守岛怪、不返航锁）；最后一天登岛即撤离
         if (island.isEvacuation || island.type == SixtySecondsIsland.Type.EVACUATION) {
             var state = net.exmo.sixty_seconds.logic.EncounterState.data(level);
@@ -653,6 +670,7 @@ public final class SixtySecondsIslands {
         int teamId = SixtySecondsStatsComponent.KEY.get(player).teamId;
         if (teamId >= 0) {
             data.teamVisited.computeIfAbsent(teamId, ignored -> new HashSet<>()).add(island.id);
+            net.exmo.sixty_seconds.logic.OceanVoyageProgress.memory(level,"t"+teamId).putBoolean("landedIsland/"+island.id,true);
             unlockForTeam(level, teamId, island,
                     Component.translatable(LANG + "unlocked_by_visit", island.name(), island.level));
         }
@@ -669,6 +687,7 @@ public final class SixtySecondsIslands {
     public static boolean unlockForTeam(ServerLevel level, int teamId, SixtySecondsIsland island,
             Component message) {
         Data data = get(level);
+        net.exmo.sixty_seconds.logic.OceanVoyageProgress.memory(level,"t"+teamId).putBoolean("knownIsland/"+island.id,true);
         Set<Integer> unlocked = data.teamUnlocked.computeIfAbsent(teamId, ignored -> new HashSet<>());
         if (!unlocked.add(island.id)) {
             return false;
@@ -774,7 +793,12 @@ public final class SixtySecondsIslands {
      * 出海是有过程的，点一下就瞬移到对岸没有代价感。创造模式跳过全部校验与动画，直接落地。
      * </p>
      */
+    public static boolean quickSailAllowed(ServerPlayer player) { return player.isCreative(); }
+    public static boolean radarReturnAllowed(ServerPlayer player) {
+        return player.isCreative() || net.exmo.sixty_seconds.logic.OceanRoundContext.lockedRound(player)==null;
+    }
     public static void sail(ServerPlayer player, int islandId) {
+        if(!quickSailAllowed(player)) {player.displayClientMessage(Component.translatable("sea.radar.creative_only"),true);return;}
         if (!net.exmo.sixty_seconds.logic.RegionalWeatherDirector.checkRadar(player)) return;
         if(!canTravel(player)) return;
         ServerLevel level = player.serverLevel();
@@ -863,6 +887,7 @@ public final class SixtySecondsIslands {
      * 同步登岛坐标给客户端海图，并结算本趟航程的污染与饱食/口渴消耗。
      */
     private static void completeSail(ServerPlayer player, SailOrder order) {
+        if(!quickSailAllowed(player)) {clearTravel(player);return;}
         ServerLevel level = player.serverLevel();
         Data data = get(level);
         data.playerSailing.remove(player.getUUID());
@@ -1057,6 +1082,7 @@ public final class SixtySecondsIslands {
      * </p>
      */
     public static void requestReturn(ServerPlayer player) {
+        if(!radarReturnAllowed(player)) {player.displayClientMessage(Component.translatable("sea.radar.creative_only"),true);return;}
         if (!net.exmo.sixty_seconds.logic.RegionalWeatherDirector.checkRadar(player)) return;
         if(!canTravel(player)) return;
         ServerLevel level = player.serverLevel();
@@ -1169,6 +1195,7 @@ public final class SixtySecondsIslands {
     }
     /** Complete only after rechecking the final tick, including movement and newly applied locks. */
     private static void completeReturn(ServerPlayer player) {
+        if(!radarReturnAllowed(player)) {clearTravel(player);return;}
         if(!canTravel(player) || isInCombat(player) || !net.exmo.sixty_seconds.logic.RegionalWeatherDirector.checkRadar(player)) {
             cancelReturn(player,Component.translatable(LANG+"return_unavailable"));return;
         }

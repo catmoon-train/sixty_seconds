@@ -70,6 +70,16 @@ public class SixtySecondsRvScreen extends Screen {
         panelH = (int) Mth.clamp(this.height * 0.8F, 240, 360);
         panelX = (this.width - panelW) / 2;
         panelY = (this.height - panelH) / 2;
+        if(rv.isRescueBoat()) {
+            addRenderableWidget(Button.builder(Component.translatable("sea.voyage.journal"),b->send(RvConsoleActionC2SPacket.ACTION_JOURNAL,0))
+                    .bounds(panelX+194,panelY+44,76,18).build());
+            addRenderableWidget(Button.builder(Component.translatable("radar.sixty_seconds.title"),
+                    b -> send(RvConsoleActionC2SPacket.ACTION_RADAR,0))
+                    .bounds(panelX+14,panelY+44,76,18).build());
+            addRenderableWidget(Button.builder(Component.translatable("sea.boat.repair_hatch"),
+                    b -> send(RvConsoleActionC2SPacket.ACTION_REPAIR_HATCH,0))
+                    .bounds(panelX+94,panelY+44,96,18).build());
+        }
         // 升级按钮
         addRenderableWidget(Button.builder(
                 Component.translatable("message.sixty_seconds.sixty_seconds.rv_upgrade"),
@@ -105,6 +115,8 @@ public class SixtySecondsRvScreen extends Screen {
         int x = panelX + 14;
         int barW = panelW - 28;
         int y = panelY + 24;
+        if(rv.isRescueBoat()) g.drawString(font,Component.translatable("sea.boat.hatch_state",rv.hatchHealth(),
+                Component.translatable(rv.weatherHatchClosed()?"sea.boat.closed":"sea.boat.open")),x,panelY+66,MUTED,false);
 
         // 燃料 / 耐久
         int fuelSec = rv.fuelTicks() / 20;

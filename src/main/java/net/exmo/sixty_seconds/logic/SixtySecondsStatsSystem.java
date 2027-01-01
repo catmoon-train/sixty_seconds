@@ -63,7 +63,7 @@ public final class SixtySecondsStatsSystem {
                 // 门被攻破 = 在家也视同户外
                 boolean sheltered = (team == null || !team.doorBroken) && isInHome(player, data, stats.teamId);
                 double mult;
-                if (team != null && team.doorBroken) {
+                if (team != null && team.doorBroken && isInHome(player,data,stats.teamId)) {
                     mult = SixtySecondsBalance.OUTDOOR_DRAIN_MULT * SixtySecondsBalance.DOOR_BROKEN_DRAIN_MULT;
                 } else if (sheltered) {
                     mult = SixtySecondsBalance.HOME_DRAIN_MULT;
@@ -106,8 +106,7 @@ public final class SixtySecondsStatsSystem {
                 if (!sheltered) {
                     pollutionMult *= SixtySecondsBalance.POLLUTION_OUTDOOR_MULT;
                 }
-                if (player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)
-                        .is(net.exmo.sixty_seconds.registry.ModItems.SIXTY_SECONDS_HAZMAT_SUIT)) {
+                if (OceanEquipment.hazmat(player)) {
                     pollutionMult *= 0.5;
                 }
                 // 难度加成：污染累积随难度加快（难度 8 起封顶 ×2.5）

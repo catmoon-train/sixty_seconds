@@ -90,7 +90,7 @@ public final class SixtySecondsDifficulty {
         // 难度联动：白天时长随难度压缩（夜晚相应变长）。随 Data 同步到客户端，
         // 在取值处惰性同步，确保加载/改难度后日内相位正确。
         SixtySecondsState.Data data = SixtySecondsState.get(level);
-        data.daytimeTicks = (int) (SixtySecondsDayCycle.DAYTIME_TICKS - daytimeShortenTicks(diff));
+        if(data.phase!=net.exmo.sixty_seconds.SixtySecondsPhase.DAY) data.daytimeTicks = (int) (SixtySecondsDayCycle.DAYTIME_TICKS - daytimeShortenTicks(diff));
         return diff;
     }
 

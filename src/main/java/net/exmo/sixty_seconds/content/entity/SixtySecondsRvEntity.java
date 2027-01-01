@@ -92,8 +92,45 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
             SynchedEntityData.defineId(SixtySecondsRvEntity.class, EntityDataSerializers.BOOLEAN);
     private static final SixtySecondsRvPart[] PART_VALUES = SixtySecondsRvPart.values();
 
-    public boolean weatherHatchClosed() { return entityData.get(DATA_WEATHER_HATCH); }
-    public void setWeatherHatchClosed(boolean closed) { entityData.set(DATA_WEATHER_HATCH, closed); }
+    private static final EntityDataAccessor<Integer> DATA_HATCH_HP=SynchedEntityData.defineId(SixtySecondsRvEntity.class,EntityDataSerializers.INT);
+    public int hatchHealth() { return entityData.get(DATA_HATCH_HP); }
+    public boolean cabinIntact() { return !isBroken() && (!isRescueBoat() || hatchHealth()>0); }
+    public boolean weatherHatchClosed() { return entityData.get(DATA_WEATHER_HATCH) && cabinIntact(); }
+    public void damageMarineBase(int amount) {
+        if(!isRescueBoat() || level().isClientSide() || amount<=0) return;
+        if(weatherHatchClosed()) {
+            entityData.set(DATA_HATCH_HP,Math.max(0,hatchHealth()-amount));
+            if(hatchHealth()==0) setWeatherHatchClosed(false);
+        } else hurt(damageSources().generic(),amount);
+    }
+    public void repairWithPatch(ServerPlayer player,ItemStack stack,boolean hatch) {
+        if(!isRescueBoat() || level().dimension()!=net.exmo.sixty_seconds.SixtySeconds.OCEAN_DIMENSION || !canUse(player) || player.distanceToSqr(this)>36) return;
+        if(hatch ? hatchHealth()>=100 : vehicleHealth()>=maxVehicleHealth()) return;
+        if(!hatch && repairCooldownLeft()>0) {
+            player.displayClientMessage(Component.translatable("message.sixty_seconds.sixty_seconds.rv_repair_cooldown",(repairCooldownLeft()+19)/20),true);return;
+        }
+        if(!player.isCreative()) stack.shrink(1);
+        if(hatch) entityData.set(DATA_HATCH_HP,Math.min(100,hatchHealth()+50));
+        else setVehicleHealth(vehicleHealth()+REPAIR_HEALTH_AMOUNT);
+        this.level().playSound(null,blockPosition(),SoundEvents.ANVIL_USE,SoundSource.NEUTRAL,.6F,1);
+        player.displayClientMessage(Component.translatable(hatch?"sea.repair.hatch_done":"sea.repair.hull_done",hatch?hatchHealth():vehicleHealth()),true);
+    }
+    public void repairHatch(ServerPlayer player) {
+        if(!isRescueBoat() || !canUse(player) || player.distanceToSqr(this)>144 || hatchHealth()>=100) return;
+        var scrap=ModItems.SIXTY_SECONDS_SCRAP;
+        var tape=ModItems.SIXTY_SECONDS_DUCT_TAPE;
+        int a=0,b=0;
+        for(var stack:player.getInventory().items) {if(stack.is(scrap)) a+=stack.getCount();if(stack.is(tape)) b+=stack.getCount();}
+        if(!player.isCreative() && (a<3 || b<1)) {player.displayClientMessage(Component.translatable("sea.boat.hatch_cost"),true);return;}
+        if(!player.isCreative()) {
+            int left=3;
+            for(var stack:player.getInventory().items) {if(left>0 && stack.is(scrap)) {int n=Math.min(left,stack.getCount());stack.shrink(n);left-=n;}}
+            for(var stack:player.getInventory().items) if(stack.is(tape)) {stack.shrink(1);break;}
+        }
+        entityData.set(DATA_HATCH_HP,Math.min(100,hatchHealth()+50));
+        player.displayClientMessage(Component.translatable("sea.boat.hatch_repaired",hatchHealth()),true);
+    }
+    public void setWeatherHatchClosed(boolean closed) { entityData.set(DATA_WEATHER_HATCH, closed && cabinIntact()); }
 
     /** 服务端权威配件集合（落 NBT）；客户端为空，两端一律通过 {@link #DATA_PARTS} 掩码读取。 */
     private final EnumSet<SixtySecondsRvPart> installedParts = EnumSet.noneOf(SixtySecondsRvPart.class);
@@ -124,6 +161,7 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
         builder.define(DATA_DISABLED, false);
         builder.define(DATA_PARTS, 0);
         builder.define(DATA_WEATHER_HATCH, false);
+        builder.define(DATA_HATCH_HP,100);
         builder.define(DATA_THROTTLE, 0.0F);
         builder.define(DATA_STEERING, 0.0F);
         builder.define(DATA_BROKEN_AT, Long.MIN_VALUE);
@@ -439,7 +477,7 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
      */
     @Override
     protected Vec3 getRiddenInput(Player player, Vec3 travelVector) {
-        if (isBroken() || isDisabled() || fuelTicks() <= 0) {
+        if (isBroken() || isDisabled() || fuelTicks() <= 0 && !(isRescueBoat() && isOnWaterSurface())) {
             return Vec3.ZERO;
         }
         return new Vec3(0.0, 0.0, throttleState);
@@ -447,7 +485,7 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
 
     @Override
     protected float getRiddenSpeed(Player player) {
-        if (isBroken() || isDisabled() || fuelTicks() <= 0) {
+        if (isBroken() || isDisabled() || fuelTicks() <= 0 && !(isRescueBoat() && isOnWaterSurface())) {
             return 0.0F;
         }
         float base = (float) (this.getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.225);
@@ -524,8 +562,9 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
         // 若客户端 throttleState 永远为 0（仅在服务端更新），房车将完全无法移动 / 转向。
         // 因此平滑逻辑与 yawDelta 在客户端也必须执行；两端输入（player.zza/xxa）一致，
         // 保证移动预测与服务端权威一致，避免回弹。setThrottle/setSteering/节油仍只在服务端。
-        boolean broken = isBroken() || isDisabled() || fuelTicks() <= 0;
-        float inputThrottle = player.zza; // W=+1, S=-1
+        boolean emergency=isRescueBoat() && isOnWaterSurface() && !isBroken() && !isDisabled() && fuelTicks()<=0;
+        boolean broken = isBroken() || isDisabled() || fuelTicks() <= 0 && !emergency;
+        float inputThrottle = emergency ? player.zza*.12F : player.zza; // W=+1, S=-1
         float inputSteer = player.xxa;    // A=+1, D=-1（MC 约定）
 
         if (broken) {
@@ -921,14 +960,17 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
             return InteractionResult.SUCCESS;
         }
         if (canUse(player)) {
+            if(isRescueBoat() && held.getItem() instanceof net.exmo.sixty_seconds.content.item.MarineRepairItem patch) {
+                repairWithPatch(serverPlayer,held,patch.hatch());return InteractionResult.SUCCESS;
+            }
             ServerLevel level = serverPlayer.serverLevel();
             // 手持门锁 / 门陷阱：安装（与庇护所门一致）
-            if (held.getItem() instanceof net.exmo.sixty_seconds.content.item.SixtySecondsDoorLockItem) {
+            if (!isRescueBoat() && held.getItem() instanceof net.exmo.sixty_seconds.content.item.SixtySecondsDoorLockItem) {
                 net.exmo.sixty_seconds.content.item.SixtySecondsDoorLockItem
                         .install(serverPlayer, level, blockPosition(), held);
                 return InteractionResult.SUCCESS;
             }
-            if (held.getItem() instanceof net.exmo.sixty_seconds.content.item.SixtySecondsDoorTrapItem) {
+            if (!isRescueBoat() && held.getItem() instanceof net.exmo.sixty_seconds.content.item.SixtySecondsDoorTrapItem) {
                 net.exmo.sixty_seconds.content.item.SixtySecondsDoorTrapItem
                         .install(serverPlayer, level, blockPosition(), held);
                 return InteractionResult.SUCCESS;
@@ -945,7 +987,7 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
                 return addFuel(serverPlayer, held, amount);
             }
             // 手持木板/铁锭/修理包：加固家门（与庇护所门一致）
-            if (net.exmo.sixty_seconds.state.SixtySecondsState.get(level).phase
+            if (!isRescueBoat() && net.exmo.sixty_seconds.state.SixtySecondsState.get(level).phase
                     == net.exmo.sixty_seconds.SixtySecondsPhase.DAY
                     && net.exmo.sixty_seconds.logic.SixtySecondsDefenseSystem.reinforce(
                             level, serverPlayer, blockPosition(), held)) {
@@ -1030,6 +1072,7 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
         tag.putInt("RvUpgrade", upgradeLevel());
         tag.putBoolean("RvDisabled", isDisabled());
         tag.putBoolean("RvWeatherHatch", weatherHatchClosed());
+        tag.putInt("MarineHatchHp",hatchHealth());
         tag.putLong("RvBrokenAt", brokenAtTick);
         tag.putIntArray("RvSeats", seatOccupants);
         ListTag parts = new ListTag();
@@ -1042,6 +1085,7 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        entityData.set(DATA_HATCH_HP,tag.contains("MarineHatchHp")?Math.clamp(tag.getInt("MarineHatchHp"),0,100):100);
         setWeatherHatchClosed(tag.getBoolean("RvWeatherHatch") || getPersistentData().getBoolean("60sHatchClosed"));
         setTeamId(tag.getInt("RvTeamId"));
         setUpgradeLevel(tag.getInt("RvUpgrade"));

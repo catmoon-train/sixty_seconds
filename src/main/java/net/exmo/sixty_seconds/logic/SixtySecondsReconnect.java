@@ -83,6 +83,7 @@ public final class SixtySecondsReconnect {
             stats.dayNumber = data.dayNumber;
             stats.totalDays = SixtySecondsManager.totalDays(progressLevel); // HUD「第 X/N 天」的 N（可配置）
             stats.phaseEndTick = data.phaseEndTick;
+            stats.daytimeTicks = data.daytimeTicks;
             // 重发区域地图范围（客户端断线时已清空）
             SixtySecondsState.TeamData team = data.teams.get(stats.teamId);
             if (team != null) {

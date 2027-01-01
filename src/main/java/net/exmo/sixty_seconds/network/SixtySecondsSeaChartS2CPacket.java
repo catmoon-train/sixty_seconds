@@ -122,21 +122,22 @@ public record SixtySecondsSeaChartS2CPacket(boolean enabled, boolean openScreen,
         boolean seeAll = player.isCreative() || player.isSpectator();
         // 海洋（海岛）维度内所有岛默认可达、扬帆/返航始终可用
         boolean ocean = level.dimension() == SixtySeconds.OCEAN_DIMENSION;
+        var memory=net.exmo.sixty_seconds.logic.OceanVoyageProgress.memory(level,"t"+teamId);
         List<Entry> entries = new ArrayList<>();
         int seaY = 0;
         for (SixtySecondsIsland island : data.save.islands.stream().sorted(java.util.Comparator.comparingDouble(i->i.distSqr(player.getX(),player.getZ()))).limit(MAX_ISLANDS).toList()) {
             seaY = island.seaY;
-            boolean isUnlocked = seeAll || ocean || island.level <= 1
+            boolean isUnlocked = seeAll || memory.getBoolean("knownIsland/"+island.id) || island.level <= 1
                     || (unlocked != null && unlocked.contains(island.id));
             entries.add(new Entry(island.id, island.level, island.namePrefix, island.nameSuffix,
                     island.centerX, island.centerZ, island.radius, island.seed, isUnlocked,
-                    visited != null && visited.contains(island.id),
+                    memory.getBoolean("landedIsland/"+island.id) || visited != null && visited.contains(island.id),
                     island.type == null ? -1 : island.type.ordinal(),
                     island.isEvacuation || island.type == SixtySecondsIsland.Type.EVACUATION,
                     island.hardcore,Math.floorMod(island.evacNameIndex,SixtySecondsIsland.EVAC_NAME_COUNT)));
         }
         // 创造/旁观不受 sea_teleport 开关限制；海洋维度内扬帆/返航总是可用
-        boolean teleportAllowed = seeAll || ocean || SixtySecondsIslands.teleportAllowed(level);
+        boolean teleportAllowed = player.isCreative() || SixtySecondsIslands.radarReturnAllowed(player) && SixtySecondsIslands.teleportAllowed(level);
         int seaChartRadius = SixtySecondsConfigStore.current(level)
                 .map(c -> c.seaChartRadius).orElse(3600);
         ServerPlayNetworking.send(player, new SixtySecondsSeaChartS2CPacket(data.save.enabled, openScreen,

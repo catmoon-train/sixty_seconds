@@ -28,6 +28,9 @@ public record RvConsoleActionC2SPacket(int entityId, int action, int partOrdinal
     public static final int ACTION_BOARD = 3;
     public static final int ACTION_HATCH = 4;
     public static final int ACTION_ANCHOR = 5;
+    public static final int ACTION_RADAR = 6;
+    public static final int ACTION_REPAIR_HATCH = 7;
+    public static final int ACTION_JOURNAL = 8;
 
     public static final Type<RvConsoleActionC2SPacket> ID = new Type<>(SixtySeconds.id("rv_console_action"));
     public static final StreamCodec<RegistryFriendlyByteBuf, RvConsoleActionC2SPacket> CODEC =
@@ -60,6 +63,12 @@ public record RvConsoleActionC2SPacket(int entityId, int action, int partOrdinal
             return;
         }
         switch (payload.action()) {
+            case ACTION_JOURNAL -> net.exmo.sixty_seconds.logic.OceanVoyageProgress.journal(player);
+            case ACTION_RADAR -> {
+                if(rv.isRescueBoat() && SixtySeconds.isOcean(player.serverLevel()) && net.exmo.sixty_seconds.logic.RegionalWeatherDirector.checkRadar(player))
+                    net.exmo.sixty_seconds.island.SixtySecondsIslands.syncChart(player,true);
+            }
+            case ACTION_REPAIR_HATCH -> rv.repairHatch(player);
             case ACTION_ANCHOR -> {
                 if(rv.getPersistentData().contains("60sAnchorAt")) {
                     rv.getPersistentData().remove("60sAnchorAt");

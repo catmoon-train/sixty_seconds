@@ -1,0 +1,888 @@
+[
+ {
+  "index": 74,
+  "item": "minecraft:apple",
+  "group": 10,
+  "frames": 172,
+  "ticks": 57,
+  "seconds": 2.866667,
+  "bites": [
+   0.933333,
+   1.633333,
+   2.2
+  ],
+  "maxBites": 3,
+  "width": 2.0057,
+  "height": 2.16,
+  "depth": 1.8514,
+  "colors": [
+   11801374,
+   16718891,
+   7677954,
+   16750237
+  ],
+  "action": "转果脆咬",
+  "model": "models/apple.json",
+  "sound": "itemanim.apple"
+ },
+ {
+  "index": 75,
+  "item": "minecraft:baked_potato",
+  "group": 7,
+  "frames": 161,
+  "ticks": 54,
+  "seconds": 2.683333,
+  "bites": [
+   1.033333,
+   1.916667
+  ],
+  "maxBites": 2,
+  "width": 0.92,
+  "height": 0.84,
+  "depth": 0.46,
+  "colors": [],
+  "action": "捧薯转面",
+  "model": "models/baked_potato.json",
+  "sound": "itemanim.baked_potato"
+ },
+ {
+  "index": 76,
+  "item": "minecraft:beef",
+  "group": 5,
+  "frames": 337,
+  "ticks": 112,
+  "seconds": 5.616667,
+  "bites": [
+   1.883333,
+   2.816667,
+   3.683333,
+   4.616667
+  ],
+  "maxBites": 4,
+  "width": 3.096,
+  "height": 2.064,
+  "depth": 0.774,
+  "colors": [],
+  "action": "托肉慢撕",
+  "model": null,
+  "sound": "itemanim.beef"
+ },
+ {
+  "index": 77,
+  "item": "minecraft:beetroot",
+  "group": 10,
+  "frames": 177,
+  "ticks": 59,
+  "seconds": 2.95,
+  "bites": [
+   0.966667,
+   1.583333,
+   2.283333
+  ],
+  "maxBites": 3,
+  "width": 1.71,
+  "height": 2.28,
+  "depth": 1.5675,
+  "colors": [
+   10757932,
+   5971223,
+   11946060,
+   14529975
+  ],
+  "action": "捏根换面",
+  "model": "models/beetroot.json",
+  "sound": "itemanim.beetroot"
+ },
+ {
+  "index": 78,
+  "item": "minecraft:carrot",
+  "group": 10,
+  "frames": 169,
+  "ticks": 56,
+  "seconds": 2.816667,
+  "bites": [
+   0.916667,
+   1.45,
+   2.15
+  ],
+  "maxBites": 3,
+  "width": 1.18,
+  "height": 2.95,
+  "depth": 1.18,
+  "colors": [
+   13855245,
+   222979,
+   7677954,
+   3391024
+  ],
+  "action": "持根掰脆",
+  "model": "models/carrot.json",
+  "sound": "itemanim.carrot"
+ },
+ {
+  "index": 79,
+  "item": "minecraft:chicken",
+  "group": 4,
+  "frames": 313,
+  "ticks": 104,
+  "seconds": 5.216667,
+  "bites": [
+   1.3,
+   2.283333,
+   3.2,
+   4.15
+  ],
+  "maxBites": 4,
+  "width": 1.05,
+  "height": 2.7,
+  "depth": 0.55,
+  "colors": [],
+  "action": "托身慢扯",
+  "model": null,
+  "sound": "itemanim.chicken"
+ },
+ {
+  "index": 80,
+  "item": "minecraft:chorus_fruit",
+  "group": 10,
+  "frames": 181,
+  "ticks": 60,
+  "seconds": 3.016667,
+  "bites": [
+   1.033333,
+   1.6,
+   2.35
+  ],
+  "maxBites": 3,
+  "width": 2.0213,
+  "height": 2.31,
+  "depth": 1.4438,
+  "colors": [
+   6637668,
+   12229562,
+   9332621,
+   16250103
+  ],
+  "action": "转簇分咬",
+  "model": "models/chorus_fruit.json",
+  "sound": "itemanim.chorus_fruit"
+ },
+ {
+  "index": 81,
+  "item": "minecraft:cod",
+  "group": 6,
+  "frames": 240,
+  "ticks": 80,
+  "seconds": 4.0,
+  "bites": [
+   1.05,
+   2.133333,
+   2.983333
+  ],
+  "maxBites": 3,
+  "width": 3.75,
+  "height": 1.5,
+  "depth": 0.34,
+  "colors": [],
+  "action": "双托翻腹",
+  "model": "models/cod.json",
+  "sound": "itemanim.cod"
+ },
+ {
+  "index": 82,
+  "item": "minecraft:cooked_beef",
+  "group": 5,
+  "frames": 280,
+  "ticks": 93,
+  "seconds": 4.666667,
+  "bites": [
+   1.566667,
+   2.316667,
+   3.1,
+   3.75
+  ],
+  "maxBites": 4,
+  "width": 3.024,
+  "height": 1.764,
+  "depth": 0.756,
+  "colors": [],
+  "action": "压边撕牛排",
+  "model": null,
+  "sound": "itemanim.cooked_beef"
+ },
+ {
+  "index": 83,
+  "item": "minecraft:cooked_chicken",
+  "group": 4,
+  "frames": 269,
+  "ticks": 90,
+  "seconds": 4.483333,
+  "bites": [
+   1.183333,
+   2.033333,
+   2.816667,
+   3.483333
+  ],
+  "maxBites": 4,
+  "width": 1.05,
+  "height": 2.61,
+  "depth": 0.55,
+  "colors": [],
+  "action": "双腿换侧撕",
+  "model": null,
+  "sound": "itemanim.cooked_chicken"
+ },
+ {
+  "index": 84,
+  "item": "minecraft:cooked_cod",
+  "group": 6,
+  "frames": 237,
+  "ticks": 79,
+  "seconds": 3.95,
+  "bites": [
+   1.1,
+   2.233333,
+   2.966667
+  ],
+  "maxBites": 3,
+  "width": 3.6,
+  "height": 1.5,
+  "depth": 0.34,
+  "colors": [],
+  "action": "咬脆翻面",
+  "model": "models/cooked_cod.json",
+  "sound": "itemanim.cooked_cod"
+ },
+ {
+  "index": 85,
+  "item": "minecraft:cooked_mutton",
+  "group": 5,
+  "frames": 233,
+  "ticks": 78,
+  "seconds": 3.883333,
+  "bites": [
+   1.466667,
+   2.233333,
+   2.966667
+  ],
+  "maxBites": 3,
+  "width": 2.856,
+  "height": 1.428,
+  "depth": 0.595,
+  "colors": [],
+  "action": "掰小端啃",
+  "model": null,
+  "sound": "itemanim.cooked_mutton"
+ },
+ {
+  "index": 86,
+  "item": "minecraft:cooked_porkchop",
+  "group": 5,
+  "frames": 231,
+  "ticks": 77,
+  "seconds": 3.85,
+  "bites": [
+   1.483333,
+   2.266667,
+   2.95
+  ],
+  "maxBites": 3,
+  "width": 2.88,
+  "height": 1.68,
+  "depth": 0.6,
+  "colors": [],
+  "action": "顺脂边掰食",
+  "model": null,
+  "sound": "itemanim.cooked_porkchop"
+ },
+ {
+  "index": 87,
+  "item": "minecraft:cooked_rabbit",
+  "group": 4,
+  "frames": 196,
+  "ticks": 65,
+  "seconds": 3.266667,
+  "bites": [
+   0.916667,
+   1.566667,
+   2.3
+  ],
+  "maxBites": 3,
+  "width": 1.05,
+  "height": 2.66,
+  "depth": 0.55,
+  "colors": [],
+  "action": "捏骨换面",
+  "model": null,
+  "sound": "itemanim.cooked_rabbit"
+ },
+ {
+  "index": 88,
+  "item": "minecraft:cooked_salmon",
+  "group": 6,
+  "frames": 286,
+  "ticks": 95,
+  "seconds": 4.766667,
+  "bites": [
+   1.116667,
+   1.866667,
+   3.016667,
+   3.766667
+  ],
+  "maxBites": 4,
+  "width": 4.147,
+  "height": 1.573,
+  "depth": 0.34,
+  "colors": [],
+  "action": "咬脆翻面",
+  "model": "models/cooked_salmon.json",
+  "sound": "itemanim.cooked_salmon"
+ },
+ {
+  "index": 89,
+  "item": "minecraft:cookie",
+  "group": 15,
+  "frames": 134,
+  "ticks": 45,
+  "seconds": 2.233333,
+  "bites": [
+   0.85,
+   1.5
+  ],
+  "maxBites": 2,
+  "width": 1.712,
+  "height": 1.712,
+  "depth": 0.428,
+  "colors": [],
+  "action": "捏边脆咬",
+  "model": null,
+  "sound": "itemanim.cookie"
+ },
+ {
+  "index": 90,
+  "item": "minecraft:dried_kelp",
+  "group": 15,
+  "frames": 162,
+  "ticks": 54,
+  "seconds": 2.7,
+  "bites": [
+   1.266667,
+   1.966667
+  ],
+  "maxBites": 2,
+  "width": 1.824,
+  "height": 2.394,
+  "depth": 0.342,
+  "colors": [],
+  "action": "折片送食",
+  "model": null,
+  "sound": "itemanim.dried_kelp"
+ },
+ {
+  "index": 91,
+  "item": "minecraft:enchanted_golden_apple",
+  "group": 10,
+  "frames": 198,
+  "ticks": 66,
+  "seconds": 3.3,
+  "bites": [
+   1.116667,
+   1.816667,
+   2.633333
+  ],
+  "maxBites": 3,
+  "width": 2.1373,
+  "height": 2.29,
+  "depth": 1.9847,
+  "colors": [
+   14393875,
+   7677954,
+   15396439,
+   11691025
+  ],
+  "action": "托重换面",
+  "model": "models/enchanted_golden_apple.json",
+  "sound": "itemanim.enchanted_golden_apple"
+ },
+ {
+  "index": 92,
+  "item": "minecraft:glow_berries",
+  "group": 9,
+  "frames": 117,
+  "ticks": 39,
+  "seconds": 1.95,
+  "bites": [
+   1.066667
+  ],
+  "maxBites": 1,
+  "width": 0.62,
+  "height": 0.62,
+  "depth": 0.62,
+  "colors": [],
+  "action": "合口摘果",
+  "model": "models/glow_berries.json",
+  "sound": "itemanim.glow_berries"
+ },
+ {
+  "index": 93,
+  "item": "minecraft:golden_apple",
+  "group": 10,
+  "frames": 191,
+  "ticks": 64,
+  "seconds": 3.183333,
+  "bites": [
+   1.1,
+   1.9,
+   2.516667
+  ],
+  "maxBites": 3,
+  "width": 1.9593,
+  "height": 2.11,
+  "depth": 1.8086,
+  "colors": [
+   14393875,
+   7677954,
+   15396439,
+   11691025
+  ],
+  "action": "托重换面",
+  "model": "models/golden_apple.json",
+  "sound": "itemanim.golden_apple"
+ },
+ {
+  "index": 94,
+  "item": "minecraft:golden_carrot",
+  "group": 10,
+  "frames": 176,
+  "ticks": 59,
+  "seconds": 2.933333,
+  "bites": [
+   1.0,
+   1.683333,
+   2.266667
+  ],
+  "maxBites": 3,
+  "width": 1.345,
+  "height": 2.69,
+  "depth": 1.345,
+  "colors": [
+   14393875,
+   5449990,
+   15396439,
+   11691025
+  ],
+  "action": "持根掰脆",
+  "model": "models/golden_carrot.json",
+  "sound": "itemanim.golden_carrot"
+ },
+ {
+  "index": 95,
+  "item": "minecraft:melon_slice",
+  "group": 10,
+  "frames": 150,
+  "ticks": 50,
+  "seconds": 2.5,
+  "bites": [
+   1.033333,
+   1.833333
+  ],
+  "maxBites": 2,
+  "width": 2.74,
+  "height": 1.7125,
+  "depth": 0.685,
+  "colors": [
+   12529955,
+   14071451,
+   4476686,
+   10722080
+  ],
+  "action": "握皮横咬",
+  "model": "models/melon_slice.json",
+  "sound": "itemanim.melon_slice"
+ },
+ {
+  "index": 96,
+  "item": "minecraft:mutton",
+  "group": 5,
+  "frames": 271,
+  "ticks": 90,
+  "seconds": 4.516667,
+  "bites": [
+   1.716667,
+   2.683333,
+   3.533333
+  ],
+  "maxBites": 3,
+  "width": 3.094,
+  "height": 1.666,
+  "depth": 0.714,
+  "colors": [],
+  "action": "托厚端撕",
+  "model": null,
+  "sound": "itemanim.mutton"
+ },
+ {
+  "index": 97,
+  "item": "minecraft:poisonous_potato",
+  "group": 10,
+  "frames": 151,
+  "ticks": 50,
+  "seconds": 2.516667,
+  "bites": [
+   0.983333,
+   1.85
+  ],
+  "maxBites": 2,
+  "width": 1.84,
+  "height": 1.472,
+  "depth": 1.104,
+  "colors": [
+   14264913,
+   7157505,
+   7046718,
+   11585594
+  ],
+  "action": "偏握掰咬",
+  "model": "models/poisonous_potato.json",
+  "sound": "itemanim.poisonous_potato"
+ },
+ {
+  "index": 98,
+  "item": "minecraft:porkchop",
+  "group": 5,
+  "frames": 277,
+  "ticks": 92,
+  "seconds": 4.616667,
+  "bites": [
+   1.8,
+   2.666667,
+   3.633333
+  ],
+  "maxBites": 3,
+  "width": 3.048,
+  "height": 2.032,
+  "depth": 0.762,
+  "colors": [],
+  "action": "捏脂拉开",
+  "model": null,
+  "sound": "itemanim.porkchop"
+ },
+ {
+  "index": 99,
+  "item": "minecraft:potato",
+  "group": 10,
+  "frames": 142,
+  "ticks": 47,
+  "seconds": 2.366667,
+  "bites": [
+   0.933333,
+   1.7
+  ],
+  "maxBites": 2,
+  "width": 1.96,
+  "height": 1.176,
+  "depth": 1.176,
+  "colors": [
+   14264913,
+   7157505,
+   10319662,
+   10114304
+  ],
+  "action": "偏握掰咬",
+  "model": "models/potato.json",
+  "sound": "itemanim.potato"
+ },
+ {
+  "index": 100,
+  "item": "minecraft:pufferfish",
+  "group": 6,
+  "frames": 188,
+  "ticks": 63,
+  "seconds": 3.133333,
+  "bites": [
+   1.0,
+   2.1
+  ],
+  "maxBites": 2,
+  "width": 2.826,
+  "height": 2.198,
+  "depth": 0.34,
+  "colors": [],
+  "action": "托腹转咬",
+  "model": "models/pufferfish.json",
+  "sound": "itemanim.pufferfish"
+ },
+ {
+  "index": 101,
+  "item": "minecraft:rabbit",
+  "group": 4,
+  "frames": 231,
+  "ticks": 77,
+  "seconds": 3.85,
+  "bites": [
+   1.1,
+   1.983333,
+   2.816667
+  ],
+  "maxBites": 3,
+  "width": 1.05,
+  "height": 2.76,
+  "depth": 0.55,
+  "colors": [],
+  "action": "斜提扯腿",
+  "model": null,
+  "sound": "itemanim.rabbit"
+ },
+ {
+  "index": 102,
+  "item": "minecraft:rotten_flesh",
+  "group": 5,
+  "frames": 175,
+  "ticks": 58,
+  "seconds": 2.916667,
+  "bites": [
+   1.05,
+   1.933333
+  ],
+  "maxBites": 2,
+  "width": 1.476,
+  "height": 2.214,
+  "depth": 0.369,
+  "colors": [],
+  "action": "拈边拉扯",
+  "model": null,
+  "sound": "itemanim.rotten_flesh"
+ },
+ {
+  "index": 103,
+  "item": "minecraft:salmon",
+  "group": 6,
+  "frames": 300,
+  "ticks": 100,
+  "seconds": 5.0,
+  "bites": [
+   1.133333,
+   2.0,
+   3.1,
+   3.966667
+  ],
+  "maxBites": 4,
+  "width": 4.29,
+  "height": 1.573,
+  "depth": 0.34,
+  "colors": [],
+  "action": "托颌侧拉",
+  "model": "models/salmon.json",
+  "sound": "itemanim.salmon"
+ },
+ {
+  "index": 104,
+  "item": "minecraft:spider_eye",
+  "group": 9,
+  "frames": 105,
+  "ticks": 35,
+  "seconds": 1.75,
+  "bites": [
+   1.05
+  ],
+  "maxBites": 1,
+  "width": 0.62,
+  "height": 0.62,
+  "depth": 0.62,
+  "colors": [],
+  "action": "转根咬合",
+  "model": "models/spider_eye.json",
+  "sound": "itemanim.spider_eye"
+ },
+ {
+  "index": 105,
+  "item": "minecraft:sweet_berries",
+  "group": 9,
+  "frames": 156,
+  "ticks": 52,
+  "seconds": 2.6,
+  "bites": [
+   1.016667,
+   1.766667
+  ],
+  "maxBites": 2,
+  "width": 0.62,
+  "height": 0.62,
+  "depth": 0.62,
+  "colors": [],
+  "action": "顺枝取果",
+  "model": "models/sweet_berries.json",
+  "sound": "itemanim.sweet_berries"
+ },
+ {
+  "index": 106,
+  "item": "minecraft:tropical_fish",
+  "group": 6,
+  "frames": 188,
+  "ticks": 63,
+  "seconds": 3.133333,
+  "bites": [
+   1.0,
+   2.1
+  ],
+  "maxBites": 2,
+  "width": 2.826,
+  "height": 1.727,
+  "depth": 0.34,
+  "colors": [],
+  "action": "捏尾翻腕",
+  "model": "models/tropical_fish.json",
+  "sound": "itemanim.tropical_fish"
+ },
+ {
+  "index": 295,
+  "item": "minecraft:pumpkin_pie",
+  "group": 16,
+  "frames": 271,
+  "ticks": 90,
+  "seconds": 4.516667,
+  "bites": [
+   1.533333,
+   2.55,
+   3.816667
+  ],
+  "maxBites": 3,
+  "width": 2.69,
+  "height": 0.7079,
+  "depth": 2.69,
+  "colors": [
+   15381859,
+   7820831,
+   11237212,
+   14191440
+  ],
+  "action": "托盘取派",
+  "model": "models/pumpkin_pie.json",
+  "sound": "itemanim.pumpkin_pie"
+ },
+ {
+  "index": 309,
+  "item": "minecraft:milk_bucket",
+  "group": 17,
+  "frames": 268,
+  "ticks": 89,
+  "seconds": 4.466667,
+  "bites": [
+   1.366667,
+   2.033333,
+   2.666667,
+   3.366667
+  ],
+  "maxBites": 4,
+  "width": 2.548,
+  "height": 2.521,
+  "depth": 2.436,
+  "colors": [
+   16774879
+  ],
+  "action": "双手抬桶",
+  "model": null,
+  "sound": "itemanim.milk_bucket"
+ },
+ {
+  "index": 330,
+  "item": "minecraft:beetroot_soup",
+  "group": 13,
+  "frames": 155,
+  "ticks": 52,
+  "seconds": 2.583333,
+  "bites": [
+   1.083333,
+   1.766667
+  ],
+  "maxBites": 2,
+  "width": 1.35,
+  "height": 0.78,
+  "depth": 1.2,
+  "colors": [],
+  "action": "斜捧连饮",
+  "model": null,
+  "sound": "itemanim.beetroot_soup"
+ },
+ {
+  "index": 331,
+  "item": "minecraft:mushroom_stew",
+  "group": 13,
+  "frames": 230,
+  "ticks": 77,
+  "seconds": 3.833333,
+  "bites": [
+   1.516667,
+   3.066667
+  ],
+  "maxBites": 2,
+  "width": 1.35,
+  "height": 0.78,
+  "depth": 1.2,
+  "colors": [],
+  "action": "托起菌盖",
+  "model": null,
+  "sound": "itemanim.mushroom_stew"
+ },
+ {
+  "index": 332,
+  "item": "minecraft:rabbit_stew",
+  "group": 13,
+  "frames": 338,
+  "ticks": 113,
+  "seconds": 5.633333,
+  "bites": [
+   1.633333,
+   3.216667,
+   4.866667
+  ],
+  "maxBites": 3,
+  "width": 1.35,
+  "height": 0.78,
+  "depth": 1.2,
+  "colors": [],
+  "action": "沉勺托起",
+  "model": null,
+  "sound": "itemanim.rabbit_stew"
+ },
+ {
+  "index": 333,
+  "item": "minecraft:suspicious_stew",
+  "group": 13,
+  "frames": 234,
+  "ticks": 78,
+  "seconds": 3.9,
+  "bites": [
+   1.566667,
+   3.133333
+  ],
+  "maxBites": 2,
+  "width": 1.35,
+  "height": 0.78,
+  "depth": 1.2,
+  "colors": [],
+  "action": "旋勺捞菇",
+  "model": null,
+  "sound": "itemanim.suspicious_stew"
+ },
+ {
+  "index": 398,
+  "item": "minecraft:bread",
+  "group": 1,
+  "frames": 96,
+  "ticks": 32,
+  "seconds": 2.0,
+  "bites": [
+   0.95,
+   1.55
+  ],
+  "maxBites": 2,
+  "width": 1.25,
+  "height": 0.72,
+  "depth": 0.46,
+  "colors": [],
+  "action": "",
+  "model": null,
+  "sound": "itemanim.bread"
+ }
+]

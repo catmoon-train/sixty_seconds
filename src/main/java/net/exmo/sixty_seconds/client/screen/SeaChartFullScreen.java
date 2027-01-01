@@ -77,10 +77,11 @@ public class SeaChartFullScreen extends Screen {
         addRenderableWidget(Button.builder(text(animation?"motion_on":"motion_off"),b->{animation=!animation;b.setMessage(text(animation?"motion_on":"motion_off"));}).bounds(22+bw*2,buttonY,bw,20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"),b->onClose()).bounds(width-bw-10,buttonY,bw,20).build());
         sailButton=addRenderableWidget(Button.builder(text("sail"),b->{
-            if(selected!=null && selected.entry.unlocked() && data.teleportAllowed() && Minecraft.getInstance().player!=null) {
+            if(selected!=null && selected.entry.unlocked() && data.teleportAllowed() && Minecraft.getInstance().player!=null && Minecraft.getInstance().player.isCreative() && Minecraft.getInstance().player!=null) {
                 Minecraft.getInstance().player.connection.sendCommand("60s island sail "+selected.entry.id());onClose();
             }
         }).bounds(panelX,Math.min(height-80,panelY+148),panelW,20).build());
+        sailButton.visible=Minecraft.getInstance().player!=null && Minecraft.getInstance().player.isCreative();
         if(data.teleportAllowed()) returnButton=addRenderableWidget(Button.builder(text("return"),b->{if(canReturn()) ClientPlayNetworking.send(new SixtySecondsSeaChartReturnC2SPacket());})
                 .bounds(panelX,Math.min(height-55,panelY+173),panelW,20).build());
         updateVisible();
@@ -184,7 +185,7 @@ public class SeaChartFullScreen extends Screen {
             if(legendY+font.lineHeight>=buttonY-6) break;
             line(g,text(key),legendY,key.equals("legend_self")?0xffffffff:key.equals("legend_team")?0xff65ed86:key.equals("legend_other")?0xffffdc62:0xffff5252);legendY+=12;
         }
-        sailButton.active=!jammed && selected!=null && selected.entry.unlocked() && data.teleportAllowed();
+        sailButton.active=!jammed && selected!=null && selected.entry.unlocked() && data.teleportAllowed() && Minecraft.getInstance().player!=null && Minecraft.getInstance().player.isCreative();
         if(returnButton!=null) returnButton.active=canReturn();
         super.render(g,mouseX,mouseY,partial);
         if(hovered!=null) g.renderComponentTooltip(font,List.of(hovered.entry.unlocked()?hovered.name:text("unknown"),text("select_hint")),mouseX,mouseY);

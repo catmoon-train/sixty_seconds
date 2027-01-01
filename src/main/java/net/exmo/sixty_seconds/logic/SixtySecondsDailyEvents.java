@@ -189,15 +189,13 @@ public final class SixtySecondsDailyEvents {
     }
 
     public static void tick(ServerLevel level) {
-        LevelState st = STATE.get(level);
-        if (st == null) {
-            return;
-        }
+        LevelState st = STATE.computeIfAbsent(level,ignored->new LevelState());
         long now = level.getGameTime();
         if (st.triggerTick != 0L && now >= st.triggerTick) {
             st.triggerTick = 0L;
             fireAll(level, st);
         }
+        restoreEvening(level,st);
         // 抉择超时：不再按时间超时，改为在睡觉阶段自动拒绝（见 autoRejectAll）
         // 检测玩家回家：补发未看到的事件给刚回家的成员
         tickReturnHome(level, st);
@@ -232,7 +230,7 @@ public final class SixtySecondsDailyEvents {
             if (def == null) continue;
             for (ServerPlayer member : onlineMembers(level, team)) {
                 if (st.seenPlayers.contains(member.getUUID())) continue;
-                if (!isPlayerInShelter(member, data, team)) continue;
+                if (!net.exmo.sixty_seconds.SixtySeconds.isOcean(level) && !isPlayerInShelter(member, data, team)) continue;
                 st.seenPlayers.add(member.getUUID());
                 MutableComponent tag = Component.literal("[")
                         .append(Component.translatable(def.type.tagKey()))
@@ -303,6 +301,7 @@ public final class SixtySecondsDailyEvents {
                         Component.translatable(LANG + def.id + ".title"))
                         .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
                 def.choice.choose(level, team, representative, 2);
+                if(net.exmo.sixty_seconds.SixtySeconds.isOcean(level)) OceanVoyageProgress.memory(level,"t"+team.teamId).putBoolean("eveningResolved",true);
                 EventReview rev = st.review.get(team.teamId);
                 if (rev != null) { rev.chosenByName = representative.getGameProfile().getName(); rev.option = 2; }
             }
@@ -377,7 +376,7 @@ public final class SixtySecondsDailyEvents {
             }
             // 只发给在庇护所的成员
             for (ServerPlayer member : members) {
-                if (!isPlayerInShelter(member, data, team)) continue;
+                if (!net.exmo.sixty_seconds.SixtySeconds.isOcean(level) && !isPlayerInShelter(member, data, team)) continue;
                 for (Component line : lines) {
                     member.displayClientMessage(line, false);
                 }
@@ -421,38 +420,48 @@ public final class SixtySecondsDailyEvents {
             if (onlineMembers(level, team).isEmpty()) {
                 continue;
             }
-            EventDef def = pickEvent(level.getRandom(), st.lastEvent.get(team.teamId));
+            var memory=OceanVoyageProgress.memory(level,"t"+team.teamId);
+            if(net.exmo.sixty_seconds.SixtySeconds.isOcean(level) && memory.getInt("eveningDay")==data.dayNumber) continue;
+            EventDef def = pickEvent(level,team,st.lastEvent.get(team.teamId));
             if (def == null) {
                 continue;
             }
             st.lastEvent.put(team.teamId, def.id);
             st.todayEvent.put(team.teamId, def);
+            if(net.exmo.sixty_seconds.SixtySeconds.isOcean(level)) {memory.putInt("eveningDay",data.dayNumber);memory.putString("eveningId",def.id);memory.remove("eveningResolved");}
             trigger(level, st, team, def);
+            Pending current=st.pending.get(team.teamId);
+            if(current!=null) memory.putInt("eveningToken",current.token);
         }
     }
 
     /** 加权抽取，排除本队昨日事件（避免连续重复）。 */
-    private static EventDef pickEvent(RandomSource random, String excludeId) {
-        int total = 0;
-        for (EventDef def : EVENTS.values()) {
-            if (!def.id.equals(excludeId)) {
-                total += def.weight;
-            }
+    private static EventDef pickEvent(ServerLevel level,SixtySecondsState.TeamData team,String excludeId) {
+        boolean ocean=net.exmo.sixty_seconds.SixtySeconds.isOcean(level);int day=SixtySecondsState.get(level).dayNumber;
+        var memory=OceanVoyageProgress.memory(level,"t"+team.teamId);
+        String previous=ocean?memory.getString("eveningId"):excludeId;
+        var pool=EVENTS.values().stream().filter(d->!d.id.equals(previous) && (ocean || !d.id.startsWith("ocean_"))).toList();
+        if(ocean && level.random.nextFloat()<.6F) {
+            var linked=pool.stream().filter(d->OceanVoyageProgress.linkedWeight(memory,d.id,day)>1).toList();
+            if(!linked.isEmpty()) pool=linked;
         }
-        if (total <= 0) {
-            return null;
-        }
-        int r = random.nextInt(total);
-        for (EventDef def : EVENTS.values()) {
-            if (def.id.equals(excludeId)) {
-                continue;
-            }
-            r -= def.weight;
-            if (r < 0) {
-                return def;
-            }
-        }
+        int total=pool.stream().mapToInt(d->d.weight*(ocean?OceanVoyageProgress.linkedWeight(memory,d.id,day):1)).sum();
+        if(total<=0) return null;int roll=level.random.nextInt(total);
+        for(var d:pool) {roll-=d.weight*(ocean?OceanVoyageProgress.linkedWeight(memory,d.id,day):1);if(roll<0) return d;}
         return null;
+    }
+
+    private static void restoreEvening(ServerLevel level,LevelState st) {
+        if(!net.exmo.sixty_seconds.SixtySeconds.isOcean(level)) return;
+        var data=SixtySecondsState.get(level);
+        for(var team:data.teams.values()) {
+            var m=OceanVoyageProgress.memory(level,"t"+team.teamId);
+            if(m.getInt("eveningDay")!=data.dayNumber || st.todayEvent.containsKey(team.teamId)) continue;
+            var def=EVENTS.get(m.getString("eveningId"));if(def==null) continue;
+            st.todayEvent.put(team.teamId,def);
+            if(def.choice!=null && !m.getBoolean("eveningResolved") && m.getInt("eveningToken")>0)
+                st.pending.put(team.teamId,new Pending(m.getInt("eveningToken"),def.id,Long.MAX_VALUE));
+        }
     }
 
     /** 管理指令：给指定玩家所在队强制触发指定事件；未知 id / 未编队返回 false。 */
@@ -487,7 +496,7 @@ public final class SixtySecondsDailyEvents {
                 .withStyle(def.type.color);
         MutableComponent eventTitle = Component.translatable(LANG + def.id + ".title");
         for (ServerPlayer member : onlineMembers(level, team)) {
-            if (!isPlayerInShelter(member, data, team)) continue;
+            if (!net.exmo.sixty_seconds.SixtySeconds.isOcean(level) && !isPlayerInShelter(member, data, team)) continue;
             st.seenPlayers.add(member.getUUID());
             // title 提示
             net.exmo.sixty_seconds.bridge.stubs.SubtitleCommand.sendToPlayerTop(member,
@@ -526,7 +535,7 @@ public final class SixtySecondsDailyEvents {
         Component hint = Component.translatable(LANG + "choose_hint_until_sleep")
                 .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC);
         for (ServerPlayer member : onlineMembers(level, team)) {
-            if (!isPlayerInShelter(member, data, team)) continue;
+            if (!net.exmo.sixty_seconds.SixtySeconds.isOcean(level) && !isPlayerInShelter(member, data, team)) continue;
             member.displayClientMessage(options, false);
             member.displayClientMessage(hint, false);
         }
@@ -575,7 +584,9 @@ public final class SixtySecondsDailyEvents {
         if (!def.choice.choose(level, team, player, opt)) {
             return; // 前置不满足（已提示点击者），保持待决
         }
+        if(opt==1) OceanVoyageProgress.choiceOutcome(player,def.id);
         st.pending.remove(team.teamId);
+        if(net.exmo.sixty_seconds.SixtySeconds.isOcean(level)) OceanVoyageProgress.memory(level,"t"+team.teamId).putBoolean("eveningResolved",true);
         EventReview rev = st.review.get(team.teamId);
         if (rev != null) { rev.chosenByName = player.getGameProfile().getName(); rev.option = opt; }
         Component chosen = Component.translatable(LANG + "chosen_by", player.getGameProfile().getName(),
@@ -657,6 +668,8 @@ public final class SixtySecondsDailyEvents {
     }
 
     private static void registerAll() {
+        for(String id:java.util.List.of("ocean_rescue_return","ocean_missing_crew","ocean_ruin_research","ocean_filter_cache","ocean_storm_debrief","ocean_pirate_routes","ocean_harbor_contract","ocean_species_survey"))
+            choice(id,Type.CHOICE,12,(level,team,clicker,option)->OceanVoyageProgress.resolveChoice(clicker,id,option));
         // ── 不幸（瞬发，15 条）────────────────────────────────────────────
         // 1. 鼠患：丢至多 2 件食物，全队 san -5
         instant("rats", Type.MISFORTUNE, 10, (level, team) -> {

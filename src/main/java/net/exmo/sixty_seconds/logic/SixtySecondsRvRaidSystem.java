@@ -57,6 +57,7 @@ public final class SixtySecondsRvRaidSystem {
     }
 
     public static void tick(ServerLevel level) {
+        if(net.exmo.sixty_seconds.SixtySeconds.isOcean(level)) {OceanNightRaid.tick(level);return;}
         SixtySecondsConfig config = EncounterState.rules(level).config();
         if (config == null || !config.rvEnabled || !EncounterState.rules(level).pve()) {
             PENDING.remove(level);

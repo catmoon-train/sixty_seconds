@@ -475,6 +475,7 @@ public final class SixtySecondsManager {
                 SixtySecondsDefenseSystem.tick(level);   // 夜袭冲门/路障
                 SixtySecondsPveSystem.tick(level);       // PVE：探索区游荡怪/Boss/哨戒炮/陷阱结算
                 SixtySecondsAreaBossSystem.tick(level);  // 4-5星区域固定Boss + 1-5星伤害Boss（每局一只）
+                SixtySecondsRepairNotices.tick(level);
                 SixtySecondsRvRaidSystem.tick(level);    // 房车夜袭：突袭者/尸潮冲房车门（rvEnabled 时）
                 SixtySecondsNpcSystem.tick(level);       // NPC：搜刮区每日刷新 + 偷窃会话推进
                 if (level.dimension() != SixtySeconds.OCEAN_DIMENSION)
@@ -533,7 +534,7 @@ public final class SixtySecondsManager {
             } catch (IllegalArgumentException e) {
                 return false;
             }
-            remaining = DAY_TICKS - net.exmo.sixty_seconds.SixtySecondsDayCycle.startOf(sub, data);
+            remaining = net.exmo.sixty_seconds.SixtySecondsDayCycle.totalTicks(data) - net.exmo.sixty_seconds.SixtySecondsDayCycle.startOf(sub, data);
         }
         data.phaseEndTick = level.getGameTime() + remaining;
         resyncPhaseEnd(level, data);
@@ -552,6 +553,8 @@ public final class SixtySecondsManager {
 
     private static void startDay(ServerLevel level, SixtySecondsState.Data data, int day) {
         boolean firstDay = day == 1;
+        long previousClock=firstDay?0:OceanEventDirector.clock(level);
+        data.encounters.putLong("oceanClockBase",previousClock);
         data.phase = SixtySecondsPhase.DAY;
         data.dayNumber = day;
         // 同步海洋（海岛）维度的游戏天数：主对局在主世界推进，海洋维度自身不推进天数，
@@ -560,7 +563,8 @@ public final class SixtySecondsManager {
         if (ocean != null && ocean != level) {
             net.exmo.sixty_seconds.state.SixtySecondsState.get(ocean).dayNumber = day;
         }
-        data.phaseEndTick = level.getGameTime() + DAY_TICKS;
+        data.daytimeTicks=(int)(net.exmo.sixty_seconds.SixtySecondsDayCycle.DAYTIME_TICKS-SixtySecondsDifficulty.daytimeShortenTicks(SixtySecondsDifficulty.get(level)));
+        data.phaseEndTick = level.getGameTime() + net.exmo.sixty_seconds.SixtySecondsDayCycle.totalTicks(data);
         data.lastDayStage = 0; // 新的一天从清晨开始（清晨由 day_start 播报，不重复提示）
         clearTimeWarnings(level); // 新的一天重置预警去重
         // 门锁/门陷阱按 6 分钟时效自然过期（endTick 时间戳），不再按日重置。
@@ -884,7 +888,8 @@ public final class SixtySecondsManager {
             stage = switch (net.exmo.sixty_seconds.SixtySecondsDayCycle.subPhase(data, gameTime)) {
                 case MORNING -> 0;
                 case DAYTIME -> 1;
-                case NIGHT -> 2;
+                case TWILIGHT -> 2;
+                case NIGHT -> 4;
             };
         }
         if (stage == data.lastDayStage) {
@@ -971,7 +976,8 @@ public final class SixtySecondsManager {
         String key = switch (stage) {
             case 0 -> "message.sixty_seconds.sixty_seconds.stage_morning";
             case 1 -> "message.sixty_seconds.sixty_seconds.stage_daytime";
-            case 2 -> "message.sixty_seconds.sixty_seconds.stage_night";
+            case 2 -> "message.sixty_seconds.sixty_seconds.stage_twilight";
+            case 4 -> "message.sixty_seconds.sixty_seconds.stage_night";
             default -> "message.sixty_seconds.sixty_seconds.stage_sleep";
         };
         // Subtitle HUD TOP 模式显示阶段切换
@@ -1011,7 +1017,7 @@ public final class SixtySecondsManager {
         String dayPrefix = data.dayNumber + ":";
 
         // ── 夜晚预警（当前在白天，提醒即将入夜）──
-        if (currentSub == net.exmo.sixty_seconds.SixtySecondsDayCycle.SubPhase.DAYTIME) {
+        if (currentSub == net.exmo.sixty_seconds.SixtySecondsDayCycle.SubPhase.TWILIGHT) {
             long daytimeRemaining = net.exmo.sixty_seconds.SixtySecondsDayCycle.subPhaseRemaining(data,
                     level.getGameTime());
             // 夜晚即将来临——大约还有1分半（白天剩余 ≤ 1800 ticks = 90s）
@@ -1119,6 +1125,7 @@ public final class SixtySecondsManager {
                     stats.dayNumber = day;
                     stats.totalDays = total;
                     stats.phaseEndTick = data.phaseEndTick;
+                    stats.daytimeTicks = data.daytimeTicks;
                     stats.sync();
                 }
             }
@@ -1147,6 +1154,7 @@ public final class SixtySecondsManager {
                 if (level.getPlayerByUUID(uuid) instanceof ServerPlayer player) {
                     SixtySecondsStatsComponent stats = SixtySecondsStatsComponent.KEY.get(player);
                     stats.phaseEndTick = data.phaseEndTick;
+                    stats.daytimeTicks = data.daytimeTicks;
                     stats.sync();
                 }
             }

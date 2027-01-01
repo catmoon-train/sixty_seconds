@@ -46,6 +46,7 @@ public final class OceanMountedEquipment {
         display.setPos(owner.position().add(offset));display.setYRot(owner.getYRot());
     }
     public static void tick(ServerLevel level,Entity entity) {
+        if(level.dimension()!=net.exmo.sixty_seconds.SixtySeconds.OCEAN_DIMENSION) return;
         var tag=entity.getPersistentData();
         if(tag.hasUUID("60sMountOwner")) {
             Entity owner=level.getEntity(tag.getUUID("60sMountOwner"));

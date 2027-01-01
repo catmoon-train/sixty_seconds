@@ -235,7 +235,7 @@ public final class SixtySecondsEventSystem {
                 DAILY_WEATHER_DECISION_DAY.put(level, stateData.dayNumber);
             }
             // 根据昼夜选择不同的事件池
-            boolean isNight = net.exmo.sixty_seconds.SixtySecondsDayCycle.isNight(stateData,now);
+            boolean isNight = net.exmo.sixty_seconds.SixtySecondsDayCycle.isEvening(stateData,now);
             if (isNight) {
                 if (stateData.dayNumber>3 && level.getRandom().nextDouble() < 0.2) {
                     startEvent(level, EventType.BLOOD_MOON, now);
@@ -836,7 +836,7 @@ public final class SixtySecondsEventSystem {
 
     private static void addPollution(ServerPlayer player, SixtySecondsStatsComponent stats, int amount) {
         ServerLevel level = player.serverLevel();
-        if (player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(net.exmo.sixty_seconds.registry.ModItems.SIXTY_SECONDS_HAZMAT_SUIT))
+        if (OceanEquipment.hazmat(player))
             amount = (amount + (int)(level.getGameTime() / 20 % 2)) / 2;
         // 难度加成：所有污染来源统一按难度放大（难度 8 起封顶 ×2.5）
         amount = SixtySecondsDifficulty.scalePollutionGain(level, amount);

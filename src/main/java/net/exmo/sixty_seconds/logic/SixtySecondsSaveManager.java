@@ -704,6 +704,7 @@ public final class SixtySecondsSaveManager {
         root.put("oceanRvSpots", rvSpots);
         root.putString("phase", g.phase.name());
         root.putLong("phaseEndTick", g.phaseEndTick);
+        root.putInt("dayCycleVersion",2);
         root.putInt("lastDayStage", g.lastDayStage);
         root.putInt("lastNpcRvSpawnDay", g.lastNpcRvSpawnDay);
         root.putBoolean("helicopterArrived", g.helicopterArrived);
@@ -784,6 +785,15 @@ public final class SixtySecondsSaveManager {
             g.phase = SixtySecondsPhase.valueOf(root.getString("phase"));
             g.phaseEndTick = root.getLong("phaseEndTick");
             g.lastDayStage = root.getInt("lastDayStage");
+            if(root.getInt("dayCycleVersion")<2 && g.phase==SixtySecondsPhase.DAY) {
+                // Preserve elapsed time and old event ledgers; append twilight exactly once.
+                long oldNow=root.contains("capturedGameTime")?root.getLong("capturedGameTime"):level.getGameTime();
+                long extension=net.exmo.sixty_seconds.SixtySecondsDayCycle.legacyTwilightExtension(g.phaseEndTick-oldNow,g.daytimeTicks);
+                g.phaseEndTick+=extension;
+                if(g.lastDayStage==2) g.lastDayStage=4;
+                g.encounters.putLong("oceanClockBase",Math.max(0,g.dayNumber-1L)*11400L
+                        -(net.exmo.sixty_seconds.SixtySecondsDayCycle.twilightTicks(g.daytimeTicks)-extension));
+            }
             g.lastNpcRvSpawnDay = root.getInt("lastNpcRvSpawnDay");
             g.helicopterArrived = root.getBoolean("helicopterArrived");
             g.helicopterEvacuated = readUuidList(root.getList("helicopterEvacuated", Tag.TAG_STRING));

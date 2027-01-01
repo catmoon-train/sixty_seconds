@@ -90,6 +90,7 @@ public final class OceanPopulation {
     }
 
     static boolean spawn(ServerLevel level, OceanCreatureEntity mob, boolean natural) {
+        if(level.dimension()!=SixtySeconds.OCEAN_DIMENSION) return false;
         if (!natural) return level.addFreshEntity(mob);
         mob.refreshDimensions();
         int depth = (int) Math.ceil(mob.getBbHeight());

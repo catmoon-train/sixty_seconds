@@ -30,8 +30,8 @@ public final class OceanWeatherProtection {
         boolean insulated=vehicle instanceof SixtySecondsRvEntity rv && rv.hasPart(SixtySecondsRvPart.INSULATED_CABIN) && closed && interior;
         boolean mask=p.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.SIXTY_SECONDS_GAS_MASK);
         boolean anchor=vehicle!=p && vehicle.getPersistentData().contains("60sAnchorAt");
-        return new Exposure(roof||canopy||refuge,roof||refuge,roof||canopy||refuge,filtered||mask||refuge,
-                filtered||refuge,warm||refuge||carries(p,ModItems.SEA_WARM_WRAP.get()),
+        return new Exposure(roof||canopy||refuge,roof||refuge,roof||canopy||refuge,filtered||mask||refuge||OceanEquipment.hazmat(p),
+                filtered||refuge||OceanEquipment.hybrid(p),warm||refuge||carries(p,ModItems.SEA_WARM_WRAP.get()),
                 insulated||refuge||vehicle.getPersistentData().getBoolean("60sGrounded")||carries(p,ModItems.SEA_GROUNDING_KIT.get()),anchor||refuge,shield||refuge,refuge);
     }
     public static boolean protects(String profile,Exposure e) {
@@ -57,6 +57,7 @@ public final class OceanWeatherProtection {
     }
     /** Sneak use installs real equipment. Empty-hand RV use still opens its console. */
     public static boolean install(ServerPlayer p,Entity target) {
+        if(!net.exmo.sixty_seconds.SixtySeconds.isOcean(p.serverLevel())) return false;
         if(!p.isShiftKeyDown() || p.distanceToSqr(target)>36) return false;
         if(!(target instanceof net.minecraft.world.entity.vehicle.Boat || target instanceof SixtySecondsVehicleEntity)) return false;
         if(target instanceof SixtySecondsRvEntity rv && !rv.canUse(p)) return false;
@@ -76,6 +77,7 @@ public final class OceanWeatherProtection {
         return true;
     }
     public static void tickMount(Entity e) {
+        if(e.level().dimension()!=net.exmo.sixty_seconds.SixtySeconds.OCEAN_DIMENSION) return;
         if(e.level().isClientSide() || !e.getPersistentData().contains("60sAnchorAt")) return;
         Vec3 at=Vec3.atCenterOf(BlockPos.of(e.getPersistentData().getLong("60sAnchorAt")));
         if(e.position().subtract(at).horizontalDistanceSqr()>16) {e.getPersistentData().remove("60sAnchorAt");return;}

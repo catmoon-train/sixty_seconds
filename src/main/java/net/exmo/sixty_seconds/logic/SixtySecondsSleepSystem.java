@@ -31,6 +31,15 @@ public final class SixtySecondsSleepSystem {
     /** 演出期间暂存的 playersSleepingPercentage 原值（禁用原版“全员入睡跳夜”，结束还原）。 */
     private static final java.util.Map<ServerLevel, Integer> SAVED_SLEEP_RULE = new java.util.WeakHashMap<>();
 
+    private static final java.util.Set<java.util.UUID> FLOOR_SLEEPERS=new java.util.HashSet<>();
+    private static void clearFloorSleepers(ServerLevel level) {
+        for(var id:java.util.List.copyOf(FLOOR_SLEEPERS)) if(level.getPlayerByUUID(id) instanceof ServerPlayer p) {
+            var stats=SixtySecondsStatsComponent.KEY.get(p);
+            if(!stats.downed && !stats.monster) {p.setForcedPose(null);p.setSwimming(false);}
+            FLOOR_SLEEPERS.remove(id);
+        }
+    }
+    public static int outdoorHealthLoss(boolean indoors) {return SixtySecondsBalance.NIGHT_NO_SLEEP_LOSS_PER_SEC*(indoors?1:2);}
     private SixtySecondsSleepSystem() {
     }
 
@@ -38,6 +47,7 @@ public final class SixtySecondsSleepSystem {
     public static void reset(ServerLevel level) {
         FORCED_UNTIL.remove(level);
         BED_ASSIGNMENTS.clear();
+        clearFloorSleepers(level);
         Integer saved = SAVED_SLEEP_RULE.remove(level);
         if (saved != null) {
             level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_PLAYERS_SLEEPING_PERCENTAGE)
@@ -48,11 +58,12 @@ public final class SixtySecondsSleepSystem {
     public static void tick(ServerLevel level) {
         SixtySecondsState.Data data = SixtySecondsState.get(level);
         if (data.phase != SixtySecondsPhase.DAY) {
+            if(FORCED_UNTIL.containsKey(level)) {FORCED_UNTIL.remove(level);endForcedSleep(level);}
             return;
         }
         long now = level.getGameTime();
         long remaining = data.phaseEndTick - now;
-        if (remaining == SixtySecondsDayCycle.NIGHT_TICKS) {
+        if (SixtySecondsDayCycle.elapsed(data,now)==SixtySecondsDayCycle.startOf(SixtySecondsDayCycle.SubPhase.NIGHT,data)) {
             broadcast(level, Component.translatable("message.sixty_seconds.sixty_seconds.night_fall")
                     .withStyle(ChatFormatting.BLUE));
         }
@@ -62,7 +73,7 @@ public final class SixtySecondsSleepSystem {
             healBedOccupancy(level, data); // 自由上床时间前先自愈脏 OCCUPIED（漏清/中断残留）
             // 低语怪的 SAN 扣除已统一在 WhisperSystem.drainSan() 中处理，每晚仅扣一次
         }
-        if (remaining == SixtySecondsDayCycle.SLEEP_WINDOW_TICKS - FORCED_SLEEP_DELAY_TICKS) {
+        if (remaining>0 && remaining<=FORCED_SLEEP_TICKS && !isForcedSleeping(level,now)) {
             broadcast(level, Component.translatable("message.sixty_seconds.sixty_seconds.sleep_forced", 15)
                     .withStyle(ChatFormatting.RED));
             SixtySecondsDailyEvents.autoRejectAll(level); // 睡觉前自动拒绝未决事件
@@ -95,6 +106,11 @@ public final class SixtySecondsSleepSystem {
             SixtySecondsState.TeamData team = data.teams.get(stats.teamId);
             boolean doorBroken = team != null && team.doorBroken;
             boolean inHome = !doorBroken && isInHome(player, data, stats.teamId);
+            if(forced && !inHome) {
+                stats.sanity=Math.max(0,stats.sanity-1);
+                stats.thirst=Math.max(0,stats.thirst-1);
+                stats.sync();
+            }
             // 强制入眠演出期间视为已入睡：在家即回血，无需真的躺床
             if ((player.isSleeping() || forced) && inHome) {
                 // 健康上限是 healthMax(150)，不是 MAX(100)——MAX 是饥饿/口渴/理智的上限。
@@ -106,7 +122,7 @@ public final class SixtySecondsSleepSystem {
             } else {
                 // 前 30s 自由上床时间不扣血，最后 15s 强制入眠期间不在床上才扣血
                 if (remaining <= FORCED_SLEEP_TICKS) {
-                    stats.health = Math.max(0, stats.health - SixtySecondsBalance.NIGHT_NO_SLEEP_LOSS_PER_SEC);
+                    stats.health = Math.max(0, stats.health - outdoorHealthLoss(inHome));
                     stats.sync();
                     if (stats.health <= 0) {
                         SixtySecondsHealthSystem.onHealthZero(player, false, null);
@@ -120,7 +136,7 @@ public final class SixtySecondsSleepSystem {
                     int minStat = Math.min(Math.min(stats.hunger, stats.thirst), stats.sanity);
                     double sickChance = SixtySecondsBalance.NIGHT_OUTDOOR_SICK_CHANCE
                             * (1.0 - SixtySecondsBalance.SICK_CHANCE_STAT_FACTOR * minStat / (double) MAX)
-                            * net.exmo.sixty_seconds.traits.SixtySecondsTraitSystem.sicknessMultiplier(player);
+                            * net.exmo.sixty_seconds.traits.SixtySecondsTraitSystem.sicknessMultiplier(player) * 1.5;
                     if (level.getRandom().nextDouble() < sickChance) {
                         SixtySecondsSicknessSystem.makeSick(player);
                     }
@@ -131,11 +147,13 @@ public final class SixtySecondsSleepSystem {
 
     /** 睡觉时间开始：全员强制入眠——在家者分配床位真躺上去，其余趴下+定身；客户端黑屏独白演出。 */
     private static void startForcedSleep(ServerLevel level, long now) {
-        FORCED_UNTIL.put(level, now + FORCED_SLEEP_TICKS);
+        FORCED_UNTIL.put(level, Math.min(now+FORCED_SLEEP_TICKS,SixtySecondsState.get(level).phaseEndTick));
         // 禁用原版“全员入睡跳过夜晚”：睡满 5s（sleepTimer=100）后 vanilla 会 wakeUpAllPlayers
         // 把人从床上弹起来并快进时间——演出期间把 playersSleepingPercentage 抬到 101，结束还原。
         var rule = level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_PLAYERS_SLEEPING_PERCENTAGE);
-        SAVED_SLEEP_RULE.put(level, rule.get());
+        var book=SixtySecondsState.get(level).encounters;
+        int original=book.contains("forcedSleepRule")?book.getInt("forcedSleepRule"):rule.get();
+        SAVED_SLEEP_RULE.put(level,original);book.putInt("forcedSleepRule",original);
         rule.set(101, level.getServer());
         assignBeds(level);
         for (ServerPlayer player : level.players()) {
@@ -144,7 +162,7 @@ public final class SixtySecondsSleepSystem {
                 continue; // 怪化/倒地玩家不黑屏、不入眠
             }
             net.exmo.sixty_seconds.bridge.fabric.ServerPlayNetworking.send(player,
-                    new net.exmo.sixty_seconds.network.SleepBlackoutS2CPacket(FORCED_SLEEP_TICKS));
+                    new net.exmo.sixty_seconds.network.SleepBlackoutS2CPacket((int)Math.max(1,FORCED_UNTIL.get(level)-now)));
         }
     }
 
@@ -283,6 +301,7 @@ public final class SixtySecondsSleepSystem {
             }
         }
         BED_ASSIGNMENTS.clear();
+        clearFloorSleepers(level);
         Integer saved = SAVED_SLEEP_RULE.remove(level);
         if (saved != null) {
             level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_PLAYERS_SLEEPING_PERCENTAGE)
@@ -319,7 +338,12 @@ public final class SixtySecondsSleepSystem {
                 }
                 continue; // 睡床玩家不再叠趴下姿态
             }
+            if(player.isSleeping()) player.stopSleeping();
+            FLOOR_SLEEPERS.add(player.getUUID());
+            player.setForcedPose(net.minecraft.world.entity.Pose.SWIMMING);
             player.setSwimming(true);
+            if(player.getVehicle()==null) player.setDeltaMovement(0,0,0);
+            else player.getRootVehicle().setDeltaMovement(0,0,0);
         }
     }
 

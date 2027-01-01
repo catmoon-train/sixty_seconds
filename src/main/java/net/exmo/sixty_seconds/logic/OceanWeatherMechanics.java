@@ -87,7 +87,7 @@ public final class OceanWeatherMechanics {
                     if(profile.equals("oil_vapor") && !r.getBoolean("fireSuppressed") && now%100==0
                             && p.blockPosition().closerThan(OceanEventGameplay.node(r,1),7)) damage(l,p,e,3,cap(danger,"health"));
                     if(now%200==0) {
-                        int add=p.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.SIXTY_SECONDS_HAZMAT_SUIT)?1:2;
+                        int add=OceanEquipment.hazmat(p)?1:2;
                         int n=reserve(l,p,e,"pollution",add,cap(danger,"pollution"));stats.pollution=Math.min(100,stats.pollution+n);
                     }
                 }

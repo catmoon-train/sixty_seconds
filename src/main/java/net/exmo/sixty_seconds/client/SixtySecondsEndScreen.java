@@ -43,20 +43,16 @@ public class SixtySecondsEndScreen extends Screen {
 
     // ── 队伍分组 ──
 
-    private record TeamGroup(int teamId, List<PlayerResult> members) {
+    private record TeamGroup(StatusCategory category, List<PlayerResult> members) {
     }
 
     private static List<TeamGroup> buildTeamGroups(List<PlayerResult> players) {
-        Map<Integer, List<PlayerResult>> map = new LinkedHashMap<>();
-        for (PlayerResult p : players) {
-            map.computeIfAbsent(p.teamId(), k -> new ArrayList<>()).add(p);
+        List<TeamGroup> groups=new ArrayList<>();
+        for(var category:List.of(StatusCategory.EVACUATED,StatusCategory.SURVIVED,StatusCategory.DEAD,StatusCategory.MONSTER)) {
+            var members=players.stream().filter(p->p.category()==category)
+                    .sorted(Comparator.comparingInt(PlayerResult::teamId).thenComparing(PlayerResult::name)).toList();
+            groups.add(new TeamGroup(category,members));
         }
-        List<TeamGroup> groups = new ArrayList<>();
-        for (var entry : map.entrySet()) {
-            groups.add(new TeamGroup(entry.getKey(), entry.getValue()));
-        }
-        // 按队伍 ID 排序
-        groups.sort(Comparator.comparingInt(TeamGroup::teamId));
         return groups;
     }
 
@@ -96,7 +92,7 @@ public class SixtySecondsEndScreen extends Screen {
 
         // ── 天数 ──
         Component dayText = Component.translatable("screen.sixty_seconds.sixty_seconds.end_day",
-                data.dayNumber(), net.exmo.sixty_seconds.logic.SixtySecondsManager.DEFAULT_TOTAL_DAYS);
+                data.dayNumber(), data.totalDays());
         int dayW = font.width(dayText);
         graphics.drawString(font, dayText, centerX - dayW / 2, y, 0xCCCCCC, false);
         y += 16;
@@ -121,14 +117,14 @@ public class SixtySecondsEndScreen extends Screen {
         y = statY + 18;
 
         // ── 撤离统计 ──
-        Component evacText = Component.translatable("screen.sixty_seconds.sixty_seconds.end_evacuated", evac, 8);
+        Component evacText = Component.translatable("screen.sixty_seconds.sixty_seconds.end_evacuated", evac, data.players().size());
         int evacW = font.width(evacText);
         graphics.drawString(font, evacText, centerX - evacW / 2, y, GOLD, false);
         y += 18;
 
         // ── 玩家列表 ──
         int listY = y;
-        int maxVisible = (this.height - listY - 30) / 16;
+        int maxVisible = Math.max(1,(this.height - listY - 50) / 16);
         int totalRows = teams.stream().mapToInt(t -> t.members().size() + 1).sum(); // +1 for team header
         maxScroll = Math.max(0, totalRows - maxVisible);
 
@@ -136,22 +132,20 @@ public class SixtySecondsEndScreen extends Screen {
         int renderY = listY - scrollOffset * 16;
 
         for (TeamGroup team : teams) {
-            if (renderY + 16 < listY || renderY > this.height) {
-                row += team.members().size() + 1;
-                renderY += (team.members().size() + 1) * 16;
-                continue;
-            }
-
             // 队伍头
-            Component teamHeader = Component.translatable("screen.sixty_seconds.sixty_seconds.end_team",
-                    team.teamId() + 1);
+            Component teamHeader = Component.translatable(switch(team.category()) {
+                case EVACUATED->"screen.sixty_seconds.sixty_seconds.end_tag_evacuated";
+                case SURVIVED->"screen.sixty_seconds.sixty_seconds.end_survived";
+                case DEAD->"screen.sixty_seconds.sixty_seconds.end_dead";
+                case MONSTER->"screen.sixty_seconds.sixty_seconds.end_monster";
+            }).append(" ("+team.members().size()+")");
             int teamHW = font.width(teamHeader);
-            graphics.drawString(font, teamHeader, centerX - teamHW / 2, renderY, 0xAAFFFF, false);
+            if(renderY>=listY && renderY<this.height-44) graphics.drawString(font, teamHeader, centerX - teamHW / 2, renderY, 0xAAFFFF, false);
             renderY += 16;
             row++;
 
             for (PlayerResult player : team.members()) {
-                if (renderY + 16 < listY || renderY > this.height) {
+                if (renderY < listY || renderY > this.height-55) {
                     renderY += 16;
                     row++;
                     continue;
@@ -162,7 +156,7 @@ public class SixtySecondsEndScreen extends Screen {
                 drawPlayerHead(graphics, headX, renderY, player);
 
                 // 名字
-                Component name = Component.literal(player.name());
+                Component name = Component.literal(player.name()+" ["+(player.teamId()+1)+"]");
                 int statusColor = switch (player.category()) {
                     case SURVIVED -> GREEN;
                     case EVACUATED -> GOLD;

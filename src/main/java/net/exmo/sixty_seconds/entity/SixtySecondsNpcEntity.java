@@ -486,7 +486,7 @@ public class SixtySecondsNpcEntity extends PathfinderMob implements SixtySeconds
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if(player instanceof ServerPlayer p && net.exmo.sixty_seconds.logic.OceanEventDirector.openNpc(p,this)) return InteractionResult.SUCCESS;
         // 强盗不开菜单：右键它就是挨打
-        if (getVariant() == Variant.BANDIT) {
+        if (getVariant() == Variant.BANDIT || getVariant()==Variant.PIRATE) {
             return InteractionResult.PASS;
         }
         if (!level().isClientSide() && player instanceof ServerPlayer serverPlayer) {
@@ -598,6 +598,7 @@ public class SixtySecondsNpcEntity extends PathfinderMob implements SixtySeconds
      * 就弃船跳水，交回普通近战 AI（船上够不着人）。没目标就随波漂着。
      */
     private void tickPirateBoat(ServerLevel level) {
+        if(getTags().contains(net.exmo.sixty_seconds.logic.OceanNightRaid.TAG)) return;
         if (!(getVehicle() instanceof Boat boat)) {
             return;
         }

@@ -45,6 +45,15 @@ final class OceanSiteKnowledge {
     synchronized boolean surveyed(long chunk) {return chunks.contains(chunk);}
     synchronized long revision() {return revision;}
     synchronized Snapshot snapshot() {return new Snapshot(List.copyOf(sites.values()),Set.copyOf(chunks),revision);}
+    synchronized Site entrance(BlockPos from) {
+        Site result=null;double best=144;
+        for(int bx=Math.floorDiv(from.getX()-12,256);bx<=Math.floorDiv(from.getX()+12,256);bx++)
+            for(int bz=Math.floorDiv(from.getZ()-12,256);bz<=Math.floorDiv(from.getZ()+12,256);bz++) {
+                var entries=buckets.get(ChunkPos.asLong(bx,bz));if(entries==null) continue;
+                for(var site:entries.values()) {double distance=site.position().distSqr(from);if(distance<best) {best=distance;result=site;}}
+            }
+        return result;
+    }
     synchronized BlockPos nearest(BlockPos from) {return query(from,768,true,-1);}
     synchronized BlockPos information(BlockPos from,int event) {return query(from,2048,false,event);}
     private BlockPos query(BlockPos from,int radius,boolean locator,int event) {

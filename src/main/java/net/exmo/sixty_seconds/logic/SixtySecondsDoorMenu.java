@@ -406,7 +406,7 @@ public final class SixtySecondsDoorMenu {
             options.add(new OpenShelterDoorS2CPacket.Option(ACTION_RV_DRIVE,
                     !rv.isDisabled() && data.phase != SixtySecondsPhase.PREPARATION, 0));
             options.add(new OpenShelterDoorS2CPacket.Option(ACTION_RV_MANAGE, true, 0));
-        } else if (data.phase == SixtySecondsPhase.DAY) {
+        } else if (data.phase == SixtySecondsPhase.DAY && !rv.isRescueBoat()) {
             // 别队房车：撬棍强闯 / 撬锁潜入 / 查看情报（目标队 = 房车所属队）
             SixtySecondsState.TeamData target = data.teams.get(rv.teamId());
             if (target != null) {
@@ -439,10 +439,10 @@ public final class SixtySecondsDoorMenu {
             net.exmo.sixty_seconds.content.entity.SixtySecondsRvEntity rv,
             SixtySecondsState.TeamData ownTeam, List<OpenShelterDoorS2CPacket.Option> options) {
         boolean ownDoor = ownTeam != null && rv.teamId() == ownTeam.teamId;
-        int doorHp = ownTeam == null ? 0 : ownTeam.doorHp;
-        int doorMaxHp = ownTeam == null ? 0 : ownTeam.doorMaxHp;
+        int doorHp = rv.isRescueBoat()?rv.vehicleHealth():ownTeam == null ? 0 : ownTeam.doorHp;
+        int doorMaxHp = rv.isRescueBoat()?rv.maxVehicleHealth():ownTeam == null ? 0 : ownTeam.doorMaxHp;
         int doorLevel = ownTeam == null ? 0 : ownTeam.doorLevel;
-        boolean doorBroken = ownTeam != null && ownTeam.doorBroken;
+        boolean doorBroken = rv.isRescueBoat()?rv.isBroken():ownTeam != null && ownTeam.doorBroken;
         int stored = ownTeam == null ? 0 : ownTeam.storedSupplies.size();
         ServerPlayNetworking.send(player, new OpenShelterDoorS2CPacket(rv.blockPosition(), ownDoor,
                 doorHp, doorMaxHp, doorLevel, doorBroken, stored, options, rv.getId()));
@@ -457,6 +457,7 @@ public final class SixtySecondsDoorMenu {
         }
         SixtySecondsState.Data data = SixtySecondsState.get(level);
         boolean own = rv.canUse(player);
+        if(rv.isRescueBoat() && !own) return;
         switch (action) {
             case ACTION_DEPOSIT -> {
                 if (own && data.phase == SixtySecondsPhase.PREPARATION) {

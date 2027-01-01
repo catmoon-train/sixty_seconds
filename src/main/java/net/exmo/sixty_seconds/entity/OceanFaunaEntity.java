@@ -111,7 +111,34 @@ public class OceanFaunaEntity extends OceanCreatureEntity {
     }
 
     @Override
+    protected void acquireOceanTarget(ServerLevel level) {
+        var hurt=getLastHurtByMob();
+        if(hurt!=null && canAttack(hurt)) {setTarget(hurt);return;}
+        var nearby=net.exmo.sixty_seconds.logic.EncounterState.nearest(this,48,true);
+        setTarget(nearby!=null && canAttack(nearby)?nearby:null);
+        if(nearby!=null && net.exmo.sixty_seconds.logic.OceanEcology.behavior(getVariant())==net.exmo.sixty_seconds.logic.OceanEcology.Behavior.PASSIVE && distanceToSqr(nearby)<16) {
+            var away=position().subtract(nearby.position()).normalize().scale(5).add(position());
+            getMoveControl().setWantedPosition(away.x,away.y,away.z,1.1);
+        }
+    }
+    @Override public boolean canAttack(net.minecraft.world.entity.LivingEntity target) {
+        boolean provoked=getLastHurtByMob()==target && tickCount-getLastHurtByMobTimestamp()<200;
+        return net.exmo.sixty_seconds.logic.OceanEcology.attacks(getVariant(),provoked,distanceToSqr(target)) && super.canAttack(target);
+    }
+    @Override protected net.minecraft.world.InteractionResult mobInteract(Player player,net.minecraft.world.InteractionHand hand) {
+        if(player instanceof ServerPlayer p && net.exmo.sixty_seconds.SixtySeconds.isOcean(p.serverLevel()) && player.isShiftKeyDown() && player.getItemInHand(hand).isEmpty()
+                && net.exmo.sixty_seconds.logic.EncounterState.playing(p.serverLevel()) && isValidOceanPrey(p) && distanceToSqr(p)<=16) {
+            if(net.exmo.sixty_seconds.logic.OceanVoyageProgress.firstObservation(p,getVariantId())) {
+                net.exmo.sixty_seconds.logic.OceanEventGameplay.give(p,new net.minecraft.world.item.ItemStack(net.exmo.sixty_seconds.registry.ModItems.SIXTY_SECONDS_SCRAP,2));
+                p.displayClientMessage(net.minecraft.network.chat.Component.translatable("sea.ecology.observed",getDisplayName()),false);
+            } else p.displayClientMessage(net.minecraft.network.chat.Component.translatable("sea.ecology.already_observed"),true);
+            return net.minecraft.world.InteractionResult.SUCCESS;
+        }
+        return super.mobInteract(player,hand);
+    }
+    @Override
     public boolean doHurtTarget(Entity target) {
+        if(target instanceof net.minecraft.world.entity.LivingEntity living && !canAttack(living)) return false;
         if (!(level() instanceof ServerLevel serverLevel)) return super.doHurtTarget(target);
         if (!(target instanceof ServerPlayer player) || !isValidOceanPrey(player)) {
             setTarget(null);

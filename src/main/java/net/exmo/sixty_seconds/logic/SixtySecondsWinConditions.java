@@ -113,7 +113,7 @@ public final class SixtySecondsWinConditions {
         // 构建并发送 60s 专属结算数据
         var builder = SixtySecondsEndGamePayload.builder()
                 .winStatus(status)
-                .dayNumber(data.dayNumber);
+                .dayNumber(data.dayNumber).totalDays(SixtySecondsManager.totalDays(level));
         for (ServerPlayer player : level.players()) {
             var stats = SixtySecondsStatsComponent.KEY.get(player);
             boolean evac = data.helicopterEvacuated.contains(player.getUUID());

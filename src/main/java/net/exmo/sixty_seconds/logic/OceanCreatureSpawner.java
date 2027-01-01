@@ -146,6 +146,7 @@ public final class OceanCreatureSpawner {
     }
 
     public static void tick(ServerLevel level) {
+        if(level.dimension()!=SixtySeconds.OCEAN_DIMENSION) return;
         if (level.players().isEmpty() || !EncounterState.playing(level)) return;
         var rules = EncounterState.rules(level);
         if (!rules.ocean() || !rules.pve()) return;

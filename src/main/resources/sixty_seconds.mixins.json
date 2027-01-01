@@ -43,7 +43,8 @@
     "LostCityCityEdgeBlendMixin",
     "BuildingInfoInvoker",
     "LostCityBuildingInfoParallelMixin",
-    "LostCitySetupCustomizeMixin"
+    "LostCitySetupCustomizeMixin",
+    "VanillaFoodDurationMixin"
   ],
   "client": [
     "RoundTimeStopClientMixin",
@@ -52,7 +53,8 @@
     "WeatherRendererMixin",
     "LocalPlayerDropMixin",
     "MinecraftMixin",
-    "GameRendererMixin"
+    "GameRendererMixin",
+    "VanillaDrinkSoundMixin"
   ],
   "injectors": {
     "defaultRequire": 1
