@@ -24,7 +24,7 @@ public final class RegionalWeatherClient {
         if(!paused && !RoundTimeStopClient.paused()) ticks++;
         regions=snapshots.stream().map(r->r.predict(ticks)).filter(r->r.remaining()>0).toList();
         RegionalWeatherRegion best=null;float maximum=0;
-        for(var r:regions) {float at=r.at(x,y,z);if(at>maximum) {best=r;maximum=at;}}
+        for(var r:regions) {float at=r.visualAt(x,y,z);if(at>maximum) {best=r;maximum=at;}}
         if(best==null || best.id()!=selectedId) {fade=0;selectedId=best==null?-1:best.id();}
         fade=Math.min(30,fade+1);selected=best;strength=maximum*fade/30F;
     }

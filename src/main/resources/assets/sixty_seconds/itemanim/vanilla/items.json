@@ -64,7 +64,7 @@
   "depth": 0.774,
   "colors": [],
   "action": "托肉慢撕",
-  "model": null,
+  "model": "models/beef.json",
   "sound": "itemanim.beef"
  },
  {
@@ -138,7 +138,7 @@
   "depth": 0.55,
   "colors": [],
   "action": "托身慢扯",
-  "model": null,
+  "model": "models/chicken.json",
   "sound": "itemanim.chicken"
  },
  {
@@ -207,7 +207,7 @@
   "depth": 0.756,
   "colors": [],
   "action": "压边撕牛排",
-  "model": null,
+  "model": "models/cooked_beef.json",
   "sound": "itemanim.cooked_beef"
  },
  {
@@ -229,7 +229,7 @@
   "depth": 0.55,
   "colors": [],
   "action": "双腿换侧撕",
-  "model": null,
+  "model": "models/cooked_chicken.json",
   "sound": "itemanim.cooked_chicken"
  },
  {
@@ -271,7 +271,7 @@
   "depth": 0.595,
   "colors": [],
   "action": "掰小端啃",
-  "model": null,
+  "model": "models/cooked_mutton.json",
   "sound": "itemanim.cooked_mutton"
  },
  {
@@ -292,7 +292,7 @@
   "depth": 0.6,
   "colors": [],
   "action": "顺脂边掰食",
-  "model": null,
+  "model": "models/cooked_porkchop.json",
   "sound": "itemanim.cooked_porkchop"
  },
  {
@@ -313,7 +313,7 @@
   "depth": 0.55,
   "colors": [],
   "action": "捏骨换面",
-  "model": null,
+  "model": "models/cooked_rabbit.json",
   "sound": "itemanim.cooked_rabbit"
  },
  {
@@ -355,7 +355,7 @@
   "depth": 0.428,
   "colors": [],
   "action": "捏边脆咬",
-  "model": null,
+  "model": "models/cookie.json",
   "sound": "itemanim.cookie"
  },
  {
@@ -375,7 +375,7 @@
   "depth": 0.342,
   "colors": [],
   "action": "折片送食",
-  "model": null,
+  "model": "models/dried_kelp.json",
   "sound": "itemanim.dried_kelp"
  },
  {
@@ -518,7 +518,7 @@
   "depth": 0.714,
   "colors": [],
   "action": "托厚端撕",
-  "model": null,
+  "model": "models/mutton.json",
   "sound": "itemanim.mutton"
  },
  {
@@ -564,7 +564,7 @@
   "depth": 0.762,
   "colors": [],
   "action": "捏脂拉开",
-  "model": null,
+  "model": "models/porkchop.json",
   "sound": "itemanim.porkchop"
  },
  {
@@ -630,7 +630,7 @@
   "depth": 0.55,
   "colors": [],
   "action": "斜提扯腿",
-  "model": null,
+  "model": "models/rabbit.json",
   "sound": "itemanim.rabbit"
  },
  {
@@ -650,7 +650,7 @@
   "depth": 0.369,
   "colors": [],
   "action": "拈边拉扯",
-  "model": null,
+  "model": "models/rotten_flesh.json",
   "sound": "itemanim.rotten_flesh"
  },
  {
@@ -882,7 +882,7 @@
   "depth": 0.46,
   "colors": [],
   "action": "",
-  "model": null,
+  "model": "models/bread.json",
   "sound": "itemanim.bread"
  }
 ]

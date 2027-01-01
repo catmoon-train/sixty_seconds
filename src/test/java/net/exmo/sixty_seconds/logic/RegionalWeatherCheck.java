@@ -56,6 +56,8 @@ public final class RegionalWeatherCheck {
                     if(s==0) require(force.lengthSqr()==0,"no force outside shape");}
             }
             require(r.at(0,200,0)==0 && r.at(Double.NaN,81,0)==0,"altitude and nonfinite isolation");
+            double visualX=t.anchored()?-52:0;
+            require(r.visualAt(visualX,145,0)>0 && r.at(visualX,145,0)==0,"hilltop visuals must not widen the hazard band");
             for(int n=1;n<48;n++) {var edge=r.boundary(n/48.0,false);require(Math.abs(r.insideDistance(edge.x,edge.z))<1e-5,"radar outline matches mechanics");}
             if(t.anchored()) {var edge=r.boundary(.5,true);require(Math.abs(r.insideDistance(edge.x,edge.z))<1e-5,"inner shore ring");}
             var visual=RegionalWeatherVisuals.get(t);require(visual!=null && visual.theme().particle==ModParticles.REGIONAL_WEATHER.get(t.key),"complete visual provider chain");
@@ -91,6 +93,9 @@ public final class RegionalWeatherCheck {
         var r=region(RegionalWeatherType.THUNDERZONE,400);var p=new RegionalWeatherS2CPacket("sixty_seconds:ocean",false,List.of(r));
         ClientWeatherState.reset();RegionalWeatherClient.set(p);for(int i=0;i<30;i++) RegionalWeatherClient.tick(0,81,0,p.dimension());
         require(ClientWeatherState.usingRegional() && RegionalWeatherClient.jammed(),"local thunder and radar jam");
+        RegionalWeatherClient.tick(0,145,0,p.dimension());
+        require(ClientWeatherState.usingRegional() && RegionalWeatherClient.strength()>0,"weather disappeared on a hill");
+        RegionalWeatherClient.tick(0,81,0,p.dimension());
         ClientWeatherState.setPreview(SixtySecondsEventSystem.EventType.SMOG.ordinal());require(!ClientWeatherState.usingRegional() && !RegionalWeatherClient.jammed(),"preview priority");
         ClientWeatherState.setPreview(-1);require(RegionalWeatherClient.jammed(),"regional source survives preview");
         RegionalWeatherClient.set(new RegionalWeatherS2CPacket(p.dimension(),false,List.of(r.visibility(true,false))));RegionalWeatherClient.tick(0,81,0,p.dimension());

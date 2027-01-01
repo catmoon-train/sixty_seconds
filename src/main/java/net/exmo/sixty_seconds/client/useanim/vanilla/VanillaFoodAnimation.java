@@ -25,7 +25,7 @@ public final class VanillaFoodAnimation extends ActionRenderer {
         super(canvas, hand);
         this.spec = spec;
         this.model = VoxelFoodModel.get(spec);
-        this.twoHanded = spec.group() == 11 || spec.group() == 12 || spec.group() == 13
+        this.twoHanded = spec.group() == 4 || spec.group() == 5 || spec.group() == 6 || spec.group() == 11 || spec.group() == 12 || spec.group() == 13
                 || spec.group() == 14 || spec.group() == 16 || spec.group() == 17;
     }
 
@@ -42,55 +42,63 @@ public final class VanillaFoodAnimation extends ActionRenderer {
         }
         double start = ramp(seconds, 0.0, 0.24);
         double end = ramp(seconds, total - 0.30, total);
-        double lift = (1.0 - end) * (0.28 + 0.72 * Math.max(start, pulse));
-        double shrink = model != null && model.isSliced() ? 1.0 : Math.max(0.42, 1.0 - 0.16 * eaten);
+        double lowering=1-start+end;
+        boolean bowl=spec.group()==13,bucket=spec.group()==17,berries=spec.group()==9;
+        boolean meat=spec.group()==4 || spec.group()==5,fish=spec.group()==6;
+        double transfer=bowl || berries?pulse*.12:pulse;
+        double turn=eaten*(fish?24:spec.group()==10?32:9);
+        double tilt=bucket?-62:pulse*(fish?24:meat?-14:18);
+        AnimPoint rest=new AnimPoint(heldSide*(bowl?.6:1.7),bowl?-3.6:-3.2,-8.0);
+        AnimPoint mouth=new AnimPoint(heldSide*.18,-2.15,-3.75);
+        AnimPoint origin=AnimPoint.mix(rest,mouth,transfer)
+                .add(new AnimPoint(heldSide*lowering*2.2,-lowering*4.5,-lowering*1.3));
+        AnimFrame frame=new AnimFrame(origin,X,Y,Z)
+                .rotate(12+(bucket?tilt*pulse:tilt),heldSide*(-18+turn),heldSide*(fish?24:5));
+        if(bowl || bucket) drawVessel(frame,eaten,bucket);
+        else if(model!=null) drawVoxel(frame,eaten,1);
+        else drawTexturedSlab(frame,Math.max(.1,1-eaten/(double)Math.max(1,spec.maxBites())));
 
-        ArmRig.Arm arm = ArmRig.bend(
-                heldSide,
-                58.0 + 22.0 * lift,
-                2.18 - 0.36 * lift,
-                0.42 - 0.12 * lift,
-                -0.08 - 0.10 * lift,
-                -8.0 + 8.0 * lift
-        );
-        AnimFrame frame = new AnimFrame(arm.innerEdge(hand), X, Y, Z)
-                .rotate(12.0 + 40.0 * lift, heldSide * (10.0 + 10.0 * lift), heldSide * (4.0 - 6.0 * lift))
-                .translate(heldSide * -0.28, 0.18 + 0.16 * lift, 0.08 + 0.12 * lift);
-
-        if (model != null) {
-            drawVoxel(frame, eaten, shrink);
-        } else {
-            drawTexturedSlab(frame, shrink);
+        AnimPoint grip=frame.point(heldSide*.55,-.35,0);
+        ArmRig.draw(this,ArmRig.aim(new AnimPoint(heldSide*4.13,-7.55,-5.69),grip,heldSide,-8+pulse*14));
+        if(bowl || berries) {
+            // The other hand moves a spoon or a picked berry independently of the vessel/stem.
+            AnimPoint pickup=frame.point(-heldSide*.35,.4,.1);
+            AnimPoint food=AnimPoint.mix(pickup,mouth,pulse);
+            AnimFrame utensil=new AnimFrame(food,X,Y,Z).rotate(-15+55*pulse,0,heldSide*25);
+            if(bowl) {
+                box(utensil,0,0,0,.13,.10,.36,0xB9BBC0);
+                box(utensil,-heldSide*.28,-.02,0,.55,.07,.09,0x8E9094);
+            } else if(pulse>.08 && pulse<.94) box(utensil,0,0,0,.22,.23,.22,spec.averageColor());
+            ArmRig.support(this,-heldSide,food.add(new AnimPoint(-heldSide*.45,-.08,0)),lowering,-12+24*pulse,.9);
+        } else if(twoHanded) {
+            double tug=meat?Math.sin(Math.PI*pulse)*.45:0;
+            ArmRig.support(this,-heldSide,frame.point(-heldSide*(.6+tug),-.12,.08),
+                    Math.min(1,lowering),6-12*pulse,.92);
         }
+    }
 
-        ArmRig.draw(this, arm);
-        if (twoHanded) {
-            ArmRig.support(
-                    this,
-                    -heldSide,
-                    frame.point(heldSide * 0.32, -0.16, 0.08),
-                    0.62 + 0.18 * lift,
-                    6.0 - 6.0 * lift,
-                    0.92
-            );
+    private void drawVessel(AnimFrame frame,int eaten,boolean bucket) {
+        double w=bucket?1.7:2.0,h=bucket?1.8:.8,d=bucket?1.5:1.6;
+        int shell=bucket?0xA6ADB4:0x80502B;
+        box(frame,0,-h*.5,0,w*.72,.18,d*.72,shell);
+        box(frame,-w*.46,0,0,.16,h,d,shell);box(frame,w*.46,0,0,.16,h,d,shell);
+        box(frame,0,0,-d*.46,w,h,.16,shell);box(frame,0,0,d*.46,w,h,.16,shell);
+        double fraction=1-eaten/(double)Math.max(1,spec.maxBites());
+        if(fraction>0) box(frame,0,-h*.4+h*.7*fraction,0,w*.8,.07,d*.78,
+                bucket?0xF3EFD8:spec.itemId().contains("beetroot")?0xA23639:0xB58A50);
+        if(bucket) {
+            for(int side:new int[]{-1,1}) box(frame,side*w*.58,.6,0,.10,1.4,.10,0x555C63);
+            box(frame,0,1.25,0,w*1.15,.12,.12,0x555C63);
         }
     }
 
     private void drawVoxel(AnimFrame frame, int eaten, double shrink) {
         List<VoxelFoodModel.Quad> quads = model.state(eaten);
         for (VoxelFoodModel.Quad quad : quads) {
-            int axis = Math.floorMod(quad.axis(), 3);
-            int next = (axis + 1) % 3;
-            int next2 = (axis + 2) % 3;
-            double[][] corners = new double[4][3];
-            setCorner(corners[0], axis, next, next2, quad.plane(), quad.a(), quad.b());
-            setCorner(corners[1], axis, next, next2, quad.plane(), quad.a() + quad.w(), quad.b());
-            setCorner(corners[2], axis, next, next2, quad.plane(), quad.a() + quad.w(), quad.b() + quad.h());
-            setCorner(corners[3], axis, next, next2, quad.plane(), quad.a(), quad.b() + quad.h());
-            AnimPoint p0 = model.transform(frame, corners[0][0], corners[0][1], corners[0][2], shrink);
-            AnimPoint p1 = model.transform(frame, corners[1][0], corners[1][1], corners[1][2], shrink);
-            AnimPoint p2 = model.transform(frame, corners[2][0], corners[2][1], corners[2][2], shrink);
-            AnimPoint p3 = model.transform(frame, corners[3][0], corners[3][1], corners[3][2], shrink);
+            AnimPoint p0 = corner(frame,quad,quad.a(),quad.b(),shrink);
+            AnimPoint p1 = corner(frame,quad,quad.a()+quad.w(),quad.b(),shrink);
+            AnimPoint p2 = corner(frame,quad,quad.a()+quad.w(),quad.b()+quad.h(),shrink);
+            AnimPoint p3 = corner(frame,quad,quad.a(),quad.b()+quad.h(),shrink);
             if (quad.side() == 1) {
                 face(p0, p1, p2, p3, quad.color());
             } else {
@@ -99,10 +107,12 @@ public final class VanillaFoodAnimation extends ActionRenderer {
         }
     }
 
-    private static void setCorner(double[] target, int axis, int next, int next2, double plane, double a, double b) {
-        target[axis] = plane;
-        target[next] = a;
-        target[next2] = b;
+    private AnimPoint corner(AnimFrame frame,VoxelFoodModel.Quad quad,double a,double b,double scale) {
+        return switch(Math.floorMod(quad.axis(),3)) {
+            case 0 -> model.transform(frame,quad.plane(),a,b,scale);
+            case 1 -> model.transform(frame,b,quad.plane(),a,scale);
+            default -> model.transform(frame,a,b,quad.plane(),scale);
+        };
     }
 
     private void drawTexturedSlab(AnimFrame frame, double shrink) {

@@ -51,6 +51,11 @@ public final class RegionalWeatherMechanics {
                 || r.type()==RegionalWeatherType.RAINSTORM && OceanWeatherProtection.carries(p,ModItems.SIXTY_SECONDS_UMBRELLA)
                 || r.type()==RegionalWeatherType.ASHFALL && OceanEquipment.hazmat(p);
     }
+    /** Only physical cover hides precipitation. Immunity and equipment must not hide the weather. */
+    public static boolean visuallySheltered(ServerLevel l,ServerPlayer p) {
+        var e=sample(l,p).exposure;
+        return e.sealed() || e.refuge() || !l.canSeeSky(p.blockPosition().above());
+    }
     public static void clear(ServerLevel l) {if(!AFFECTED.remove(l)) return;for(var p:l.players()) {speed(p,0);swim(p,0);nightVision(p,false);POSITIONS.remove(p.getUUID());}}
     public static void clearRuntime() {SAMPLES.clear();POSITIONS.clear();NIGHT_VISION.clear();AFFECTED.clear();}
     public static void remove(ServerPlayer p) {speed(p,0);swim(p,0);nightVision(p,false);SAMPLES.remove(p.getUUID());POSITIONS.remove(p.getUUID());}

@@ -239,11 +239,11 @@ public final class SixtySecondsStartCommand {
                                         .executes(c -> islandList(c.getSource())))
                                 .then(literal("unlock")
                                         .requires(source -> source.hasPermission(2))
-                                        .then(argument("id", IntegerArgumentType.integer(0))
+                                        .then(argument("id", IntegerArgumentType.integer())
                                                 .executes(c -> islandUnlock(c.getSource(),
                                                         IntegerArgumentType.getInteger(c, "id")))))
                                 .then(literal("sail")
-                                        .then(argument("id", IntegerArgumentType.integer(0))
+                                        .then(argument("id", IntegerArgumentType.integer())
                                                 .executes(c -> islandSail(c.getSource(),
                                                         IntegerArgumentType.getInteger(c, "id"))))))
                         // 管理员：统一生成 60 秒生物 —— /60s spawn <boss|monster|shark> ...

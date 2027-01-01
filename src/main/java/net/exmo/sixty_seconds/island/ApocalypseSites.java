@@ -55,7 +55,7 @@ final class ApocalypseSites {
         plans.add(plan);
     }
     private static RuinPlan search(SixtySecondsIsland island,IntBinaryOperator terrain,int template,int dx,int dz,int relief,List<RuinPlan> occupied) {
-        var layout=layout(template,island.seed^template);
+        var layout=layout(template,island.seed^template,island.terrainVersion>=10);
         // First use the reserved centre. Remaining attempts avoid an exceptional dock overlap or shoreline cut.
         for(int n=0;n<32;n++) {
             double a=n*Math.PI/4; int r=n==0?0:12+(n/8)*12;
@@ -75,6 +75,9 @@ final class ApocalypseSites {
         return roll<5?SURVIVOR:roll<9?MILITARY:roll<12?BREACHED:-1;
     }
     static RuinPlan.Layout layout(int template,long seed) {
+        return layout(template,seed,false);
+    }
+    static RuinPlan.Layout layout(int template,long seed,boolean furnished) {
         var b=new ApocalypseSites(seed);
         if(template==NUCLEAR) b.nuclear();
         else if(template>=COOLING && template<=SUBSTATION) b.nuclearAnnex(template);
@@ -85,7 +88,66 @@ final class ApocalypseSites {
         else if(template==EVACUATION) b.evacuation();
         else if(template==FROST_STATION) b.frostStation();
         else throw new IllegalArgumentException("Unknown apocalypse template "+template);
+        if(furnished && (template==NUCLEAR || template>=CITY && template<CITY+6)) b.furnish(template);
         return b.p;
+    }
+    private void furnish(int template) {
+        if(template==NUCLEAR) {
+            for(int floor=0;floor<3;floor++) for(int cx:new int[]{-28,22}) {
+                int y=floor*5;
+                // Service racks, cable trenches and grated partitions leave the reactor aisles clear.
+                for(int z:new int[]{-33,-27}) {
+                    fill(cx-13,y,z,cx-9,y+1,z,Blocks.WEATHERED_COPPER);
+                    fill(cx+9,y,z,cx+13,y+1,z,Blocks.POLISHED_ANDESITE);
+                    at(cx+11,y+2,z,Blocks.REDSTONE_LAMP);
+                }
+                stock(cx-12,y,-3,"material",true);stock(cx+10,y,-3,"tool",floor>0);
+            }
+            for(int floor=0;floor<4;floor++) {
+                int y=floor*5;
+                fill(12,y,24,18,y,24,Blocks.SMOOTH_STONE_SLAB);
+                for(int x:new int[]{13,17}) {at(x,y+1,24,panel());at(x,y,26,Blocks.SPRUCE_STAIRS);}
+                stock(30,y,32,"medicine",floor>0);stock(18,y,36,"food",false);
+            }
+        } else {
+            int style=template-CITY;int floors=switch(style) {case 0,5->5;case 1,4->4;case 2->6;default->3;};
+            for(int floor=0;floor<floors;floor++) {
+                int y=floor*5;
+                // Four furnished bays around a wide cross corridor, each with its own doorway.
+                for(int side:new int[]{-1,1}) for(int z:new int[]{-12,8}) {
+                    int x=side*11;
+                    fill(x-5,y,z-5,x+5,y+2,z-5,Blocks.LIGHT_GRAY_CONCRETE);
+                    fill(x-1,y,z-5,x+1,y+1,z-5,Blocks.AIR);
+                    Block use=switch(style) {case 1->Blocks.WHITE_WOOL;case 2->Blocks.BROWN_WOOL;case 4->Blocks.BOOKSHELF;case 5->Blocks.CAULDRON;default->Blocks.CRAFTING_TABLE;};
+                    fill(x-3,y,z-2,x-1,y,z+1,use);
+                    at(x+3,y,z,style==1?Blocks.BREWING_STAND:style==2?Blocks.FURNACE:Blocks.SMITHING_TABLE);
+                    at(x,y+3,z,Blocks.SEA_LANTERN);
+                    stock(x+3,y,z+3,style==1?"medicine":style==2?"food":style==3?"weapon":"material",floor>0);
+                }
+            }
+            // Roof machinery and a stepped silhouette break up the flat rectangular shell.
+            int top=floors*5;
+            fill(-14,top,-13,-8,top+2,-7,Blocks.WEATHERED_COPPER);
+            fill(7,top,5,15,top+1,11,Blocks.POLISHED_ANDESITE);
+            fill(-18,top,-19,-18,top+6,-19,Blocks.IRON_BARS);
+            if(style==1) {
+                // Low emergency wing turns the hospital into a connected, asymmetric compound.
+                fill(-28,0,-9,-28,3,9,Blocks.WHITE_CONCRETE);
+                fill(-28,0,-9,-21,3,-9,Blocks.WHITE_CONCRETE);
+                fill(-28,0,9,-21,3,9,Blocks.WHITE_CONCRETE);
+                fill(-28,4,-9,-21,4,9,Blocks.WEATHERED_COPPER);
+                fill(-28,0,-1,-28,2,1,Blocks.AIR);fill(-21,0,-1,-21,2,1,Blocks.AIR);
+                fill(-26,0,-6,-24,0,-4,Blocks.WHITE_WOOL);at(-24,3,5,Blocks.SEA_LANTERN);
+            } else if(style==4) {
+                // A multi-floor mall atrium keeps perimeter shops and galleries connected.
+                for(int f=1;f<=floors;f++) fill(-4,f*5-1,-6,4,f*5-1,6,Blocks.AIR);
+                fill(-4,top+1,-6,4,top+1,6,Blocks.LIGHT_BLUE_STAINED_GLASS);
+                for(int f=1;f<floors;f++) for(int x:new int[]{-5,5}) fill(x,f*5,-6,x,f*5,6,Blocks.IRON_BARS);
+            } else if(style==0) {
+                fill(-18,top,-15,-9,top+4,-6,Blocks.STONE_BRICKS);
+                fill(-17,top+1,-16,-10,top+3,-16,Blocks.GRAY_STAINED_GLASS);
+            }
+        }
     }
     private void at(int x,int y,int z,Block block) { p.set(new BlockPos(x,y,z),block.defaultBlockState()); }
     private void fill(int x0,int y0,int z0,int x1,int y1,int z1,Block block) {

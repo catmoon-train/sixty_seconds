@@ -647,7 +647,27 @@ public final class SixtySecondsIslandGenerator {
             h = (float) Math.min(4, Math.max(0, normLand * 28));
         if (island.terrainVersion >= 9 && type == SixtySecondsIsland.Type.FLESH_MOUNTAIN)
             h = Math.min(h, 55); // A level ossuary crown sits above the ribbed mountain slopes.
+        if(island.terrainVersion>=10 && type!=SixtySecondsIsland.Type.EVACUATION) {
+            double inland=RegionalRelief.fade(normLand);
+            double ridge=fbm(island.seed^0x5A11E7L,x/92.0,z/92.0,3)*2-1;
+            double detail=fbm(island.seed^0xB14FFL,x/28.0,z/28.0,2)*2-1;
+            boolean industrial=type==SixtySecondsIsland.Type.NUCLEAR || type==SixtySecondsIsland.Type.SUNKEN_CITY;
+            if(industrial) {
+                // Keep the existing plant and city districts on buildable terraces; shape the wider island.
+                double dx=x-island.centerX,dz=z-island.centerZ;
+                double pad=type==SixtySecondsIsland.Type.NUCLEAR?Math.max(Math.abs(dx)/140,Math.abs(dz)/90)
+                        : Math.max(Math.abs(dx)/220,Math.abs(dz+30)/260);
+                h+=(float)((Math.max(0,ridge)*13+detail*2)*inland*RegionalRelief.fade((pad-1)*2));
+            } else if(type!=SixtySecondsIsland.Type.FLESH_MOUNTAIN) {
+                double amplitude=switch(type) {case MARSH,SWAMP,CORAL,SALT_DOCK,QUARANTINE_SHIP->2;case INFERNO,VOLCANIC,CRYSTAL,PLATEAU,MESA->11;default->7;};
+                h=(float)Math.max(0,h+(ridge*amplitude+detail*2)*inland);
+            }
+        }
         return island.seaY + (island.terrainVersion >= 9 ? Math.min(HEIGHT_ABOVE_SEA - 4, (int) h) : (int) h);
+    }
+
+    private static final class RegionalRelief {
+        static double fade(double t) {t=Math.clamp(t,0,1);return t*t*(3-2*t);}
     }
 
     /** 环礁的外坡可超出基准半径和水裙边；区块筛选和逐列采样必须使用同一范围。 */

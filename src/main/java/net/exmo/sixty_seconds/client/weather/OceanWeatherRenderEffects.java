@@ -37,7 +37,7 @@ public final class OceanWeatherRenderEffects {
         var pos=camera.getPosition();
         if(ClientWeatherState.usingRegional()) {
             var r=RegionalWeatherClient.current();
-            return !WeatherVisualConfig.REGIONAL_ENABLED.get() || r==null?0:Math.min(r.at(pos.x,pos.y,pos.z),RegionalWeatherClient.strength())
+            return !WeatherVisualConfig.REGIONAL_ENABLED.get() || r==null?0:Math.min(r.visualAt(pos.x,pos.y,pos.z),RegionalWeatherClient.strength())
                     *WeatherVisualConfig.SKY_TINT_STRENGTH.get().floatValue()*(r.sheltered()?.15F:1);
         }
         float at=OceanWeatherClient.regionStrength(pos.x,pos.y,pos.z);

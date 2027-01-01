@@ -37,7 +37,7 @@ public final class RegionalWeatherParticle extends TextureSheetParticle {
             double radius=spinRadius*(r.type()==RegionalWeatherType.WATERSPOUT?1+age*.005:1-age*.006);
             setPos(r.x()+Math.cos(a)*radius,y+(r.type()==RegionalWeatherType.WATERSPOUT?.13:-.015),r.z()+Math.sin(a)*radius);
         } else {move(xd,yd,zd);if(!streak) {roll+=spray?.004F:.017F;xd+=Math.sin(phase+age*.12)*.0008;}}
-        if(r.at(x,y,z)<=0 || y<r.y()-.1) {remove();return;}
+        if(r.visualAt(x,y,z)<=0 || y<r.y()-.1) {remove();return;}
         alpha=opacity*Math.min(1,Math.min(age/5F,(lifetime-age)/8F))*Math.min(1,RegionalWeatherClient.strength()*2);
         setSpriteFromAge(sprites);
     }

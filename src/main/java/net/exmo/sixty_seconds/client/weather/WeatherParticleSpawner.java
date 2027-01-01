@@ -129,7 +129,7 @@ public final class WeatherParticleSpawner {
                 case GEOTHERMAL_STEAM->{y=r.y()+.3+random.nextDouble()*4;vy=.03;}
                 default->{}
             }
-            if(r.at(x,y,z)<=0 || !client.level.hasChunkAt(BlockPos.containing(x,y,z)) || !client.level.canSeeSky(BlockPos.containing(x,y,z))) continue;
+            if(r.visualAt(x,y,z)<=0 || !client.level.hasChunkAt(BlockPos.containing(x,y,z)) || !client.level.canSeeSky(BlockPos.containing(x,y,z))) continue;
             var particle=client.particleEngine.createParticle(spray?net.exmo.sixty_seconds.registry.ModParticles.REGIONAL_SPRAY:
                     net.exmo.sixty_seconds.registry.ModParticles.REGIONAL_WEATHER.get(r.type().key),x,y,z,vx,vy,vz);
             if(particle!=null) LIVE.add(particle);

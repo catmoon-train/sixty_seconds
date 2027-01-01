@@ -19,7 +19,7 @@ final class OceanLandscapes {
     private OceanLandscapes() {}
     private record LandKey(SixtySecondsIsland island, OceanGeneration world) {}
     private record SeaKey(int x, int z, OceanGeneration world) {}
-    private static final Cache<LandKey, List<RuinPlan>> LAND = CacheBuilder.newBuilder().maximumWeight(300_000)
+    private static final Cache<LandKey, List<RuinPlan>> LAND = CacheBuilder.newBuilder().maximumWeight(600_000)
             .weigher((LandKey key, List<RuinPlan> plans) -> Math.max(1, plans.stream().mapToInt(p -> p.blocks().size()).sum())).build();
     private static final Cache<SeaKey, Optional<RuinPlan>> SEA = CacheBuilder.newBuilder().maximumWeight(150_000)
             .weigher((SeaKey key, Optional<RuinPlan> plan) -> plan.map(p -> Math.max(1, p.blocks().size())).orElse(1)).build();
@@ -35,7 +35,7 @@ final class OceanLandscapes {
             var island = col.island();
             int x = cx + n % 16, z = cz + n / 16;
             long seed = OceanGeneration.mix(island.seed ^ x * 7187L ^ z * 9199L);
-            if ((seed & 31) != 0 || col.surface() <= island.seaY || island.type == null) continue;
+            if (Math.floorMod(seed,island.terrainVersion>=10?9:32) != 0 || col.surface() <= island.seaY || island.type == null) continue;
             if (SixtySecondsIslandGenerator.fbm(island.seed ^ 0x6A55L, x / 21.0, z / 21.0, 2) < .48) continue;
             Block plant = switch (island.type) {
                 case TROPICAL, JUNGLE, RECLAIMED_FARM, EVACUATION -> SHORT_GRASS;
@@ -124,7 +124,9 @@ final class OceanLandscapes {
             var out = new ArrayList<RuinPlan>();
             Recipe recipe = landRecipe(island.type);
             // Natural groups scale with exposed area, while buildings have a much smaller fixed budget.
-            int limit = Math.clamp((int) (Math.PI * island.radius * island.radius / 2300), 2, 56);
+            int limit = world.version()>=10 ? Math.clamp((int)(Math.PI*island.radius*island.radius/850),6,384)
+                    : Math.clamp((int) (Math.PI * island.radius * island.radius / 2300), 2, 56);
+            int blockBudget=0;
             var rng = new Random(OceanGeneration.mix(island.seed ^ 0x1AD5CA9EL));
             for (int n = 0; n < limit * 18 && out.size() < limit; n++) {
                 double angle = rng.nextDouble() * Math.PI * 2;
@@ -146,7 +148,10 @@ final class OceanLandscapes {
                 };
                 long seed = OceanGeneration.mix(island.seed ^ x * 713L ^ z * 917L);
                 var plan = natural(recipe, false, x, z, seed, height, world, RuinPlan.SiteKey.land(island, 300 + out.size()));
-                if (plan != null) out.add(plan);
+                if (plan != null) {
+                    out.add(plan);blockBudget+=plan.blocks().size();
+                    if(world.version()>=10 && blockBudget>=150_000) break;
+                }
             }
             return List.copyOf(out);
         });
@@ -218,7 +223,7 @@ final class OceanLandscapes {
             ground[u + radius][v + radius] = y;
             low = Math.min(low, y); high = Math.max(high, y);
         }
-        if (high - low > (wet ? 9 : 6) || wet && high + h >= world.seaY() - 5) return null;
+        if (high - low > (wet ? 9 : world.version()>=10?12:6) || wet && high + h >= world.seaY() - 5) return null;
         Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
         double phase = (seed & 255) * Math.PI / 128;
         for (int u = -radius; u <= radius; u++) for (int v = -radius; v <= radius; v++) {

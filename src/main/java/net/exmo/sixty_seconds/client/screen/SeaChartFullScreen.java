@@ -38,7 +38,7 @@ public class SeaChartFullScreen extends Screen {
     static {for(var type:RegionalWeatherType.values()) WEATHER_NAMES.put(type,Component.translatable("sea.weather."+type.key));}
     private int mapX,mapY,size,cx,cy,radius,panelX,panelY,panelW,ticks,uploads,textureSerial;
     private int pressX,pressY,buttonY;
-    private boolean following=true,dragging,moved,initialized;
+    private boolean following=true,dragging,moved,initialized,initialScanRequested;
     private static boolean animation=true,showLabels=true;
     private double pressWorldX,pressWorldZ;
     private Button sailButton,returnButton;
@@ -85,7 +85,12 @@ public class SeaChartFullScreen extends Screen {
         if(data.teleportAllowed()) returnButton=addRenderableWidget(Button.builder(text("return"),b->{if(canReturn()) ClientPlayNetworking.send(new SixtySecondsSeaChartReturnC2SPacket());})
                 .bounds(panelX,Math.min(height-55,panelY+173),panelW,20).build());
         updateVisible();
-        if(ticks==0) SixtySecondsClientSeaChart.clearPositions();
+        if(!initialScanRequested) {
+            initialScanRequested=true;
+            SixtySecondsClientSeaChart.clearPositions();
+            if(scan.completed(System.nanoTime()) && Minecraft.getInstance().getConnection()!=null)
+                ClientPlayNetworking.send(new SixtySecondsSeaChartWatchC2SPacket(true));
+        }
     }
     private void overview() {
         if(targets.isEmpty()) return;
@@ -322,6 +327,8 @@ public class SeaChartFullScreen extends Screen {
         if(key==76) {showLabels=!showLabels;return true;}return super.keyPressed(key,scan,modifiers);
     }
     @Override public void removed() {
+        var player=Minecraft.getInstance().player;
+        if(player!=null) net.exmo.sixty_seconds.content.item.SeaChartItem.startRadarCooldown(player);
         if(Minecraft.getInstance().getConnection()!=null) ClientPlayNetworking.send(new SixtySecondsSeaChartWatchC2SPacket(false));
         rasters.close();for(var texture:textures.values()) Minecraft.getInstance().getTextureManager().release(texture);textures.clear();super.removed();
     }

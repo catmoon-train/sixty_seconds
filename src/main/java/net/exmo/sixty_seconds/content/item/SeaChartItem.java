@@ -20,6 +20,15 @@ import java.util.List;
  * </p>
  */
 public class SeaChartItem extends Item {
+    public static final int CLOSE_COOLDOWN_TICKS=6*20;
+    public static void startRadarCooldown(Player player) {
+        player.getCooldowns().addCooldown(net.exmo.sixty_seconds.registry.ModItems.SEA_CHART,CLOSE_COOLDOWN_TICKS);
+        player.getCooldowns().addCooldown(net.exmo.sixty_seconds.registry.ModItems.STAR_MAP,CLOSE_COOLDOWN_TICKS);
+    }
+    public static boolean radarCoolingDown(Player player) {
+        return player.getCooldowns().isOnCooldown(net.exmo.sixty_seconds.registry.ModItems.SEA_CHART)
+                || player.getCooldowns().isOnCooldown(net.exmo.sixty_seconds.registry.ModItems.STAR_MAP);
+    }
 
     /** 静态回调，由客户端设置用于请求海图数据并打开界面。 */
     public static Runnable openScreenCallback = null;
@@ -31,6 +40,7 @@ public class SeaChartItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level world, Player user, InteractionHand hand) {
         ItemStack stack = user.getItemInHand(hand);
+        if(radarCoolingDown(user)) return InteractionResultHolder.fail(stack);
         if (world.isClientSide() && openScreenCallback != null) {
             openScreenCallback.run();
         }

@@ -68,6 +68,11 @@ public record RegionalWeatherRegion(int id,RegionalWeatherType type,double x,dou
         if(!Double.isFinite(px+py+pz)) return 0;
         return strength()*smooth(insideDistance(px,pz)/8)*smooth((48-Math.abs(py-y))/8);
     }
+    /** Rain and atmosphere remain visible above island hills; hazard membership stays unchanged. */
+    public float visualAt(double px,double py,double pz) {
+        if(!Double.isFinite(px+py+pz)) return 0;
+        return strength()*smooth(insideDistance(px,pz)/8)*smooth((128-Math.abs(py-y))/16);
+    }
     public Vec3 force(double px,double py,double pz,boolean boat) {
         float s=Math.min(1,at(px,py,pz));if(s<=0) return Vec3.ZERO;
         if(type.vortex()) {

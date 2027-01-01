@@ -37,8 +37,10 @@ public final class RegionalWeatherDirector {
     }
     public static boolean eventAt(ServerLevel l,double x,double z) {
         for(var r:OceanEventDirector.active(l)) {
+            if(!OceanEventWeather.active(r,OceanEventDirector.clock(l))) continue;
             var at=BlockPos.of(r.getLong("center"));double dx=x-at.getX(),dz=z-at.getZ();
-            if(dx*dx+dz*dz<128*128) return true;
+            int radius=r.getInt("weatherRadius");
+            if(dx*dx+dz*dz<(double)radius*radius) return true;
         }
         return false;
     }
@@ -69,18 +71,24 @@ public final class RegionalWeatherDirector {
         if(type.anchored()) radius=Math.max(32,radius);
         if(type==RegionalWeatherType.WATERSPOUT || type==RegionalWeatherType.WHIRLPOOL) radius=Math.min(radius,64);
         var s=state(l);int id=Math.max(1,s.getInt("nextId"));s.putInt("nextId",id==Integer.MAX_VALUE?1:id+1);
-        int seed=l.random.nextInt();double angle=(seed&0xffff)*Math.PI*2/65536.0;
+        int seed=l.random.nextInt();
+        if(test && type==RegionalWeatherType.REEF_BREAKERS) seed=(seed&~0xffff)|0x8000;
+        double angle=(seed&0xffff)*Math.PI*2/65536.0;
         double speed=type.anchored() || type==RegionalWeatherType.DEAD_CALM || type==RegionalWeatherType.BIOLUMINESCENCE?0
                 :type==RegionalWeatherType.SQUALL_LINE?.25:.05+l.random.nextDouble()*.10;
         double direction=angle+(type==RegionalWeatherType.SQUALL_LINE?Math.PI/2:0);
         var near=nearIsland(l,x,z,256);double y=near==null?OceanGeneration.of(l).seaY()+1:near.seaY+1;
         float peak=(float)Math.min(1.5,1+SixtySecondsDifficulty.get(l)*.025+(near!=null && (near.hardcore || near.level>=4)?.2:0));
-        var r=new RegionalWeatherRegion(id,type,x,y,z,radius,0,life,type.warning,seed,(float)(Math.cos(direction)*speed),(float)(Math.sin(direction)*speed),peak,false);
-        var n=r.save();n.putString("dimension",l.dimension().location().toString());n.putLong("endClock",s.getLong("clock")+life);
+        // Operator previews start fully visible, including before a round starts. Natural warnings remain intact.
+        int warning=test?0:type.warning;
+        int age=test?80:0;
+        if(test) life=Math.min(maxLife,life+age);
+        var r=new RegionalWeatherRegion(id,type,x,y,z,radius,age,life,warning,seed,(float)(Math.cos(direction)*speed),(float)(Math.sin(direction)*speed),peak,false);
+        var n=r.save();n.putString("dimension",l.dimension().location().toString());n.putLong("endClock",s.getLong("clock")+r.remaining());
         n.putBoolean("test",test);
         if(type==RegionalWeatherType.BIOLUMINESCENCE && !test && !SixtySecondsDayCycle.isNight(EncounterState.data(l),EncounterState.source(l).getGameTime())) n.putBoolean("pendingNight",true);
         records(l).put(Integer.toString(id),n);refresh(l);
-        if(!n.getBoolean("pendingNight")) warn(l,r);
+        if(!test && !n.getBoolean("pendingNight")) warn(l,r);
         sync(l,true);return r;
     }
     private static void warn(ServerLevel l,RegionalWeatherRegion r) {
@@ -214,7 +222,7 @@ public final class RegionalWeatherDirector {
         for(var p:l.players()) {
             boolean localEvent=eventAt(l,p.getX(),p.getZ());
             var personalized=list.stream().map(r->r.visibility(r.distanceSquared(p.getX(),p.getZ())<Math.pow(r.radius()+16,2)
-                    && RegionalWeatherMechanics.protectedFrom(l,p,r),localEvent)).toList();
+                    && RegionalWeatherMechanics.visuallySheltered(l,p),localEvent)).toList();
             StringBuilder signature=new StringBuilder(l.dimension().location().toString()).append('/').append(pause);
             for(var r:personalized) signature.append('/').append(r.id()).append(':').append(r.phase()).append(':').append(r.sheltered()).append(':').append(r.suppressed());
             String key=signature.toString();

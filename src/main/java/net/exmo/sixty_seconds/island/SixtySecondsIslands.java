@@ -547,6 +547,7 @@ public final class SixtySecondsIslands {
     public static void setChartWatching(ServerPlayer player, boolean watching) {
         Data data = get(player.serverLevel());
         if (watching) {
+            if(net.exmo.sixty_seconds.content.item.SeaChartItem.radarCoolingDown(player)) return;
             if(SixtySeconds.isOcean(player.serverLevel()) && !player.isCreative() && SixtySecondsMonsterEntity.isValidPrey(player)) {
                 var memory=net.exmo.sixty_seconds.logic.OceanVoyageProgress.memory(player.serverLevel(),net.exmo.sixty_seconds.logic.OceanEventDirector.teamKey(player));
                 boolean changed=false;
@@ -557,7 +558,8 @@ public final class SixtySecondsIslands {
             data.chartLease.put(player.getUUID(),(long)player.server.getTickCount()+220);
             SixtySecondsSeaChartPositionsS2CPacket.send(player);
         } else {
-            data.chartWatchers.remove(player.getUUID());
+            if(data.chartWatchers.remove(player.getUUID()))
+                net.exmo.sixty_seconds.content.item.SeaChartItem.startRadarCooldown(player);
             data.chartLease.remove(player.getUUID());
         }
     }
@@ -1289,6 +1291,7 @@ public final class SixtySecondsIslands {
 
     /** 给一名玩家同步海图（openScreen=true 时客户端直接打开界面）。 */
     public static void syncChart(ServerPlayer player, boolean openScreen) {
+        if(openScreen && net.exmo.sixty_seconds.content.item.SeaChartItem.radarCoolingDown(player)) return;
         SixtySecondsSeaChartS2CPacket.send(player, openScreen);
     }
 

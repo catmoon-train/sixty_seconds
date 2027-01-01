@@ -4,7 +4,7 @@ package net.exmo.sixty_seconds.client.radar;
 public final class RadarScan {
     public static final long PERIOD_NANOS=6_000_000_000L;
     private final long opened;
-    private long turn;
+    private long turn=-1;
     public RadarScan(long opened) {this.opened=opened;}
     public boolean completed(long now) {
         long next=Math.max(0,(now-opened)/PERIOD_NANOS);

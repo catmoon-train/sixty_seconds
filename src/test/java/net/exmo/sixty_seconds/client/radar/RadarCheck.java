@@ -48,18 +48,27 @@ public final class RadarCheck {
         }
         var edge=new RadarIndex<>(List.of(new RadarIndex.Site<>(1,-513,-513,900)));
         require(edge.query(300,-513,1,128).equals(List.of(1)),"large negative-coordinate island dropped");
-        var entries=new ArrayList<SixtySecondsSeaChartS2CPacket.Entry>();entries.add(entry(1,SixtySecondsIsland.Type.NUCLEAR));
+        var entries=new ArrayList<SixtySecondsSeaChartS2CPacket.Entry>();entries.add(entry(-99997,SixtySecondsIsland.Type.NUCLEAR));
         var packet=new SixtySecondsSeaChartS2CPacket(true,true,false,80,3600,entries,true,9,"sixty_seconds:ocean");
         entries.clear();require(packet.islands().size()==1,"packet retained mutable island list");
         var buf=new RegistryFriendlyByteBuf(Unpooled.buffer(),RegistryAccess.EMPTY);
         try {SixtySecondsSeaChartS2CPacket.CODEC.encode(buf,packet);require(packet.equals(SixtySecondsSeaChartS2CPacket.CODEC.decode(buf)),"radar packet round trip");}
         finally {buf.release();}
+        var dispatcher=new com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack>();
+        net.exmo.sixty_seconds.command.SixtySecondsStartCommand.register();
+        for(var callback:net.exmo.sixty_seconds.bridge.fabric.CommandRegistrationCallback.EVENT.invokers())
+            callback.register(dispatcher,null,net.minecraft.commands.Commands.CommandSelection.DEDICATED);
+        var islands=dispatcher.getRoot().getChild("60s").getChild("island");
+        for(String action:List.of("sail","unlock")) {
+            var id=(com.mojang.brigadier.tree.ArgumentCommandNode<?,?>)islands.getChild(action).getChild("id");
+            require(id.getType().parse(new com.mojang.brigadier.StringReader("-99997")).equals(-99997),"negative island id rejected by "+action);
+        }
         var bad=new RegistryFriendlyByteBuf(Unpooled.buffer(),RegistryAccess.EMPTY);
         try {
             bad.writeBoolean(true);bad.writeBoolean(true);bad.writeBoolean(true);bad.writeVarInt(80);bad.writeVarInt(3600);bad.writeVarInt(513);
             rejects(()->SixtySecondsSeaChartS2CPacket.CODEC.decode(bad),"oversized packet accepted");
         } finally {bad.release();}
-        rejects(()->new SixtySecondsSeaChartS2CPacket(true,true,true,80,3600,List.of(),true,10,"sixty_seconds:ocean"),"future terrain accepted");
+        rejects(()->new SixtySecondsSeaChartS2CPacket(true,true,true,80,3600,List.of(),true,SixtySecondsOceanWorldGen.CURRENT_VERSION+1,"sixty_seconds:ocean"),"future terrain accepted");
         rejects(()->new SixtySecondsSeaChartS2CPacket.Entry(1,5,0,0,0,0,Integer.MAX_VALUE,0,true,false,0,false,false),"unbounded island accepted");
         var contacts=new ArrayList<SixtySecondsSeaChartPositionsS2CPacket.Contact>();
         for(var kind:SixtySecondsSeaChartPositionsS2CPacket.Kind.values()) for(var relation:SixtySecondsSeaChartPositionsS2CPacket.Relation.values())
@@ -70,7 +79,7 @@ public final class RadarCheck {
         try {SixtySecondsSeaChartPositionsS2CPacket.CODEC.encode(buf,positions);require(positions.equals(SixtySecondsSeaChartPositionsS2CPacket.CODEC.decode(buf)),"position round trip");}
         finally {buf.release();}
         var scan=new RadarScan(500);
-        require(!scan.completed(500) && !scan.completed(6_000_000_499L),"contacts before completed scan");
+        require(scan.completed(500) && !scan.completed(500) && !scan.completed(6_000_000_499L),"immediate opening scan must run once");
         require(scan.completed(6_000_000_500L) && !scan.completed(6_000_000_501L),"scan repeats during same turn");
         require(scan.completed(90_000_000_500L) && !scan.completed(90_000_000_500L),"stalled GUI catch-up burst");
         var self=SixtySecondsSeaChartPositionsS2CPacket.Relation.SELF;var ally=SixtySecondsSeaChartPositionsS2CPacket.Relation.TEAM;

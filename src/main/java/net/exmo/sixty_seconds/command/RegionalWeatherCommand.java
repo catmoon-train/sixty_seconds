@@ -17,10 +17,14 @@ public final class RegionalWeatherCommand {
     private static int summon(CommandContext<CommandSourceStack> c,int seconds,int radius) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var p=c.getSource().getPlayerOrException();String key=StringArgumentType.getString(c,"type");var type=RegionalWeatherType.find(key);
         if(type==null) {c.getSource().sendFailure(Component.translatable("command.sixty_seconds.regional.unknown",key));return 0;}
-        var r=RegionalWeatherDirector.startTest(p.serverLevel(),type.key,p.getX(),p.getZ(),radius==0?(type.minRadius+type.maxRadius)/2F:radius,seconds*20);
+        float size=Math.clamp(radius==0?(type.minRadius+type.maxRadius)/2F:radius,16,type.maxRadius);
+        if(type.anchored()) size=Math.max(32,size);
+        // Shore-ring previews put the operator in the visible band instead of its empty centre.
+        double x=p.getX()-(type.anchored()?size-12:0);
+        var r=RegionalWeatherDirector.startTest(p.serverLevel(),type.key,x,p.getZ(),size,seconds*20);
         if(r==null) {c.getSource().sendFailure(Component.translatable("command.sixty_seconds.regional.unavailable"));return 0;}
         c.getSource().sendSuccess(()->Component.translatable("command.sixty_seconds.regional.summoned",Component.translatable("sea.weather."+type.key),
-                (int)r.x(),(int)r.z(),(int)r.radius(),r.life()/20,r.warning()/20),true);return 1;
+                (int)r.x(),(int)r.z(),(int)r.radius(),r.remaining()/20,r.warning()/20),true);return 1;
     }
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher,registry,environment)->dispatcher.register(literal("60s")

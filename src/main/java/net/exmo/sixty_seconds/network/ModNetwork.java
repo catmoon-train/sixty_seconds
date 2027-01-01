@@ -31,7 +31,7 @@ public final class ModNetwork {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         // Radar contact snapshots and round pause clocks changed. Both peers must update.
-        PayloadRegistrar registrar = event.registrar("13");
+        PayloadRegistrar registrar = event.registrar("14");
         registrar.playToClient(RoundTimeStopS2CPacket.TYPE,RoundTimeStopS2CPacket.CODEC,(payload,ctx)->handleS2C(payload,ctx));
         registrar.playToClient(RegionalWeatherS2CPacket.TYPE,RegionalWeatherS2CPacket.CODEC,(payload,ctx)->handleS2C(payload,ctx));
         registrar.playToClient(RegionalWeatherPushS2CPacket.TYPE,RegionalWeatherPushS2CPacket.CODEC,(payload,ctx)->handleS2C(payload,ctx));

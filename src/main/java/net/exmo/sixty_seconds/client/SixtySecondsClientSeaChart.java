@@ -55,6 +55,7 @@ public final class SixtySecondsClientSeaChart {
     /** 打开海图界面；无数据/未开启时给聊天提示。 */
     public static void open() {
         Minecraft minecraft = Minecraft.getInstance();
+        if(minecraft.player!=null && net.exmo.sixty_seconds.content.item.SeaChartItem.radarCoolingDown(minecraft.player)) return;
         if (data == null || !data.enabled() || data.islands().isEmpty() || minecraft.level==null
                 || !minecraft.level.dimension().location().toString().equals(data.dimension())) {
             if (minecraft.player != null) {

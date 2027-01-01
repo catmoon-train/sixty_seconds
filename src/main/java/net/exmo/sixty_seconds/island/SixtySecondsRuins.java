@@ -110,7 +110,11 @@ public final class SixtySecondsRuins {
      * 不会混入其它类型的抽取池。
      */
     static List<RuinPlan> plan(SixtySecondsIsland island, OceanGeneration world, IntBinaryOperator terrain) {
-        if (world.version() >= 9 && ApocalypseSites.special(island)) return ApocalypseSites.fixed(island, terrain);
+        if (world.version() >= 9 && ApocalypseSites.special(island)) {
+            var fixed=ApocalypseSites.fixed(island, terrain);
+            return world.version()>=10 && !island.isEvacuation && island.type!=SixtySecondsIsland.Type.EVACUATION
+                    ? populatedSettlement(island,terrain,world,new ArrayList<>(fixed)) : fixed;
+        }
         if (island.isEvacuation || island.type == SixtySecondsIsland.Type.EVACUATION) return List.of();
         if (island.shaped) return settlement(island, terrain, world);
         List<RuinPlan> plans = new ArrayList<>();
@@ -182,7 +186,7 @@ public final class SixtySecondsRuins {
                 tryPlan(island, terrain, plans, ApocalypseSites.FROST_STATION, false, false, false, world.version());
         }
         // 大型建筑占主位，3×3 的幽匿祭坛仍有独立小结构位。旧版保留原先的选址顺序。
-        if (world.version() >= 3 && world.largeSite(island) && plans.isEmpty()) {
+        if (world.version() >= 3 && (world.largeSite(island) || world.version()>=10 && island.level>=4) && plans.isEmpty()) {
             var theme = ExpeditionTheme.land(island, world);
             int template = theme == null ? CoastalSites.POST : theme.land;
             tryPlan(island, terrain, plans, template, false, true, theme != null && ExpeditionTheme.alternate(island, world), world.version());
@@ -239,6 +243,7 @@ public final class SixtySecondsRuins {
     /** A small island gets two small sites, a medium three, a large five, including any major landmark. */
     private static List<RuinPlan> sparseSettlement(SixtySecondsIsland island, IntBinaryOperator terrain,
                                                    OceanGeneration world, List<RuinPlan> plans) {
+        if(world.version()>=10) return populatedSettlement(island,terrain,world,plans);
         int limit = switch (island.size) { case SMALL -> 2; case MEDIUM -> 3; case LARGE -> 5; };
         if (island.type != null && plans.size() < limit)
             tryPlan(island, terrain, plans, 100 + island.type.ordinal(), false, false, false, world.version());
@@ -254,6 +259,23 @@ public final class SixtySecondsRuins {
         }
         for (int n = 1; n < 3 && plans.size() < limit; n++)
             tryPlan(island, terrain, plans, 200 + (first + n) % 3, false, false, false, world.version());
+        return List.copyOf(plans);
+    }
+
+    /** Area-based districts and scattered salvage share the ordinary placement and access validation. */
+    private static List<RuinPlan> populatedSettlement(SixtySecondsIsland island,IntBinaryOperator terrain,
+                                                      OceanGeneration world,List<RuinPlan> plans) {
+        int target=Math.clamp((int)(Math.PI*island.radius*island.radius/9000)+island.level*2,5,36);
+        if(island.type!=null && !ApocalypseSites.special(island))
+            tryPlan(island,terrain,plans,100+island.type.ordinal(),false,false,false,world.version());
+        int[] preferred=PREFERRED.getOrDefault(island.type,SMALL_SITES);
+        for(int t:preferred) {
+            if(plans.size()>=target/2) break;
+            if(t==39 || plans.stream().anyMatch(p->p.template()==t)) continue;
+            tryPlan(island,terrain,plans,t,false,false,false,world.version());
+        }
+        for(int n=0;n<48 && plans.size()<target;n++)
+            tryPlan(island,terrain,plans,400+n,false,false,false,world.version());
         return List.copyOf(plans);
     }
 
@@ -278,13 +300,13 @@ public final class SixtySecondsRuins {
                 : ExpeditionLayout.build(theme, false, seed, alternate, version);
         boolean shore = template < SHORE.length && SHORE[template];
         // 幽匿神殿额外尝试低坡外圈，不为保底穿过邻岛或撤离点。
-        int attempts = fortified ? 224 : template == 39 ? 128 : 64;
+        int attempts = fortified ? 224 : template == 39 || version>=10 ? 128 : 64;
         for (int attempt = 0; attempt < attempts; attempt++) {
             double angle = rng.nextDouble() * Math.PI * 2;
             double dist = island.radius * (shore || attempt >= 64 ? 0.55 + rng.nextDouble() * 0.4 : 0.1 + rng.nextDouble() * 0.7);
             int x = island.centerX + (int) Math.round(Math.cos(angle) * dist);
             int z = island.centerZ + (int) Math.round(Math.sin(angle) * dist);
-            if (island.shaped && !plans.isEmpty() && attempt < 48) {
+            if (version<10 && island.shaped && !plans.isEmpty() && attempt < 48) {
                 // 优先围绕主点布置，支线目标稍远。失败再到全岛换点，保留原地形门槛。
                 BlockPos hub = plans.getFirst().origin();
                 double distance = version >= 8 ? Math.min(island.radius * .8, 34 + rng.nextDouble() * 74)
@@ -330,7 +352,7 @@ public final class SixtySecondsRuins {
                 if (entryHeight < island.seaY || exitHeight < island.seaY || Math.abs(exitHeight - entryHeight) > 1) continue;
             }
             RuinPlan plan = layout.fit(site, template, seed, rotation, x, z, terrain, island.seaY,
-                    fortified && attempt >= 12 ? 8 : 3);
+                    fortified && attempt >= 12 ? 8 : version>=10 && template>=400 ? 5 : 3);
             if (plan != null) {
                 plans.add(plan);
                 return;
@@ -357,7 +379,8 @@ public final class SixtySecondsRuins {
     }
 
     static RuinPlan.Layout layout(int template, long seed, int level, boolean objective, int version) {
-        if (version >= 9 && template >= 300) return ApocalypseSites.layout(template, seed);
+        if(version>=10 && template>=400 && template<448) return IslandOutposts.layout(template-400,seed,level);
+        if (version >= 9 && template >= 300) return ApocalypseSites.layout(template, seed,version>=10);
         if (version >= 8 && template >= 200 && template <= 202) return WastelandSmallSites.common(template - 200, seed, false);
         if (template >= 100) {
             if (version >= 8) return WastelandSmallSites.land(SixtySecondsIsland.Type.values()[template - 100], seed);

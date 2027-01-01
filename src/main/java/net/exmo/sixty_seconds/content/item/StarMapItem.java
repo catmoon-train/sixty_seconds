@@ -32,6 +32,8 @@ public class StarMapItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level world, Player user, InteractionHand hand) {
         ItemStack stack = user.getItemInHand(hand);
+        if(world.dimension().equals(net.exmo.sixty_seconds.SixtySeconds.OCEAN_DIMENSION) && SeaChartItem.radarCoolingDown(user))
+            return InteractionResultHolder.fail(stack);
         if (world.isClientSide() && openScreenCallback != null) {
             openScreenCallback.run();
         }
