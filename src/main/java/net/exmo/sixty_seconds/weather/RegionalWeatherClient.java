@@ -29,6 +29,9 @@ public final class RegionalWeatherClient {
         fade=Math.min(30,fade+1);selected=best;strength=maximum*fade/30F;
     }
     public static List<RegionalWeatherRegion> regions() {return regions;}
+    public static float animationPartial(float partial) {
+        return paused || RoundTimeStopClient.paused() || !Float.isFinite(partial)?0:Math.clamp(partial,0,1);
+    }
     public static RegionalWeatherRegion current() {return selected;}
     public static float strength() {return strength;}
     public static boolean jammed() {

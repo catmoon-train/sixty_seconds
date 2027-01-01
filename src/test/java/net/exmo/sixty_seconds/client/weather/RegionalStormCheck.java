@@ -66,6 +66,11 @@ public final class RegionalStormCheck {
         for(int i=0;i<60;i++) RegionalWeatherClient.tick(r.x()+800,83,r.z(),"sixty_seconds:ocean");
         require(RegionalWeatherClient.current()==null && RegionalWeatherClient.regions().size()==1,"distant storm requires local selection");
         require(RegionalWeatherClient.regions().getFirst().age()==r.age(),"paused cyclone keeps rotating");
+        require(RegionalWeatherClient.animationPartial(.75F)==0,"paused cloud interpolation");
+        RegionalWeatherClient.set(new RegionalWeatherS2CPacket("sixty_seconds:ocean",false,List.of(r)));
+        require(RegionalWeatherClient.animationPartial(.5F)==.5F && RegionalWeatherClient.animationPartial(Float.NaN)==0,"invalid frame interpolation");
+        require(Math.abs(CycloneWeatherField.rotation(r,.5F)-CycloneWeatherField.rotation(r)-.0015)<1e-9,"clouds animate only at tick boundaries");
+        RegionalWeatherClient.set(new RegionalWeatherS2CPacket("sixty_seconds:ocean",true,List.of(r)));
         for(int i=0;i<30;i++) RegionalWeatherClient.tick(r.x()+r.radius()*.28,83,r.z(),"sixty_seconds:ocean");
         require(ClientWeatherState.usingRegional(),"no local eyewall weather");
         RegionalWeatherClient.tick(r.x(),83,r.z(),"sixty_seconds:ocean");

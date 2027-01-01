@@ -22,15 +22,17 @@ public final class RegionalFunnelRenderer {
         int quality=WeatherVisualConfig.FUNNEL_QUALITY.get();
         if(mc.options.particles().get()==ParticleStatus.MINIMAL) quality=0;
         double maxDistance=WeatherVisualConfig.REGIONAL_DISTANCE.get();
+        float partial=mc.isPaused()?0:RegionalWeatherClient.animationPartial(event.getPartialTick().getGameTimeDeltaPartialTick(true));
         for(var r:RegionalWeatherClient.regions()) {
             float strength=Math.min(1,r.strength());if(strength<=.001) continue;
             double distance=Math.sqrt(r.distanceSquared(camera.x,camera.z));
             if(distance>maxDistance*2 || Math.abs(camera.y-r.y())>160) continue;
             float fade=(float)Math.clamp((maxDistance*2-distance)/maxDistance,0,1);
-            poses.pushPose();poses.translate(r.x()-camera.x,r.y()-camera.y,r.z()-camera.z);
+            double motion=r.age()>=r.warning()?partial:0;
+            poses.pushPose();poses.translate(r.x()+r.vx()*motion-camera.x,r.y()-camera.y,r.z()+r.vz()*motion-camera.z);
             var matrix=poses.last().pose();
             if(out==null) out=buffers.getBuffer(LAYER);
-            double time=mc.level.getGameTime()*.045+r.seed()*.001;
+            double time=(r.age()+partial)*.045+r.seed()*.001;
             if(r.type()==RegionalWeatherType.WATERSPOUT) {
                 int q=distance>maxDistance || distance>192?Math.min(quality,1):quality;
                 if(q==0) {

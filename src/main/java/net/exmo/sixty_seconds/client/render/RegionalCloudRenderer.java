@@ -14,7 +14,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.level.material.FogType;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
-/** One extra batched layer. No framebuffer, ray marching, block lookup or chunk loading. */
+/** Batched cloud and rain layers. No framebuffer, ray marching, block lookup or chunk loading. */
 public final class RegionalCloudRenderer {
     private RegionalCloudRenderer() {}
     private static final RenderType LAYER=RenderType.entityTranslucent(SixtySeconds.id("textures/environment/regional_clouds.png"),false);
@@ -27,6 +27,7 @@ public final class RegionalCloudRenderer {
         var buffers=mc.renderBuffers().bufferSource();VertexConsumer out=null;
         int maximum=mc.options.particles().get()==ParticleStatus.MINIMAL?0:WeatherVisualConfig.CLOUD_QUALITY.get();
         double reach=WeatherVisualConfig.CLOUD_DISTANCE.get();
+        float partial=mc.isPaused()?0:RegionalWeatherClient.animationPartial(event.getPartialTick().getGameTimeDeltaPartialTick(true));
         for(var region:RegionalWeatherClient.regions()) {
             if(region.suppressed()) continue;
             float intensity=RegionalCloudMesh.appearance(region);if(intensity<=.001F) continue;
@@ -41,8 +42,9 @@ public final class RegionalCloudRenderer {
             float alpha=intensity*fade*(switch(region.type()) {
                 case DEAD_CALM,BIOLUMINESCENCE->.28F;case SEA_FOG,GEOTHERMAL_STEAM->.52F;default->.82F;
             });
-            poses.pushPose();poses.translate(region.x()-camera.x,region.y()-camera.y,region.z()-camera.z);
-            if(region.type()==RegionalWeatherType.CYCLONE) poses.mulPose(Axis.YP.rotation((float)-CycloneWeatherField.rotation(region)));
+            double motion=region.age()>=region.warning()?partial:0;
+            poses.pushPose();poses.translate(region.x()+region.vx()*motion-camera.x,region.y()-camera.y,region.z()+region.vz()*motion-camera.z);
+            if(region.type()==RegionalWeatherType.CYCLONE) poses.mulPose(Axis.YP.rotation((float)-CycloneWeatherField.rotation(region,partial)));
             var matrix=poses.last().pose();if(out==null) out=buffers.getBuffer(LAYER);
             for(var vertex:mesh.vertices()) out.addVertex(matrix,vertex.x(),vertex.y(),vertex.z())
                     .setColor(red*vertex.shade(),green*vertex.shade(),blue*vertex.shade(),alpha*vertex.alpha())
@@ -50,9 +52,9 @@ public final class RegionalCloudRenderer {
             poses.popPose();
         }
         if(out!=null) RegionalWeatherRenderDistance.flush(buffers,LAYER,reach);
-        renderRain(event,maximum,reach);
+        renderRain(event,maximum,reach,partial);
     }
-    private static void renderRain(RenderLevelStageEvent event,int maximum,double reach) {
+    private static void renderRain(RenderLevelStageEvent event,int maximum,double reach,float partial) {
         var mc=Minecraft.getInstance();if(!WeatherVisualConfig.REGIONAL_RAIN_CURTAINS.get()) return;
         var camera=event.getCamera().getPosition();var poses=event.getPoseStack();
         var buffers=mc.renderBuffers().bufferSource();VertexConsumer out=null;
@@ -63,10 +65,11 @@ public final class RegionalCloudRenderer {
             if(edge>=reach || Math.abs(camera.y-region.y())>256) continue;
             float alpha=region.strength()*(float)Math.clamp((reach-edge)/128,0,1);
             var rain=RegionalStormMesh.rain(region,RegionalCloudMesh.quality(maximum,distance));
-            poses.pushPose();poses.translate(region.x()-camera.x,region.y()-camera.y,region.z()-camera.z);
-            if(region.type()==RegionalWeatherType.CYCLONE) poses.mulPose(Axis.YP.rotation((float)-CycloneWeatherField.rotation(region)));
+            double motion=region.age()>=region.warning()?partial:0;
+            poses.pushPose();poses.translate(region.x()+region.vx()*motion-camera.x,region.y()-camera.y,region.z()+region.vz()*motion-camera.z);
+            if(region.type()==RegionalWeatherType.CYCLONE) poses.mulPose(Axis.YP.rotation((float)-CycloneWeatherField.rotation(region,partial)));
             var matrix=poses.last().pose();if(out==null) out=buffers.getBuffer(RAIN);
-            float scroll=-(region.age()%80)/80F;
+            float scroll=-((region.age()+partial)%80)/80F;
             for(var v:rain) out.addVertex(matrix,v.x(),v.y(),v.z())
                     .setColor(.43F,.55F,.63F,alpha*v.alpha()).setUv(v.u(),v.v()+scroll)
                     .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xe000e0).setNormal(0,1,0);

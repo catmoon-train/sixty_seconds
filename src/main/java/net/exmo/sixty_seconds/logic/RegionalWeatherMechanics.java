@@ -108,9 +108,15 @@ public final class RegionalWeatherMechanics {
                 // Players have priority over the bounded sample of nearby entities. No global entity iteration.
                 var roots=new LinkedHashMap<UUID,Entity>();
                 for(var p:l.players()) if(r.at(p.getX(),p.getY(),p.getZ())>0 && !protectedFrom(l,p,r)) roots.put(p.getRootVehicle().getUUID(),p.getRootVehicle());
-                var box=new AABB(r.x()-r.radius(),r.y()-24,r.z()-r.radius(),r.x()+r.radius(),r.y()+32,r.z()+r.radius());
+                // A wide cyclone must not turn a bounded candidate count into a scan of its whole area.
+                // Rotate one small observation window; every exposed player root was already added above.
+                var observer=players.stream().filter(p->r.at(p.getX(),p.getY(),p.getZ())>0).findFirst().orElse(null);
+                boolean cyclone=r.type()==RegionalWeatherType.CYCLONE;
+                double queryX=cyclone && observer!=null?observer.getX():r.x(),queryZ=cyclone && observer!=null?observer.getZ():r.z();
+                double queryRadius=cyclone?32:r.radius();
+                var box=new AABB(queryX-queryRadius,r.y()-24,queryZ-queryRadius,queryX+queryRadius,r.y()+32,queryZ+queryRadius);
                 var candidates=new ArrayList<Entity>(48);int[] inspected={0};
-                l.getEntities().get(EntityTypeTest.forClass(Entity.class),box,e->{
+                if(!cyclone || observer!=null) l.getEntities().get(EntityTypeTest.forClass(Entity.class),box,e->{
                     if(e.isAlive() && (e.isPickable() || e instanceof LivingEntity) && !(e instanceof LightningBolt) && r.at(e.getX(),e.getY(),e.getZ())>0) candidates.add(e.getRootVehicle());
                     return ++inspected[0]>=96 || candidates.size()>=48?Continuation.ABORT:Continuation.CONTINUE;
                 });

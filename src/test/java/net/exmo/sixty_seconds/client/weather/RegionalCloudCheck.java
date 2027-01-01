@@ -17,7 +17,10 @@ public final class RegionalCloudCheck {
                 require(mesh==RegionalCloudMesh.get(region.predict(20),quality),"moving weather rebuilt cloud mesh");
                 for(var vertex:mesh.vertices()) {
                     require(Float.isFinite(vertex.x()+vertex.y()+vertex.z()+vertex.u()+vertex.v()),"invalid vertex");
-                    require(vertex.y()>=82 && vertex.y()<=120,"cloud detached from sea-relative altitude");
+                    require(vertex.y()>=1 && vertex.y()<=120,"cloud outside sea-relative altitude bounds");
+                    if(type==RegionalWeatherType.SEA_FOG) require(vertex.y()<=16,"sea fog floated at storm-cloud altitude");
+                    if(type==RegionalWeatherType.GEOTHERMAL_STEAM) require(vertex.y()<=45,"steam detached from its surface source");
+                    if(type==RegionalWeatherType.CYCLONE) require(vertex.y()>=82,"cyclone cloud base");
                     require(Math.hypot(vertex.x(),vertex.z())<=radius+24,"cloud exaggerates weather boundary");
                     require(vertex.shade()>=.5 && vertex.shade()<=1,"invalid lighting");
                     if(type==RegionalWeatherType.SQUALL_LINE) {

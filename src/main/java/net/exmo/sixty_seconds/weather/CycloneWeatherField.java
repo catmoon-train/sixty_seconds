@@ -9,6 +9,9 @@ public final class CycloneWeatherField {
     public static double rotation(RegionalWeatherRegion region) {
         return region.angle()+Math.max(0,region.age()-region.warning())*.003;
     }
+    public static double rotation(RegionalWeatherRegion region,float partial) {
+        return rotation(region)+(region.age()>=region.warning()?partial*.003:0);
+    }
     public static double bandAngle(double progress,int arm) {return arm*Math.PI*2/3+progress*3.8;}
     public static double bandRadius(double progress,double radius) {return radius*(.31+.64*progress);}
     public static float intensity(RegionalWeatherRegion region,double x,double z) {

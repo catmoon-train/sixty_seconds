@@ -67,6 +67,9 @@ public final class RegionalCloudMesh {
             }
             double base=82+random.nextDouble()*5,height=12+random.nextDouble()*17;
             if(key.type==RegionalWeatherType.DEAD_CALM || key.type==RegionalWeatherType.BIOLUMINESCENCE) height*=.35;
+            if(key.type==RegionalWeatherType.SEA_FOG) {base=1+random.nextDouble()*2;height=6+random.nextDouble()*7;}
+            if(key.type==RegionalWeatherType.GEOTHERMAL_STEAM) {base=1;height=20+random.nextDouble()*24;}
+            if(key.type==RegionalWeatherType.ASHFALL) {base=60+random.nextDouble()*8;height=24+random.nextDouble()*20;}
             puff(vertices,x,base,z,rx,rz,height,angle,sides);
         }
         if(key.type==RegionalWeatherType.CYCLONE) RegionalStormMesh.appendCycloneClouds(vertices,radius,key.quality);
