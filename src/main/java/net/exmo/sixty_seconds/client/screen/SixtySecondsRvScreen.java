@@ -58,7 +58,8 @@ public class SixtySecondsRvScreen extends Screen {
     }
 
     public SixtySecondsRvScreen(SixtySecondsRvEntity rv) {
-        super(Component.translatable("message.sixty_seconds.sixty_seconds.rv_console_title"));
+        super(Component.translatable(rv.isRescueBoat() ? "screen.sixty_seconds.rescue_boat.console"
+                : "message.sixty_seconds.sixty_seconds.rv_console_title"));
         this.rv = rv;
     }
 
@@ -200,7 +201,7 @@ public class SixtySecondsRvScreen extends Screen {
         for (ItemStack stack : mc.player.getInventory().items) {
             if (stack.getItem() instanceof net.exmo.sixty_seconds.content.item.SixtySecondsRvPartItem partItem) {
                 SixtySecondsRvPart part = partItem.part();
-                if (!installed.contains(part) && seen.add(part)) {
+                if (rv.supportsPart(part) && !installed.contains(part) && seen.add(part)) {
                     out.add(part);
                 }
             }

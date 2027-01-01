@@ -110,6 +110,11 @@ public final class SixtySecondsRecipes {
      */
     public record Recipe(String id, Station station, String techId, boolean needsPower,
             List<Ingredient> inputs, Item output, int outputCount, Supplier<ItemStack> outputFactory) {
+        public boolean availableIn(SixtySecondsTechTree.Mode mode) {
+            return mode.includes(techId) && (mode == SixtySecondsTechTree.Mode.PREVIEW
+                    || (!id.equals("rv_marine_mod") || mode == SixtySecondsTechTree.Mode.NORMAL)
+                    && (!id.equals("rv_land_drive") || mode == SixtySecondsTechTree.Mode.OCEAN));
+        }
     }
 
     private static List<Recipe> recipes;
@@ -1463,6 +1468,9 @@ public final class SixtySecondsRecipes {
         add(list, "rv_marine_mod", Station.LATHE, "rv_upgrade_2", true,
                 List.of(in(steel, 6), in(plastic, 4), in(copper, 4), in(gear, 3)),
                 rvp.get(SixtySecondsRvPart.MARINE_MOD), 1);
+        add(list, "rv_land_drive", Station.LATHE, "rv_upgrade_2", true,
+                List.of(in(steel, 6), in(plastic, 4), in(copper, 4), in(gear, 3)),
+                rvp.get(SixtySecondsRvPart.LAND_DRIVE), 1);
         // ▸ 房车装修-III (rv_upgrade_3)
         add(list, "rv_economy_carburetor", Station.LATHE, "rv_upgrade_3", true,
                 List.of(in(alloy, 2), in(precious, 1), in(chem, 3)),

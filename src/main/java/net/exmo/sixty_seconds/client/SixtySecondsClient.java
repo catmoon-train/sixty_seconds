@@ -428,6 +428,8 @@ public final class SixtySecondsClient {
         event.registerEntityRenderer(ModEntities.SIXTY_SECONDS_CAR,
                 ctx -> new SixtySecondsVehicleRenderer(ctx, SixtySecondsVehicleEntity.Kind.CAR));
         event.registerEntityRenderer(ModEntities.SIXTY_SECONDS_RV, SixtySecondsRvRenderer::new);
+        event.registerEntityRenderer(ModEntities.SIXTY_SECONDS_RESCUE_BOAT,
+                context -> new SixtySecondsRvRenderer(context, true));
         event.registerEntityRenderer(ModEntities.SIXTY_SECONDS_FLYER,
                 ctx -> new SixtySecondsFlyingVehicleRenderer(ctx, SixtySecondsFlyingVehicleEntity.Kind.FLYER));
         event.registerEntityRenderer(ModEntities.SIXTY_SECONDS_HELICOPTER,

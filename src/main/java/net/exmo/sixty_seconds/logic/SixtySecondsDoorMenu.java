@@ -343,10 +343,11 @@ public final class SixtySecondsDoorMenu {
     private static BlockPos rvExitPos(ServerLevel level, SixtySecondsState.Data data, ServerPlayer player,
             BlockPos doorPos) {
         var config = net.exmo.sixty_seconds.config.SixtySecondsConfigStore.current(level).orElse(null);
-        if (config == null || !config.rvEnabled) {
+        if (!net.exmo.sixty_seconds.SixtySeconds.isOcean(level) && (config == null || !config.rvEnabled)) {
             return doorPos;
         }
         SixtySecondsState.TeamData team = data.teams.get(SixtySecondsStatsComponent.KEY.get(player).teamId);
+        if (team == null) return doorPos;
         var rv = SixtySecondsRvSystem.getTeamRv(level, team);
         return rv != null ? rv.blockPosition() : doorPos;
     }

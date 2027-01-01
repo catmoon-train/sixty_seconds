@@ -2,7 +2,7 @@ package net.exmo.sixty_seconds.content.entity;
 
 import java.util.Locale;
 
-/** 房车可装配的二十种模块；物品、服务端状态和管理界面统一使用这一份定义。 */
+/** 队伍载具可装配的模块；物品、服务端状态和管理界面统一使用这一份定义。 */
 public enum SixtySecondsRvPart {
     AUXILIARY_TANK,
     RESERVE_TANK,
@@ -24,7 +24,8 @@ public enum SixtySecondsRvPart {
     NAVIGATION_ARRAY,
     SCOUTING_RADAR,
     EXTRA_SEATS,
-    MARINE_MOD;
+    MARINE_MOD,
+    LAND_DRIVE;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

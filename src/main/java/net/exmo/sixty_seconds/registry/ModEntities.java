@@ -5,6 +5,7 @@ import net.exmo.sixty_seconds.bridge.entity.PlayerBodyEntity;
 import net.exmo.sixty_seconds.content.entity.SixtySecondsFlyingVehicleEntity;
 import net.exmo.sixty_seconds.content.entity.SixtySecondsGrenadeEntity;
 import net.exmo.sixty_seconds.content.entity.SixtySecondsRvEntity;
+import net.exmo.sixty_seconds.content.entity.SixtySecondsRescueBoatEntity;
 import net.exmo.sixty_seconds.content.entity.SixtySecondsSeaVehicleEntity;
 import net.exmo.sixty_seconds.content.entity.SixtySecondsSubmarineEntity;
 import net.exmo.sixty_seconds.content.entity.SixtySecondsVehicleEntity;
@@ -83,6 +84,14 @@ public final class ModEntities {
             });
 
     public static EntityType<SixtySecondsRvEntity> SIXTY_SECONDS_RV;
+    public static EntityType<SixtySecondsRescueBoatEntity> SIXTY_SECONDS_RESCUE_BOAT;
+    public static final DeferredHolder<EntityType<?>, EntityType<SixtySecondsRescueBoatEntity>> HOLD_RESCUE_BOAT =
+            ENTITY_TYPES.register("sixty_seconds_rescue_boat", () -> {
+                SIXTY_SECONDS_RESCUE_BOAT = EntityType.Builder.of(
+                        SixtySecondsRescueBoatEntity::new, MobCategory.MISC)
+                        .sized(4.8f, 3.2f).clientTrackingRange(10).build("sixty_seconds_rescue_boat");
+                return SIXTY_SECONDS_RESCUE_BOAT;
+            });
     public static final DeferredHolder<EntityType<?>, EntityType<SixtySecondsRvEntity>> HOLD_RV =
             ENTITY_TYPES.register("sixty_seconds_rv", () -> {
                 SIXTY_SECONDS_RV = EntityType.Builder.of(SixtySecondsRvEntity::new, MobCategory.MISC)
@@ -276,6 +285,7 @@ public final class ModEntities {
         event.put(SIXTY_SECONDS_MOTORCYCLE, WheelchairEntity.createAttributes().build());
         event.put(SIXTY_SECONDS_CAR, WheelchairEntity.createAttributes().build());
         event.put(SIXTY_SECONDS_RV, WheelchairEntity.createAttributes().build());
+        event.put(SIXTY_SECONDS_RESCUE_BOAT, WheelchairEntity.createAttributes().build());
         event.put(SIXTY_SECONDS_FLYER, SixtySecondsFlyingVehicleEntity.createAttributes().build());
         event.put(SIXTY_SECONDS_HELICOPTER, SixtySecondsFlyingVehicleEntity.createAttributes().build());
         event.put(SIXTY_SECONDS_AIRPLANE, SixtySecondsFlyingVehicleEntity.createAttributes().build());

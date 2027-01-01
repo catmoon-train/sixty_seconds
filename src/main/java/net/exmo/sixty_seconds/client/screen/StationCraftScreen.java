@@ -130,7 +130,7 @@ public class StationCraftScreen extends Screen {
         this.powered = data.powered();
         this.readonly = data.readonly();
         this.mode = data.mode();
-        this.recipes = SixtySecondsRecipes.forStation(station).stream().filter(r -> mode.includes(r.techId())).toList();
+        this.recipes = SixtySecondsRecipes.forStation(station).stream().filter(r -> r.availableIn(mode)).toList();
         // 本站出现过的分类才生成标签（按枚举声明序）
         Set<SixtySecondsRecipes.Category> present = new LinkedHashSet<>();
         for (SixtySecondsRecipes.Category c : SixtySecondsRecipes.Category.values()) {

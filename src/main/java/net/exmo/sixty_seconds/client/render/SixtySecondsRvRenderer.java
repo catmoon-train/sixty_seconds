@@ -13,10 +13,17 @@ public class SixtySecondsRvRenderer
 
     private static final ResourceLocation TEXTURE =
             SixtySeconds.id("textures/entity/sixty_seconds_rv.png");
+    private static final ResourceLocation BOAT_TEXTURE =
+            SixtySeconds.id("textures/entity/sixty_seconds_rescue_boat.png");
     private static final float MODEL_SCALE = 3.2F;
 
     public SixtySecondsRvRenderer(EntityRendererProvider.Context context) {
-        super(context, new SixtySecondsRvModel(SixtySecondsRvModel.createRv().bakeRoot()), 3.0F);
+        this(context, false);
+    }
+
+    public SixtySecondsRvRenderer(EntityRendererProvider.Context context, boolean boat) {
+        super(context, new SixtySecondsRvModel((boat ? SixtySecondsRvModel.createRescueBoat()
+                : SixtySecondsRvModel.createRv()).bakeRoot()), 3.0F);
     }
 
     @Override
@@ -26,7 +33,7 @@ public class SixtySecondsRvRenderer
 
     @Override
     public ResourceLocation getTextureLocation(SixtySecondsRvEntity entity) {
-        return TEXTURE;
+        return entity.isRescueBoat() ? BOAT_TEXTURE : TEXTURE;
     }
 
     @Override

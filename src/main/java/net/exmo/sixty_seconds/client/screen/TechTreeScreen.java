@@ -106,7 +106,7 @@ public class TechTreeScreen extends Screen {
         this.readonly = mode == SixtySecondsTechTree.Mode.PREVIEW;
         techUnlocks.clear();
         for (var recipe : SixtySecondsRecipes.all()) {
-            if (!mode.includes(recipe.techId())) continue;
+            if (!recipe.availableIn(mode)) continue;
             techUnlocks.computeIfAbsent(recipe.techId(), k -> new ArrayList<>())
                     .add(new Unlock(SixtySecondsRecipes.outputStack(recipe), recipe.station()));
         }

@@ -314,7 +314,7 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
     }
 
     public boolean installPart(SixtySecondsRvPart part) {
-        if (installedParts.contains(part) || installedParts.size() >= equipmentSlotCount()) {
+        if (!supportsPart(part) || installedParts.contains(part) || installedParts.size() >= equipmentSlotCount()) {
             return false;
         }
         installedParts.add(part);
@@ -449,7 +449,44 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
         if (hasPart(SixtySecondsRvPart.ALL_TERRAIN_TIRES)) speed *= 1.08F;
         if (hasPart(SixtySecondsRvPart.REINFORCED_SUSPENSION)) speed *= 1.05F;
         if (hasPart(SixtySecondsRvPart.FUEL_INJECTOR)) speed *= 1.06F;
-        return speed;
+        return speed * terrainSpeedMultiplier();
+    }
+
+    public boolean isRescueBoat() {
+        return false;
+    }
+
+    public boolean supportsPart(SixtySecondsRvPart part) {
+        return part != SixtySecondsRvPart.LAND_DRIVE;
+    }
+
+    public boolean canFloatOnWater() {
+        return hasPart(SixtySecondsRvPart.MARINE_MOD);
+    }
+
+    protected float terrainSpeedMultiplier() {
+        return 1.0F;
+    }
+
+    /** 水面下方有水，且水面与船底相接；避免把浅水下的陆地误判为航行。 */
+    public boolean isOnWaterSurface() {
+        BlockPos feet = BlockPos.containing(getX(), getY() - 0.15, getZ());
+        return level().getFluidState(feet).is(FluidTags.WATER)
+                && !level().getFluidState(feet.above()).is(FluidTags.WATER);
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (canFloatOnWater() && isOnWaterSurface() && isControlledByLocalInstance()) {
+            // 沿用普通地面（摩擦系数 0.6）的加速及阻尼，使水面基础航速与房车一致。
+            moveRelative(getSpeed(), input);
+            Vec3 velocity = getDeltaMovement();
+            move(net.minecraft.world.entity.MoverType.SELF, new Vec3(velocity.x, 0.0, velocity.z));
+            setDeltaMovement(velocity.x * 0.546, 0.0, velocity.z * 0.546);
+            fallDistance = 0.0F;
+            return;
+        }
+        super.travel(input);
     }
 
     /**
@@ -612,7 +649,7 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
     public void tick() {
         super.tick();
         // 航海改装：装上后房车可在水面漂浮行驶
-        if (hasPart(SixtySecondsRvPart.MARINE_MOD)) {
+        if (canFloatOnWater()) {
             applyMarineFloat();
         }
         // 客户端：累加车轮旋转 + 破坏状态冒烟
@@ -816,21 +853,24 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
         }
         if (seat < 0) seat = 0; // 兜底
 
+        Vec3 offset = seatOffset(seat).yRot(-getYRot() * (float) Math.PI / 180.0F);
+        Vec3 target = position().add(offset);
+        moveFunction.accept(passenger, target.x, target.y, target.z);
+    }
+
+    protected Vec3 seatOffset(int seat) {
         double offsetX = (seat % 2 == 0) ? 0.7D : -0.7D;
         double offsetY, offsetZ;
         if (seat < 2) {
             // 前座
             offsetY = 0.85D;
-            offsetZ = 0.9D;
+            offsetZ = 3.0D;
         } else {
             // 车顶座（露天，y 抬高到车顶上方）
             offsetY = 3.6D;
             offsetZ = -0.5D;
         }
-        Vec3 offset = new Vec3(offsetX, offsetY, offsetZ)
-                .yRot(-getYRot() * (float) Math.PI / 180.0F);
-        Vec3 target = position().add(offset);
-        moveFunction.accept(passenger, target.x, target.y, target.z);
+        return new Vec3(offsetX, offsetY, offsetZ);
     }
 
     /**

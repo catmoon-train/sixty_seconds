@@ -54,13 +54,25 @@ public final class SixtySecondsSearchZones {
         }
         // 出门 = 直接落在<b>门外那格</b>（穿过门到玩家当前一侧的对面），不再传送到独立探索区；
         // 出门后整片世界自由活动，没有任何限制盒。无门坐标（旧无参调用）时就近取玩家脚下安全点。
-        BlockPos safe = doorPos != null ? doorOutsideSpot(level, doorPos, player.blockPosition())
+        var teamRv = net.exmo.sixty_seconds.logic.SixtySecondsRvSystem.getTeamRv(level, team);
+        var boat = teamRv != null && teamRv.isRescueBoat() && doorPos != null
+                && doorPos.equals(teamRv.blockPosition()) ? teamRv : null;
+        BlockPos safe = boat != null ? boat.blockPosition().above(4)
+                : doorPos != null ? doorOutsideSpot(level, doorPos, player.blockPosition())
                 : findSafeSpot(level, player.blockPosition());
         // confineBox 传 null：SearchZones.tick 不再拽人——这是「空气墙 / 被拉回探索区中心」的根因所在。
         RETURNS.put(player.getUUID(), new ReturnPos(player.getX(), player.getY(), player.getZ(),
                 player.getYRot(), player.getXRot(), null, safe.immutable()));
         player.teleportTo(level, safe.getX() + 0.5D, safe.getY(), safe.getZ() + 0.5D,
                 player.getYRot(), player.getXRot());
+        if (boat != null) {
+            player.teleportTo(level, boat.getX(), boat.getBoundingBox().maxY + 0.1, boat.getZ(),
+                    player.getYRot(), player.getXRot());
+            player.fallDistance = 0;
+            for (int seat = 0; seat < net.exmo.sixty_seconds.content.entity.SixtySecondsRvEntity.RV_SEAT_COUNT; seat++) {
+                if (boat.tryBoardSeat(player, seat)) break;
+            }
+        }
         long now = level.getGameTime();
         boolean night = net.exmo.sixty_seconds.SixtySecondsDayCycle.isNight(data, now);
         stats.exploreCooldownEndTick = now + (night ? RETURN_COOLDOWN_NIGHT_TICKS : RETURN_COOLDOWN_TICKS);

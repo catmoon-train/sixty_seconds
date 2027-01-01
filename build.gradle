@@ -205,6 +205,7 @@ tasks.register('checkResourceText', JavaExec) {
 }
 
 def handoffChecks = [
+        checkVehicles: 'client.render.VehicleModelCheck',
         checkOceanLandscapes: 'island.OceanLandscapeCheck',
         checkOceanExpeditions: 'island.ExpeditionCheck',
         checkOceanRuins: 'island.OceanRuinCheck',
@@ -220,6 +221,9 @@ handoffChecks.each { taskName, entryPoint ->
         dependsOn tasks.named('testClasses')
         classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
         mainClass = 'net.exmo.sixty_seconds.' + entryPoint
+        if (taskName == 'checkVehicles') {
+            args layout.buildDirectory.file('vehicle-art/mesh.txt').get().asFile.absolutePath
+        }
         def outputDirectory = layout.buildDirectory.dir('handoff-tests/' + taskName).get().asFile
         workingDir = outputDirectory
         doFirst { outputDirectory.mkdirs() }
@@ -228,7 +232,7 @@ handoffChecks.each { taskName, entryPoint ->
 }
 tasks.register('checkHandoff') {
     group = 'verification'
-    description = 'Run all nine offline handoff regression entry points.'
+    description = 'Run the offline handoff regression entry points.'
     dependsOn handoffChecks.keySet()
     dependsOn 'checkResourceText', 'checkPerformanceSafety', 'checkCreaturePoses'
 }

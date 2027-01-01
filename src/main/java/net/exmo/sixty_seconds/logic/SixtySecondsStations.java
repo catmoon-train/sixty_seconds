@@ -185,7 +185,7 @@ public final class SixtySecondsStations {
         SixtySecondsState.Data data = SixtySecondsState.get(level);
         SixtySecondsState.TeamData team = data.teams.get(SixtySecondsStatsComponent.KEY.get(player).teamId);
         var mode = SixtySecondsTechTree.mode(level);
-        if (mode == SixtySecondsTechTree.Mode.PREVIEW || !mode.includes(recipe.techId())
+        if (mode == SixtySecondsTechTree.Mode.PREVIEW || !recipe.availableIn(mode)
                 || team == null || team != SixtySecondsTechTree.team(player)) return;
         if (!team.unlockedTech.contains(recipe.techId())) {
             player.displayClientMessage(Component.translatable(

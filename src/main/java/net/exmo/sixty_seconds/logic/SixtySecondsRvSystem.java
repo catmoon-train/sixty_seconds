@@ -15,7 +15,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.AABB;
 import net.exmo.sixty_seconds.SixtySeconds;
 import net.exmo.sixty_seconds.island.SixtySecondsIsland;
@@ -129,26 +128,11 @@ public final class SixtySecondsRvSystem {
         SixtySecondsChunkTickets.releasePrefix(level, "rv/");
         SixtySecondsConfig config = SixtySecondsConfigStore.current(level).orElse(null);
         boolean ocean = SixtySeconds.isOcean(level);
-        // ocean 模式：房车落在各队 1 级港湾岛陆地（避水），回同维度庇护所，不受 rvEnabled 限制
+        // 海洋模式生成救援艇，不受普通模式房车开关限制。
         if (!ocean && (config == null || !config.rvEnabled)) {
             return;
         }
-        // ocean 模式：先为各队计算 1 级港湾岛上的陆地落点（自动搜索、避水），不再依赖手动 rvSpawnPoints
-        if (ocean) {
-            SixtySecondsIslands.Data islandData = SixtySecondsIslands.get(level);
-            List<SixtySecondsIsland> lvl1 = islandData.save.islands.stream()
-                    .filter(i -> i.level == 1).collect(java.util.stream.Collectors.toList());
-            List<SixtySecondsState.TeamData> teams = new ArrayList<>(data.teams.values());
-            RandomSource rng = level.getRandom();
-            for (int i = 0; i < teams.size(); i++) {
-                SixtySecondsState.TeamData team = teams.get(i);
-                if (team.shelterSpawn == null) continue;
-                SixtySecondsIsland island = lvl1.isEmpty() ? null : lvl1.get(i % lvl1.size());
-                if (island == null) continue;
-                BlockPos spot = findIslandRvSpot(level, island, rng);
-                if (spot != null) data.oceanRvSpots.put(team.teamId, spot);
-            }
-        }
+        data.oceanRvSpots.clear();
         ORPHAN_SWEPT.remove(level);
         discardAllRvs(level);
         int index = 0;
@@ -163,10 +147,26 @@ public final class SixtySecondsRvSystem {
                 // 中途重生仍走普通 spawnRv 路径，不会覆盖已保存的燃油量。
                 rv.fillFuel(SixtySecondsDifficulty.initialRvFuelMultiplier(
                         SixtySecondsDifficulty.get(level)));
+                if (ocean) boardStartingTeam(level, team, rv);
             }
             index++;
         }
         SixtySeconds.LOGGER.info("[60s] RV mode: spawned persistent RVs for {} teams.", data.teams.size());
+    }
+
+    /** 海洋开局直接把玩家送上救援艇，避免出生在岛上或水中。 */
+    private static void boardStartingTeam(ServerLevel level, SixtySecondsState.TeamData team, SixtySecondsRvEntity rv) {
+        int seat = 0;
+        for (java.util.UUID uuid : team.members) {
+            net.minecraft.server.level.ServerPlayer player = level.getServer().getPlayerList().getPlayer(uuid);
+            if (player != null) {
+                player.stopRiding();
+                player.teleportTo(level, rv.getX(), rv.getY() + 3.3, rv.getZ(), rv.getYRot(), 0);
+                player.fallDistance = 0;
+                if (seat < SixtySecondsRvEntity.RV_SEAT_COUNT) rv.tryBoardSeat(player, seat++);
+                net.exmo.sixty_seconds.network.SixtySecondsMapZoneS2CPacket.sendClear(player);
+            }
+        }
     }
 
     /** 游戏结束/重置：解除本系统的所有强载区块并清除房车实体与相关状态。 */
@@ -256,6 +256,7 @@ public final class SixtySecondsRvSystem {
                 team.rvLastSafePos = rv.blockPosition();
             }
         }
+        if (rv.canFloatOnWater() && rv.isOnWaterSurface()) team.rvLastSafePos = rv.blockPosition();
     }
 
     /** 整车传回最近安全落点（无安全落点则不动，避免把车扔进未知区）。 */
@@ -263,7 +264,10 @@ public final class SixtySecondsRvSystem {
         if (team.rvLastSafePos == null) {
             return;
         }
-        BlockPos safe = SixtySecondsSearchZones.findSafeSpot(level, team.rvLastSafePos);
+        BlockPos safe = rv.canFloatOnWater() && clearWaterColumn(level, team.rvLastSafePos.getX(),
+                team.rvLastSafePos.getY(), team.rvLastSafePos.getZ())
+                ? team.rvLastSafePos : SixtySecondsSearchZones.findSafeSpot(level, team.rvLastSafePos);
+        if (safe == null) return;
         rv.setDeltaMovement(Vec3.ZERO);
         rv.fallDistance = 0.0F;
         rv.teleportTo(safe.getX() + 0.5, safe.getY(), safe.getZ() + 0.5);
@@ -305,7 +309,8 @@ public final class SixtySecondsRvSystem {
         }
         // 先强制加载目标区块再创建实体（防竞态：实体挂到未加载区块后被移除）
         forceChunksAt(level, team, spawn);
-        SixtySecondsRvEntity rv = ModEntities.SIXTY_SECONDS_RV.create(level);
+        SixtySecondsRvEntity rv = SixtySeconds.isOcean(level)
+                ? ModEntities.SIXTY_SECONDS_RESCUE_BOAT.create(level) : ModEntities.SIXTY_SECONDS_RV.create(level);
         if (rv == null) {
             releaseForced(level, team);
             return null;
@@ -330,7 +335,7 @@ public final class SixtySecondsRvSystem {
         team.rvForcedChunkZ = cur.z;
     }
 
-    /** 刷新点：ocean 模式用各队岛屿陆地落点；否则配置的 {@code rvSpawnPoints[index]} 优先，
+    /** 刷新点：海洋模式使用岛外开阔水面；普通模式配置的 {@code rvSpawnPoints[index]} 优先，
      *  再回退到<b>住宅/避难所墙体之外的地表</b>（房车宽 4.8、高 3.2，绝不能生成在房子内部）。 */
     private static BlockPos resolveSpawn(ServerLevel level, SixtySecondsConfig config,
             SixtySecondsState.Data data, SixtySecondsState.TeamData team, int index) {
@@ -344,11 +349,26 @@ public final class SixtySecondsRvSystem {
 
     private static BlockPos resolveSpawnMeasured(ServerLevel level, SixtySecondsConfig config,
             SixtySecondsState.Data data, SixtySecondsState.TeamData team, int index) {
-        // ocean 模式优先用各队在岛屿陆地上的自动落点（已在 onGameStart 预计算，避水）
-        if (SixtySeconds.isOcean(level) && data.oceanRvSpots.containsKey(team.teamId)) {
+        // 海洋模式独立选址，旧档陆地点失效后重新寻找水面，禁止回退到住宅。
+        if (SixtySeconds.isOcean(level)) {
             BlockPos spot = data.oceanRvSpots.get(team.teamId);
-            BlockPos safe = SixtySecondsSearchZones.findSafeSpot(level, spot);
-            return safe != null ? safe : spot;
+            Map<Long, Boolean> columns = new HashMap<>();
+            if (spot != null && OceanVehicleSpawn.clear(spot.getX(), spot.getZ(),
+                    (x, z) -> columns.computeIfAbsent(colKey(x, z), k -> clearWaterColumn(level, x, spot.getY(), z)))) {
+                return spot;
+            }
+            List<SixtySecondsIsland> starts = SixtySecondsIslands.get(level).save.islands.stream()
+                    .filter(i -> i.level == 1).toList();
+            if (starts.isEmpty()) return null;
+            SixtySecondsIsland island = starts.get(Math.floorMod(index, starts.size()));
+            columns.clear();
+            BlockPos water = OceanVehicleSpawn.find(island.centerX, island.centerZ, island.seaY + 1,
+                    SixtySecondsIslandGenerator.terrainRadius(island), index * 2.399963229728653,
+                    (x, z) -> columns.computeIfAbsent(colKey(x, z), k -> clearWaterColumn(level, x, island.seaY + 1, z))
+                            && data.oceanRvSpots.entrySet().stream().noneMatch(e -> e.getKey() != team.teamId
+                            && e.getValue().distSqr(new BlockPos(x, island.seaY + 1, z)) < 16 * 16));
+            if (water != null) data.oceanRvSpots.put(team.teamId, water);
+            return water;
         }
         if (config != null && config.rvSpawnPoints != null && index < config.rvSpawnPoints.size()
                 && config.rvSpawnPoints.get(index) != null) {
@@ -547,46 +567,19 @@ public final class SixtySecondsRvSystem {
         return below.getFluidState().isEmpty() && !below.getCollisionShape(level, p).isEmpty();
     }
 
-    /** ocean 模式：在岛屿陆地（避水）上找一个双格净空、脚下有支撑的房车落点。 */
-    private static BlockPos findIslandRvSpot(ServerLevel level, SixtySecondsIsland island, RandomSource rng) {
-        for (int a = 0; a < 64; a++) {
-            double ang = rng.nextDouble() * Math.PI * 2.0;
-            double rad = Math.sqrt(rng.nextDouble()) * (island.radius * 0.9);
-            int x = island.centerX + (int) Math.round(Math.cos(ang) * rad);
-            int z = island.centerZ + (int) Math.round(Math.sin(ang) * rad);
-            if (island.shaped ? !SixtySecondsIslands.belongsTo(level, island, new BlockPos(x, island.seaY, z))
-                    : island.distSqr(x, z) > (double) island.radius * island.radius) {
-                continue;
-            }
-            int y = findSurfaceY(level, x, z,
-                    island.seaY + SixtySecondsIslandGenerator.HEIGHT_ABOVE_SEA - 2,
-                    island.seaY - SixtySecondsIslandGenerator.DEPTH_BELOW_SEA);
-            if (y < 0) {
-                continue;
-            }
-            BlockPos feet = new BlockPos(x, y, z);
-            if (!level.getFluidState(feet).isEmpty() || !level.getFluidState(feet.above()).isEmpty()) {
-                continue;
-            }
-            if (!level.getBlockState(feet).isAir() || !level.getBlockState(feet.above()).isAir()) {
-                continue;
-            }
-            return feet;
-        }
-        return null;
-    }
-
-    /** 在 [bottomY, topY] 区间内自顶向下扫描，返回首个「非空气、非流体、有碰撞」方块之上的 Y（脚部站立位）。 */
-    private static int findSurfaceY(ServerLevel level, int x, int z, int topY, int bottomY) {
+    private static boolean clearWaterColumn(ServerLevel level, int x, int y, int z) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int y = topY; y >= bottomY; y--) {
-            p.set(x, y, z);
-            BlockState s = level.getBlockState(p);
-            if (!s.isAir() && s.getFluidState().isEmpty() && !s.getCollisionShape(level, p).isEmpty()) {
-                return y + 1;
-            }
+        p.set(x, y, z);
+        if (!level.getWorldBorder().isWithinBounds(p)) return false;
+        for (int dy = -3; dy < RV_CLEAR_HEIGHT + 1; dy++) {
+            p.set(x, y + dy, z);
+            BlockState state = level.getBlockState(p);
+            if (dy < 0) {
+                if (!state.getFluidState().is(net.minecraft.tags.FluidTags.WATER)
+                        || !state.getCollisionShape(level, p).isEmpty()) return false;
+            } else if (!state.getFluidState().isEmpty() || !state.getCollisionShape(level, p).isEmpty()) return false;
         }
-        return -1;
+        return true;
     }
 
     // ─────────────────────────────────────────────────────────────────
