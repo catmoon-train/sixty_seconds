@@ -1,0 +1,115 @@
+package net.exmo.sixty_seconds.logic;
+
+import net.exmo.sixty_seconds.component.SixtySecondsStatsComponent;
+import net.exmo.sixty_seconds.registry.ModItems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.phys.Vec3;
+import java.util.*;
+
+/** Weather mechanics have independent pulses and final-unit budgets, including late entrants. */
+public final class OceanWeatherMechanics {
+    private OceanWeatherMechanics() {}
+    public static int cap(int danger,String stat) {
+        boolean high=danger>=2;
+        return switch(stat) {case "health"->high?25:15;case "pollution"->high?20:10;case "sanity"->high?15:8;default->high?10:5;};
+    }
+    public static int reserve(CompoundTag e,String stat,int request,int maximum) {
+        int n=Math.max(0,Math.min(request,maximum-e.getInt(stat)));
+        e.putInt(stat,e.getInt(stat)+n);return n;
+    }
+    public static boolean pulse(long elapsed,int period,int warning,int active) {
+        return Math.floorMod(elapsed,period)>=warning && Math.floorMod(elapsed,period)<warning+active;
+    }
+    public static void tick(ServerLevel l,UUID id,CompoundTag r,long now) {
+        if(!OceanEventDirector.valid(l,id) || !OceanEventWeather.allowed(r.getString("weather"),r.getInt("type")) || !OceanEventWeather.active(r,now)) return;
+        if(OceanEventWeather.globalHazard(l)) {r.putBoolean("weatherStopped",true);return;}
+        String profile=r.getString("weather");
+        if(profile.equals("phosphor_fog")) return;
+        Vec3 center=Vec3.atCenterOf(BlockPos.of(r.getLong("center")));
+        int danger=OceanEventDefinition.get(r.getInt("type")).danger();
+        long elapsed=now-r.getLong("weatherFrom");
+        var moved=new HashSet<UUID>();
+        for(var p:l.players()) {
+            if(!net.exmo.sixty_seconds.entity.SixtySecondsMonsterEntity.isValidPrey(p) || p.distanceToSqr(center)>r.getInt("weatherRadius")*r.getInt("weatherRadius")) continue;
+            String key="exposure/"+p.getUUID();var e=r.getCompound(key);
+            if(e.isEmpty()) {e.putLong("entered",now);r.put(key,e);p.displayClientMessage(Component.translatable("sea.weather.enter",OceanEventWeather.advice(profile)),false);}
+            if(now-e.getLong("entered")<400) continue;
+            var protection=OceanWeatherProtection.sample(l,p,r);
+            if(OceanWeatherProtection.protects(profile,protection)) continue;
+            boolean protectedUmbrella=Set.of("acid_rain","pollution_rain","poison_rain","slime_rain").contains(profile) && OceanWeatherProtection.carries(p,ModItems.SIXTY_SECONDS_UMBRELLA);
+            if(protectedUmbrella) continue;
+            var stats=SixtySecondsStatsComponent.KEY.get(p);
+            switch(profile) {
+                case "countercurrent_gust","tidal_surge" -> {
+                    // A fixed gap on the upwind side is always navigable. One push per boat, not per passenger.
+                    double angle=r.getInt("seed")*.01;
+                    Vec3 wind=new Vec3(Math.sin(angle),0,Math.cos(angle));
+                    if(p.position().subtract(center).dot(wind)<-12) continue;
+                    Entity vehicle=p.getRootVehicle();
+                    if(!moved.add(vehicle.getUUID()) || !pulse(elapsed,240,100,100)) continue;
+                    Vec3 velocity=vehicle.getDeltaMovement(),side=wind.scale(.035);
+                    if(velocity.horizontalDistanceSqr()<.20) {vehicle.setDeltaMovement(velocity.add(side));vehicle.hurtMarked=true;}
+                }
+                case "ferro_magnetic_squall","electromagnetic_storm" -> {
+                    p.getPersistentData().putLong("60sScannerNoise",l.getGameTime()+40);
+                    if(now%200==0) drain(stats,e,"sanity",1,cap(danger,"sanity"));
+                }
+                case "static_sea_fog","thunderstorm","spark_rain" -> {
+                    // Charge circles are fixed to the apparatus; leaving the marked circle evades the release.
+                    Vec3 charge=center.add(Math.floorMod(r.getInt("seed"),2)==0?12:-12,0,8);
+                    if(elapsed%240<60 && now%60==0) p.displayClientMessage(Component.translatable("sea.play.discharge",(int)charge.x,(int)charge.z),true);
+                    if(pulse(elapsed,240,100,20) && p.position().distanceToSqr(charge)<5*5) damage(p,e,3,cap(danger,"health"));
+                }
+                case "brine_steam_veil" -> {
+                    if(now%240==0) p.displayClientMessage(Component.translatable("sea.play.steam_warning"),true);
+                    if(pulse(elapsed,240,100,60) && p.distanceToSqr(center)<18*18) {
+                        damage(p,e,2,cap(danger,"health"));drain(stats,e,"thirst",1,cap(danger,"thirst"));
+                    }
+                }
+                case "rime_sea_fog","cold_snap","frost_rain" -> {
+                    if(now%200==0) {
+                        drain(stats,e,"hunger",1,cap(danger,"hunger"));
+                        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,40,0,false,false,false));
+                    }
+                }
+                case "echo_rain" -> {
+                    if(now%160==0) {
+                        int signal=Math.floorMod(r.getInt("seed"),3)+1;
+                        p.displayClientMessage(Component.translatable("sea.play.signal",signal),false);
+                        p.playNotifySound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(),net.minecraft.sounds.SoundSource.AMBIENT,.3F,.7F+signal*.15F);
+                        drain(stats,e,"sanity",1,cap(danger,"sanity"));
+                    }
+                }
+                case "oil_vapor","smog","acid_fog","spore_fog","toxic_spore","ash_fall","ember_storm","salt_squall","pollution_rain","acid_rain" -> {
+                    if(now%200==0) {
+                        int add=p.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.SIXTY_SECONDS_HAZMAT_SUIT)?1:2;
+                        int n=reserve(e,"pollution",add,cap(danger,"pollution"));stats.pollution=Math.min(100,stats.pollution+n);
+                    }
+                }
+                case "hail","crystal_storm" -> {
+                    if(now%240==0) {e.putLong("impactAt",now+100);e.putLong("impactPos",p.blockPosition().asLong());p.displayClientMessage(Component.translatable("sea.play.impact_warning"),true);}
+                    if(e.contains("impactAt") && now>=e.getLong("impactAt")) {
+                        if(p.blockPosition().distSqr(BlockPos.of(e.getLong("impactPos")))<9) damage(p,e,3,cap(danger,"health"));e.remove("impactAt");
+                    }
+                }
+                case "heat_wave","fire_rain" -> {if(now%200==0) drain(stats,e,"thirst",1,cap(danger,"thirst"));}
+                default -> {if(now%200==0) drain(stats,e,"sanity",1,cap(danger,"sanity"));}
+            }
+            stats.sync();
+        }
+    }
+    private static void damage(ServerPlayer p,CompoundTag e,int request,int cap) {
+        int remaining=Math.max(0,cap-e.getInt("health"));
+        if(remaining==0) return;
+        int actual=SixtySecondsHealthSystem.applyEnvironmentalInjury(p,request,remaining);
+        e.putInt("health",e.getInt("health")+actual);
+    }
+    private static void drain(SixtySecondsStatsComponent s,CompoundTag e,String stat,int n,int cap) {
+        int amount=reserve(e,stat,n,cap);
+        switch(stat) {case "hunger"->s.hunger=Math.max(15,s.hunger-amount);case "thirst"->s.thirst=Math.max(15,s.thirst-amount);default->s.sanity=Math.max(0,s.sanity-amount);}
+    }
+}

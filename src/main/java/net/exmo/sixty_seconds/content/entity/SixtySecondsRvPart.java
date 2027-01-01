@@ -25,7 +25,11 @@ public enum SixtySecondsRvPart {
     SCOUTING_RADAR,
     EXTRA_SEATS,
     MARINE_MOD,
-    LAND_DRIVE;
+    LAND_DRIVE,
+    SEALED_FILTER_CABIN,
+    SHIELDED_CABIN,
+    THERMAL_CABIN,
+    INSULATED_CABIN;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

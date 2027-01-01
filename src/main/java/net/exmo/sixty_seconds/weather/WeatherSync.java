@@ -29,6 +29,7 @@ public final class WeatherSync {
 
     private WeatherSync() {
     }
+    public static void clearRuntime() {FORCED.clear();CLEAR_AT.clear();}
 
     /** 向维度内所有玩家广播天气类型（null 表示清除对应槽位）。forced=true 为指令预览，false 为自然事件。 */
     public static void send(ServerLevel level, SixtySecondsEventSystem.EventType type, boolean forced) {
@@ -79,9 +80,11 @@ public final class WeatherSync {
 
     /** 玩家登录补发（若当前有指令强制天气）。 */
     public static void resend(ServerPlayer player) {
+        var active = SixtySecondsEventSystem.activeEventType(player.serverLevel());
+        ServerPlayNetworking.send(player, new WeatherS2CPacket(active == null ? (byte)-1 : (byte)active.ordinal(), false));
         Forced forced = FORCED.get(player.serverLevel());
         if (forced != null) {
             ServerPlayNetworking.send(player, new WeatherS2CPacket((byte) forced.type.ordinal(), true));
-        }
+        } else ServerPlayNetworking.send(player, new WeatherS2CPacket((byte)-1, true));
     }
 }

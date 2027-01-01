@@ -30,6 +30,7 @@ public final class OceanEventVesselRenderer extends EntityRenderer<OceanEventVes
         boolean near=e.distanceToSqr(net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition())<48*48;
         model.detail(near);
         model.animate(e.sceneKind(),near?e.tickCount+partial:0);
+        model.objectives(e);
         model.renderToBuffer(pose,buffers.getBuffer(model.renderType(getTextureLocation(e))),light,OverlayTexture.NO_OVERLAY,-1);
         pose.popPose();super.render(e,yaw,partial,pose,buffers,light);
     }

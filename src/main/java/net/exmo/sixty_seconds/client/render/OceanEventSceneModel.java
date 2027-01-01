@@ -240,7 +240,19 @@ public final class OceanEventSceneModel extends EntityModel<OceanEventVesselEnti
                 if(kind==OceanSceneKind.PLATFORM) {for(int s:new int[]{-1,1}) b.box(4,s*10,9,8,.4F,15,.4F);b.box(13,0,17,0,25,.6F,25);}
             }
         }
+        var mechanism=b.root.addOrReplaceChild("mechanism",CubeListBuilder.create(),PartPose.offset(0,24,0));
+        mechanism.addOrReplaceChild("cargo",CubeListBuilder.create().texOffs(8,8).addBox(-3,-12,-3,6,5,6),PartPose.ZERO);
+        mechanism.addOrReplaceChild("valve",CubeListBuilder.create().texOffs(8+4*0,8+128).addBox(-2,-1,-.3F,4,2,.6F),PartPose.offset(0,-8,-5));
+        mechanism.addOrReplaceChild("seals",CubeListBuilder.create().texOffs(8+128,8+256)
+                .addBox(-5,-10,-4.5F,.35F,9,9).addBox(4.65F,-10,-4.5F,.35F,9,9),PartPose.ZERO);
         return LayerDefinition.create(b.mesh,512,512);
+    }
+    public void objectives(OceanEventVesselEntity e) {
+        var mechanism=root.getChild("mechanism");
+        mechanism.getChild("cargo").y=-e.mechanismOffset()*8;
+        mechanism.getChild("valve").zRot=(3-e.pressure())*1.2F;
+        mechanism.getChild("seals").visible=e.objectiveStep()<2;
+        mechanism.visible=e.node()==0 && e.sceneKind()!=OceanSceneKind.FAUNA;
     }
     public void animate(OceanSceneKind kind,float age) {
         if(detail.hasChild("radar")) detail.getChild("radar").yRot=age*.025F;

@@ -333,12 +333,20 @@ public final class SixtySecondsNpcSpawner {
      */
     public static int countNpcs(ServerLevel level) {
         int count = 0;
-        for (net.minecraft.world.entity.Entity entity : level.getAllEntities()) {
+        for (var id : NPC_INDEX.getOrDefault(level,java.util.Set.of())) {
+            var entity=level.getEntity(id);
             if (entity instanceof SixtySecondsNpcEntity npc && npc.isAlive() && !npc.isEditorPreview()) {
                 count++;
             }
         }
         return count;
+    }
+    private static final Map<ServerLevel,java.util.Set<java.util.UUID>> NPC_INDEX=new WeakHashMap<>();
+    public static void indexJoined(ServerLevel level,net.minecraft.world.entity.Entity e) {
+        if(e instanceof SixtySecondsNpcEntity) NPC_INDEX.computeIfAbsent(level,k->new java.util.HashSet<>()).add(e.getUUID());
+    }
+    public static void indexLeft(ServerLevel level,net.minecraft.world.entity.Entity e) {
+        var set=NPC_INDEX.get(level);if(set!=null) set.remove(e.getUUID());
     }
 
     /**

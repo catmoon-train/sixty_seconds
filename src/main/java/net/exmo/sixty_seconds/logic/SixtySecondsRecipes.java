@@ -1479,6 +1479,14 @@ public final class SixtySecondsRecipes {
         add(list, "rv_land_drive", Station.LATHE, "rv_upgrade_2", true,
                 List.of(in(steel, 6), in(plastic, 4), in(copper, 4), in(gear, 3)),
                 rvp.get(SixtySecondsRvPart.LAND_DRIVE), 1);
+        add(list, "rv_sealed_filter_cabin", Station.LATHE, "rv_upgrade_2", true,
+                List.of(in(plastic, 6), in(clothRoll, 4), in(chem, 3)), rvp.get(SixtySecondsRvPart.SEALED_FILTER_CABIN), 1);
+        add(list, "rv_shielded_cabin", Station.LATHE, "rv_upgrade_2", true,
+                List.of(in(steel, 8), in(copper, 4), in(elec, 3)), rvp.get(SixtySecondsRvPart.SHIELDED_CABIN), 1);
+        add(list, "rv_thermal_cabin", Station.LATHE, "rv_upgrade_2", true,
+                List.of(in(clothRoll, 6), in(plastic, 3), in(copper, 2)), rvp.get(SixtySecondsRvPart.THERMAL_CABIN), 1);
+        add(list, "rv_insulated_cabin", Station.LATHE, "rv_upgrade_2", true,
+                List.of(in(plastic, 8), in(wire, 4), in(steel, 2)), rvp.get(SixtySecondsRvPart.INSULATED_CABIN), 1);
         // ▸ 房车装修-III (rv_upgrade_3)
         add(list, "rv_economy_carburetor", Station.LATHE, "rv_upgrade_3", true,
                 List.of(in(alloy, 2), in(precious, 1), in(chem, 3)),

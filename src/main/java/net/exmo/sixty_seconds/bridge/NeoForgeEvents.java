@@ -47,6 +47,29 @@ public final class NeoForgeEvents {
     }
 
     @SubscribeEvent
+    public static void onOceanActorTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {
+        var entity=event.getEntity();
+        if(!(entity.level() instanceof ServerLevel level)) return;
+        net.exmo.sixty_seconds.logic.OceanWeatherProtection.tickMount(entity);
+        net.exmo.sixty_seconds.logic.OceanMountedEquipment.tick(level,entity);
+        if(entity.tickCount%20==0 && entity.getPersistentData().hasUUID(net.exmo.sixty_seconds.logic.OceanEventDirector.EVENT)
+                && !net.exmo.sixty_seconds.logic.OceanEventDirector.managedAlive(level,entity)) entity.discard();
+    }
+
+    @SubscribeEvent
+    public static void onOceanMount(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
+        if(event.getEntity() instanceof ServerPlayer p && event.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND
+                && net.exmo.sixty_seconds.logic.OceanWeatherProtection.install(p,event.getTarget())) {
+            event.setCancellationResult(InteractionResult.SUCCESS);event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onOceanActorDrops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) {
+        if(event.getEntity().getPersistentData().hasUUID(net.exmo.sixty_seconds.logic.OceanEventDirector.EVENT)) event.getDrops().clear();
+    }
+
+    @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent event) {
         for (CommandRegistrationCallback callback : CommandRegistrationCallback.EVENT.invokers()) {
             callback.register(event.getDispatcher(), event.getBuildContext(), event.getCommandSelection());
@@ -191,6 +214,7 @@ public final class NeoForgeEvents {
                 net.exmo.sixty_seconds.logic.SixtySecondsDifficulty.applyToMob(mob);
             }
             OceanPopulation.joined(level, event.getEntity());
+            net.exmo.sixty_seconds.logic.SixtySecondsNpcSpawner.indexJoined(level,event.getEntity());
             for (ServerEntityEvents.Load listener : ServerEntityEvents.ENTITY_LOAD.invokers()) {
                 listener.onLoad(event.getEntity(), level);
             }
@@ -200,6 +224,12 @@ public final class NeoForgeEvents {
     @SubscribeEvent
     public static void onEntityLeave(EntityLeaveLevelEvent event) {
         if (event.getLevel() instanceof ServerLevel level) OceanPopulation.left(level, event.getEntity());
+        if (event.getLevel() instanceof ServerLevel level) net.exmo.sixty_seconds.logic.SixtySecondsNpcSpawner.indexLeft(level,event.getEntity());
+        if(event.getLevel() instanceof ServerLevel level && event.getEntity() instanceof LivingEntity living && living.getHealth()<=0
+                && living.getPersistentData().hasUUID(net.exmo.sixty_seconds.logic.OceanEventDirector.EVENT)) {
+            var record=net.exmo.sixty_seconds.logic.OceanEventDirector.record(level,living.getPersistentData().getUUID(net.exmo.sixty_seconds.logic.OceanEventDirector.EVENT));
+            if(record.hasUUID("objectiveBoss") && record.getUUID("objectiveBoss").equals(living.getUUID())) record.putBoolean("bossDefeated",true);
+        }
     }
 
     @SubscribeEvent
@@ -280,6 +310,9 @@ public final class NeoForgeEvents {
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
+        net.exmo.sixty_seconds.weather.WeatherSync.clearRuntime();
+        net.exmo.sixty_seconds.logic.OceanEventWeather.clearRuntime();
+        net.exmo.sixty_seconds.logic.SixtySecondsEventSystem.clearRuntime();
         // 先重置 RUNNING 标志，否则重进存档时 onPlayerJoin 检查 !RUNNING 为 false，不会触发 resume
         SixtySecondsMod.RUNNING = false;
         net.exmo.sixty_seconds.logic.SixtySecondsSaveManager.resetRuntimeState();

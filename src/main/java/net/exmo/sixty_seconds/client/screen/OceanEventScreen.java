@@ -24,16 +24,23 @@ public final class OceanEventScreen extends Screen {
         if(data.completed()>=data.total()) {
             addRenderableWidget(Button.builder(Component.translatable(data.claimed()?"sea.ui.finished":"sea.ui.claim"),b->send(2,0))
                     .bounds(x+12,bottom,w-24,20).build());
-        } else if(data.operation()==OceanEventDefinition.Operation.DECODE.ordinal()) {
-            for(int i=0;i<3;i++) {int choice=i;addRenderableWidget(Button.builder(Component.translatable("sea.ui.code",i+1),b->send(0,choice))
+        } else if(data.operation()==OceanEventDefinition.Operation.DECODE.ordinal() || data.operation()==OceanEventDefinition.Operation.VALVE.ordinal() || data.operation()==OceanEventDefinition.Operation.SORT.ordinal() || data.operation()==OceanEventDefinition.Operation.TRADE.ordinal()) {
+            String label=data.operation()==OceanEventDefinition.Operation.TRADE.ordinal()?"sea.play.buy":data.operation()==OceanEventDefinition.Operation.VALVE.ordinal()?"sea.play.control":data.operation()==OceanEventDefinition.Operation.SORT.ordinal()?"sea.play.compartment":"sea.ui.code";
+            for(int i=0;i<3;i++) {int choice=i;addRenderableWidget(Button.builder(Component.translatable(label,i+1),b->send(0,choice))
                     .bounds(x+12+i*(w-24)/3,bottom,(w-30)/3,20).build());}
-        } else if(data.operation()==OceanEventDefinition.Operation.CHOOSE.ordinal() || data.operation()==OceanEventDefinition.Operation.NEGOTIATE.ordinal()) {
-            addRenderableWidget(Button.builder(Component.translatable("sea.ui.accept"),b->send(0,0)).bounds(x+12,bottom,(w-30)/2,20).build());
-            addRenderableWidget(Button.builder(Component.translatable("sea.ui.alternative"),b->send(0,1)).bounds(x+18+(w-30)/2,bottom,(w-30)/2,20).build());
+        } else if(data.operation()==OceanEventDefinition.Operation.CHOOSE.ordinal() || data.operation()==OceanEventDefinition.Operation.NEGOTIATE.ordinal() || data.operation()==OceanEventDefinition.Operation.ESCORT.ordinal() || data.operation()==OceanEventDefinition.Operation.RESCUE.ordinal() || data.operation()==OceanEventDefinition.Operation.REPAIR.ordinal() || data.operation()==OceanEventDefinition.Operation.POWER.ordinal() || data.operation()==OceanEventDefinition.Operation.OBSERVE.ordinal() && (data.event()==64 || data.event()==65)) {
+            boolean negotiation=data.operation()==OceanEventDefinition.Operation.NEGOTIATE.ordinal() && data.event()>=41 && data.event()<=50;
+            boolean escort=data.operation()==OceanEventDefinition.Operation.ESCORT.ordinal();
+            boolean lure=data.operation()==OceanEventDefinition.Operation.OBSERVE.ordinal() && (data.event()==64 || data.event()==65);
+            addRenderableWidget(Button.builder(Component.translatable(negotiation?"sea.play.fight":escort?"sea.play.escort":"sea.ui.accept"),b->send(0,0)).bounds(x+12,bottom,(w-30)/2,20).build());
+            addRenderableWidget(Button.builder(Component.translatable(lure?"sea.play.lure":negotiation?(data.event()==49?"sea.play.ransom":"sea.play.negotiate"):escort?"sea.play.report":"sea.ui.alternative"),b->send(0,1)).bounds(x+18+(w-30)/2,bottom,(w-30)/2,20).build());
         } else addRenderableWidget(Button.builder(Component.translatable("sea.ui.proceed"),b->send(0,0)).bounds(x+12,bottom,w-24,20).build());
         addRenderableWidget(Button.builder(Component.translatable("sea.ui.shelter"),b->send(1,0)).bounds(x+12,bottom+24,(w-30)/2,20).build());
         addRenderableWidget(Button.builder(Component.translatable("sea.ui.leave"),b->send(3,0)).bounds(x+18+(w-30)/2,bottom+24,(w-30)/2,20).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"),b->onClose()).bounds(x+12,bottom+48,w-24,20).build());
+        if(data.event()<41 || data.event()>50) {
+            addRenderableWidget(Button.builder(Component.translatable("sea.play.exterior_only"),b->send(4,0)).bounds(x+12,bottom+48,(w-30)/2,20).build());
+            addRenderableWidget(Button.builder(Component.translatable("gui.done"),b->onClose()).bounds(x+18+(w-30)/2,bottom+48,(w-30)/2,20).build());
+        } else addRenderableWidget(Button.builder(Component.translatable("gui.done"),b->onClose()).bounds(x+12,bottom+48,w-24,20).build());
     }
     @Override public void render(GuiGraphics g,int mx,int my,float partial) {
         g.fill(x,y,x+w,y+panelHeight,0xf018242a);g.renderOutline(x,y,w,panelHeight,0xff809e9b);

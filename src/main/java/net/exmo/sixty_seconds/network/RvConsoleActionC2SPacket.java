@@ -26,6 +26,8 @@ public record RvConsoleActionC2SPacket(int entityId, int action, int partOrdinal
     public static final int ACTION_REMOVE = 1;
     public static final int ACTION_UPGRADE = 2;
     public static final int ACTION_BOARD = 3;
+    public static final int ACTION_HATCH = 4;
+    public static final int ACTION_ANCHOR = 5;
 
     public static final Type<RvConsoleActionC2SPacket> ID = new Type<>(SixtySeconds.id("rv_console_action"));
     public static final StreamCodec<RegistryFriendlyByteBuf, RvConsoleActionC2SPacket> CODEC =
@@ -54,10 +56,21 @@ public record RvConsoleActionC2SPacket(int entityId, int action, int partOrdinal
         }
         // 游戏未启动时房车尚未归属队伍（teamId = -1），canUse 会拒绝所有控制台操作，
         // 因此未启动（INACTIVE）相位放行，允许提前安装改装板/加油等准备。
-        if (!canUseNow(rv, player)) {
+        if (!player.isAlive() || player.distanceToSqr(rv) > 144 || !canUseNow(rv, player)) {
             return;
         }
         switch (payload.action()) {
+            case ACTION_ANCHOR -> {
+                if(rv.getPersistentData().contains("60sAnchorAt")) {
+                    rv.getPersistentData().remove("60sAnchorAt");
+                    net.exmo.sixty_seconds.logic.OceanEventGameplay.give(player,new ItemStack(ModItems.SEA_ANCHOR.get()));
+                    feedback(player,"sea.play.anchor_recovered",ChatFormatting.GREEN);
+                } else feedback(player,"sea.play.anchor_absent",ChatFormatting.GRAY);
+            }
+            case ACTION_HATCH -> {
+                rv.setWeatherHatchClosed(!rv.weatherHatchClosed());
+                feedback(player, rv.weatherHatchClosed() ? "sea.play.hatch_closed" : "sea.play.hatch_open", ChatFormatting.GREEN);
+            }
             case ACTION_UPGRADE -> {
                 if (rv.tryUpgrade(player)) {
                     feedback(player, "message.sixty_seconds.sixty_seconds.rv_upgrade_ok",

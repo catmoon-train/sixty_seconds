@@ -1,0 +1,66 @@
+package net.exmo.sixty_seconds.logic;
+
+import net.minecraft.nbt.CompoundTag;
+import java.util.*;
+import java.util.random.RandomGenerator;
+
+/** Candidate policy is shared by runtime selection, diagnostics and simulation. */
+public final class OceanEventPolicy {
+    private OceanEventPolicy() {}
+    public record Context(int day, boolean pve, boolean weather, boolean major, boolean ocean,
+                          int participants, int equipment, int depth, int islandTheme) {}
+
+    public static String rejection(OceanEventDefinition d, Context c, CompoundTag team) {
+        if (d.minDay() > c.day()) return "min_day";
+        if (c.day() <= 3 && (d.danger() > 0 || d.harmfulWeather())) return "early_protection";
+        if (!c.pve() && (d.danger() > 0 || d.steps().stream().anyMatch(s->s.operation()==OceanEventDefinition.Operation.COMBAT))) return "pve_disabled";
+        if (d.harmfulWeather() && !c.weather()) return "weather_quota";
+        if (c.major() && (d.danger() >= 2 || d.harmfulWeather())) return "nearby_threat";
+        if (!c.ocean() && (d.danger() >= 2 || d.hasWeather())) return "expedition_pool";
+        if (OceanEventRules.recent(team, c.day(), d.id())) return "recent_type";
+        if (d.danger() >= 2 && team.contains("majorDay") && c.day() - team.getInt("majorDay") <= 2) return "major_cooldown";
+        if (d.danger() >= 2 && c.equipment() < 2 && c.participants() < 2) return "equipment";
+        if (Set.of(2,8,18,34,67,70,78,100).contains(d.id()) && c.depth() < 8) return "water_depth";
+        if (d.id() == 29 && (team.getInt("rescues") == 0 || team.getInt("repaid") >= team.getInt("rescues"))) return "no_rescue_debt";
+        return "";
+    }
+
+    public static int weight(OceanEventDefinition d, Context c, CompoundTag team) {
+        int last = team.getInt("categoryDay" + d.category());
+        int pity = Math.min(3, Math.max(0, c.day() - last) / 3);
+        int theme = c.islandTheme()>=0 && c.islandTheme() == d.category() ? 2 : 1;
+        return (10 + pity * 3) * theme;
+    }
+
+    public static OceanEventDefinition choose(Context c, CompoundTag team, RandomGenerator random) {
+        var groups = new ArrayList<List<OceanEventDefinition>>();
+        boolean rareWindow = random.nextDouble() < .05;
+        int sum = 0;int[] groupWeights=new int[10];
+        for (int category = 0; category < 10; category++) {
+            var pool = new ArrayList<OceanEventDefinition>();
+            for (var d : OceanEventDefinition.all()) if (d.category() == category
+                    && rejection(d, c, team).isEmpty() && (d.danger() < 3 || rareWindow)) pool.add(d);
+            groups.add(pool);
+            int absent=Math.min(3,Math.max(0,c.day()-team.getInt("categoryDay"+category))/3);
+            groupWeights[category]=OceanEventDefinition.WEIGHTS[category]*(10+absent*3);
+            if (!pool.isEmpty()) sum += groupWeights[category];
+        }
+        if (sum == 0) return null;
+        int group = random.nextInt(sum);
+        for (int i = 0; i < groups.size(); i++) if (!groups.get(i).isEmpty()) {
+            if (group >= groupWeights[i]) { group -= groupWeights[i]; continue; }
+            var pool = groups.get(i);
+            int total = pool.stream().mapToInt(d -> weight(d, c, team)).sum(), roll = random.nextInt(total);
+            for (var d : pool) { roll -= weight(d, c, team); if (roll < 0) return d; }
+        }
+        return null;
+    }
+
+    public static int crewCap(Context c) { return Math.min(OceanEventRules.aliveCap(c.day()), 2 + Math.max(0, c.participants() - 1)); }
+    public static void consume(CompoundTag team, int day, OceanEventDefinition d, long now) {
+        OceanEventRules.consume(team, day, d.id(), now);
+        team.putInt("categoryDay" + d.category(), day);
+        if (d.danger() >= 2) team.putInt("majorDay", day);
+        if (d.harmfulWeather()) team.putInt("weatherDay", day);
+    }
+}

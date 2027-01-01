@@ -37,11 +37,30 @@ public class SixtySecondsGrenadeEntity extends NoHeavyWaterInfluencedThrowableIt
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
+        if(getPersistentData().getBoolean("60sNpcGrenade")) {
+            if(net.exmo.sixty_seconds.logic.OceanEventDirector.managedAlive(serverLevel,this)) {
+                for(var p:serverLevel.players()) if(p.distanceToSqr(position())<9
+                        && net.exmo.sixty_seconds.entity.SixtySecondsMonsterEntity.isValidPrey(p)
+                        && !net.exmo.sixty_seconds.island.IslandEncounters.protectedWater(serverLevel,p.blockPosition())
+                        && !net.exmo.sixty_seconds.logic.SixtySecondsAreaLevels.isSafeZone(serverLevel,p.blockPosition())
+                        && serverLevel.clip(new net.minecraft.world.level.ClipContext(position(),p.getEyePosition(),net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                                net.minecraft.world.level.ClipContext.Fluid.NONE,this)).getType()==HitResult.Type.MISS)
+                    net.exmo.sixty_seconds.logic.SixtySecondsHealthSystem.applyNpcInjury(p,getPersistentData().getInt("60sNpcInjury"));
+                if(net.exmo.sixty_seconds.logic.AiWorkBudget.take(serverLevel,net.exmo.sixty_seconds.logic.TickWorkBudget.Work.PARTICLE_PACKET))
+                    serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION,getX(),getY(),getZ(),1,0,0,0,0);
+            }
+            discard();return;
+        }
         // 爆炸参数取自实体携带的手雷物品（半径/对怪伤害/对玩家健康伤害/点燃/致盲）
         if (this.getItem().getItem() instanceof SixtySecondsGrenadeItem grenade) {
             ServerPlayer thrower = this.getOwner() instanceof ServerPlayer owner ? owner : null;
             grenade.explode(serverLevel, this.position(), thrower);
         }
         this.discard();
+    }
+
+    @Override public void tick() {
+        super.tick();
+        if(!level().isClientSide() && getPersistentData().getBoolean("60sNpcGrenade") && tickCount>100) discard();
     }
 }

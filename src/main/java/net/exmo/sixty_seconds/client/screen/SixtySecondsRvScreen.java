@@ -40,6 +40,7 @@ public class SixtySecondsRvScreen extends Screen {
     private int panelY;
     private int panelW;
     private int panelH;
+    private Button weatherHatchButton;
     /** 本帧渲染出的可点击行（安装/卸下热区），供 mouseClicked 命中判定。 */
     private final List<Row> rows = new ArrayList<>();
     /** 本帧渲染出的座位热区（选座上车），供 mouseClicked 命中判定。 */
@@ -74,12 +75,19 @@ public class SixtySecondsRvScreen extends Screen {
                 Component.translatable("message.sixty_seconds.sixty_seconds.rv_upgrade"),
                 b -> send(RvConsoleActionC2SPacket.ACTION_UPGRADE, 0))
                 .bounds(panelX + panelW - 90, panelY + 44, 76, 18).build());
+        weatherHatchButton = addRenderableWidget(Button.builder(Component.translatable("sea.play.close_hatch"),
+                b -> send(RvConsoleActionC2SPacket.ACTION_HATCH, 0))
+                .bounds(panelX + 14, panelY + panelH - 26, 120, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("sea.play.weigh_anchor"),
+                b -> send(RvConsoleActionC2SPacket.ACTION_ANCHOR, 0))
+                .bounds(panelX + 142, panelY + panelH - 26, 90, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
-                .bounds(this.width / 2 - 40, panelY + panelH - 26, 80, 20).build());
+                .bounds(panelX + panelW - 94, panelY + panelH - 26, 80, 20).build());
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        weatherHatchButton.setMessage(Component.translatable(rv.weatherHatchClosed() ? "sea.play.open_hatch" : "sea.play.close_hatch"));
         super.render(g, mouseX, mouseY, partialTick);
         if (rv.isRemoved()) {
             onClose();

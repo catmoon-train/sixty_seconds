@@ -105,6 +105,8 @@ public final class OceanPopulation {
         mob.addTag(OceanCreatureSpawner.NATURAL_OCEAN_TAG);
         EncounterState.mark(level, mob);
         if (!level.addFreshEntity(mob)) return false;
+        if(major(mob)) for(var p:level.players()) if(p.distanceToSqr(mob)<160*160)
+            OceanEventDirector.ledger(level,p).putInt("majorDay",EncounterState.data(level).dayNumber);
         String group = mob instanceof OceanTitanEntity ? "titan" : mob instanceof OceanSeaMonsterEntity sea
                 && sea.isSeafloorBoss() ? "deep" : null;
         if (group != null) EncounterState.own(level, mob, group + "/" + level.dimension().location());

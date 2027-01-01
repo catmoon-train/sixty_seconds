@@ -144,8 +144,60 @@ public final class SixtySecondsEventSystem {
     }
 
     public static void tick(ServerLevel level) {
+        restoreRuntime(level);
+        try { tickRuntime(level); } finally { saveRuntime(level); }
+    }
+
+    private static net.minecraft.nbt.CompoundTag weatherState(ServerLevel level) {
+        var book = EncounterState.book(level);
+        if (!book.contains("globalWeather")) book.put("globalWeather", new net.minecraft.nbt.CompoundTag());
+        return book.getCompound("globalWeather");
+    }
+
+    private static final Map<ServerLevel, net.minecraft.nbt.CompoundTag> RESTORED = new WeakHashMap<>();
+
+    private static void restoreRuntime(ServerLevel level) {
+        if (RESTORED.get(level) == EncounterState.book(level)) return;
+        RESTORED.put(level, EncounterState.book(level));
+        ACTIVE.remove(level); SCHEDULED.remove(level); DAILY_WEATHER_DECISION_DAY.remove(level);
+        var saved = weatherState(level);
+        if (saved.contains("decisionDay")) DAILY_WEATHER_DECISION_DAY.put(level, saved.getInt("decisionDay"));
+        var decisions = EncounterState.book(level).getCompound("weatherDecisions");
+        var schedule = new java.util.HashMap<Integer, EventType>();
+        for (String key : decisions.getAllKeys()) try {
+            int day = Integer.parseInt(key);
+            if (day >= EncounterState.data(level).dayNumber && day != saved.getInt("decisionDay")) {
+                String type = decisions.getString(key);
+                schedule.put(day, type.equals("clear") ? null : EventType.valueOf(type));
+            }
+        } catch (IllegalArgumentException ignored) {}
+        SCHEDULED.put(level, schedule);
+        long remaining = GlobalWeatherState.remaining(saved,OceanEventDirector.clock(level));
+        if (remaining > 0 && remaining <= 20 * 60 * 10) try {
+            EventType type = EventType.valueOf(saved.getString("type"));
+            if (allowedOnDay(type, EncounterState.data(level).dayNumber)) {
+                ACTIVE.put(level, new Active(type, level.getGameTime() + remaining));
+                net.exmo.sixty_seconds.weather.WeatherSync.send(level, type, false);
+                if(isRainEventType(type) && saved.getBoolean("rainOwned")) {
+                    OceanWorldRain.observe(level,saved);
+                    if(saved.getBoolean("rainOwned")) OceanWorldRain.resume(level,saved,remaining,type==EventType.THUNDERSTORM);
+                }
+            }
+        } catch (IllegalArgumentException ignored) {}
+        if(!ACTIVE.containsKey(level)) OceanWorldRain.release(level,saved);
+    }
+
+    private static void saveRuntime(ServerLevel level) {
+        var saved = weatherState(level);
+        var active = ACTIVE.get(level);
+        GlobalWeatherState.capture(saved,active==null?null:active.type.name(),active==null?0:active.endTick-level.getGameTime(),
+                OceanEventDirector.clock(level),DAILY_WEATHER_DECISION_DAY.get(level));
+    }
+
+    private static void tickRuntime(ServerLevel level) {
         long now = level.getGameTime();
         Active active = ACTIVE.get(level);
+        OceanWorldRain.observe(level,weatherState(level));
         if (active != null) {
             if (now >= active.endTick) {
                 endEvent(level, active);
@@ -213,10 +265,11 @@ public final class SixtySecondsEventSystem {
     private static void startEvent(ServerLevel level, EventType type, long now) {
         // 前三天只接受晴朗；特殊海上天气有独立来源接口，永不进此随机池。
         if(!allowedOnDay(type,EncounterState.data(level).dayNumber)) return;
+        if (type != EventType.AIRDROP && !OceanEventDirector.reserveGlobalWeather(level)) return;
         switch (type) {
             case POLLUTION_RAIN -> {
                 ACTIVE.put(level, new Active(type, now + SixtySecondsBalance.POLLUTION_RAIN_DURATION));
-                level.setWeatherParameters(0, SixtySecondsBalance.POLLUTION_RAIN_DURATION, true, false);
+
             }
             case SMOG -> {
                 ACTIVE.put(level, new Active(type, now + SixtySecondsBalance.SMOG_DURATION));
@@ -259,7 +312,7 @@ public final class SixtySecondsEventSystem {
             case HAIL -> {
                 ACTIVE.put(level, new Active(type, now + SixtySecondsBalance.HAIL_DURATION));
                 // 冰雹时设为雨天
-                level.setWeatherParameters(20 * 60 * 6, 0, true, false);
+
             }
             case BLOOD_MOON -> {
                 ACTIVE.put(level, new Active(type, now + SixtySecondsBalance.BLOOD_MOON_DURATION));
@@ -272,7 +325,7 @@ public final class SixtySecondsEventSystem {
             }
             case THUNDERSTORM -> {
                 ACTIVE.put(level, new Active(type, now + SixtySecondsBalance.EVENT_BASE_DURATION));
-                level.setWeatherParameters(0, SixtySecondsBalance.EVENT_BASE_DURATION, true, true);
+
             }
             case TIDAL_SURGE -> {
                 ACTIVE.put(level, new Active(type, now + SixtySecondsBalance.EVENT_BASE_DURATION));
@@ -304,27 +357,28 @@ public final class SixtySecondsEventSystem {
             // ── 第三批：雨类天气（下雨型，可被雨伞抵御）──
             case ACID_RAIN -> {
                 ACTIVE.put(level, new Active(type, now + SixtySecondsBalance.ACID_RAIN_DURATION));
-                level.setWeatherParameters(0, SixtySecondsBalance.ACID_RAIN_DURATION, true, false);
+
             }
             case POISON_RAIN -> {
                 ACTIVE.put(level, new Active(type, now + SixtySecondsBalance.POISON_RAIN_DURATION));
-                level.setWeatherParameters(0, SixtySecondsBalance.POISON_RAIN_DURATION, true, false);
+
             }
             case FROST_RAIN -> {
                 ACTIVE.put(level, new Active(type, now + SixtySecondsBalance.FROST_RAIN_DURATION));
-                level.setWeatherParameters(0, SixtySecondsBalance.FROST_RAIN_DURATION, true, false);
+
             }
             case SLIME_RAIN -> {
                 ACTIVE.put(level, new Active(type, now + SixtySecondsBalance.SLIME_RAIN_DURATION));
-                level.setWeatherParameters(0, SixtySecondsBalance.SLIME_RAIN_DURATION, true, false);
+
             }
             case SPARK_RAIN -> {
                 ACTIVE.put(level, new Active(type, now + SixtySecondsBalance.SPARK_RAIN_DURATION));
-                level.setWeatherParameters(0, SixtySecondsBalance.SPARK_RAIN_DURATION, true, false);
+
             }
             case AIRDROP -> airdrop(level); // 瞬发，不进 ACTIVE
         }
         if (type != EventType.AIRDROP) {
+            if(isRainEventType(type)) OceanWorldRain.begin(level,weatherState(level),ACTIVE.get(level).endTick-now,type==EventType.THUNDERSTORM);
             net.exmo.sixty_seconds.weather.WeatherSync.send(level, type, false);
         }
     }
@@ -342,7 +396,9 @@ public final class SixtySecondsEventSystem {
             if (stats.downed || stats.monster) {
                 continue;
             }
-            boolean inHome = isInHome(player, data, stats.teamId) || !level.canSeeSky(player.blockPosition().above());
+            if(OceanWeatherProtection.protects(active.type.name().toLowerCase(java.util.Locale.ROOT),
+                    OceanWeatherProtection.sample(level,player,new net.minecraft.nbt.CompoundTag()))) continue;
+            boolean inHome = isInHome(player, data, stats.teamId);
             switch (active.type) {
                 case POLLUTION_RAIN -> {
                     if (inHome || (!SixtySecondsSearchZones.isInSearchZone(player) && level.dimension()!=net.exmo.sixty_seconds.SixtySeconds.OCEAN_DIMENSION) || hasUmbrella(player)
@@ -351,7 +407,7 @@ public final class SixtySecondsEventSystem {
                     }
                     // 无伞淋污雨：每 10 秒结算一次（增速较旧版 2/秒 已降 65%）
                     if (now % (20 * 10) == 0) {
-                        addPollution(level, stats, SixtySecondsBalance.POLLUTION_RAIN_GAIN_PER_10S);
+                        addPollution(player, stats, SixtySecondsBalance.POLLUTION_RAIN_GAIN_PER_10S);
                     }
                 }
                 case SMOG -> {
@@ -364,7 +420,7 @@ public final class SixtySecondsEventSystem {
                     }
                     // 每 2 秒结算一次（增速较旧版 1/秒 已降 50%）
                     if (now % (20 * 2) == 0) {
-                        addPollution(level, stats, SixtySecondsBalance.SMOG_POLLUTION_PER_2S);
+                        addPollution(player, stats, SixtySecondsBalance.SMOG_POLLUTION_PER_2S);
                     }
                 }
                 case COLD_SNAP -> {
@@ -381,15 +437,15 @@ public final class SixtySecondsEventSystem {
                 case ACID_FOG -> {
                     // 酸雾：每10秒掉1点健康 + 1点污染；室内或防毒面具免疫
                     if (!inHome && !hasGasMask(player) && now % (20 * 10) == 0) {
-                        player.hurt(player.damageSources().magic(), 1.0F);
-                        addPollution(level, stats, 1);
+                        SixtySecondsHealthSystem.applyEnvironmentalInjury(player, 5);
+                        addPollution(player, stats, 1);
                     }
                 }
                 case ELECTROMAGNETIC_STORM -> {
                     if(inHome) continue;
                     // 电磁风暴：全员虚弱 + 理智下降 + 怪物获得强化
                     if (!player.hasEffect(MobEffects.WEAKNESS)) {
-                        player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0, false, false, false));
+                        player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0, false, false, false));
                     }
                     if (now % (20 * 15) == 0) {
                         stats.sanity = Math.max(0, stats.sanity - 3);
@@ -403,7 +459,7 @@ public final class SixtySecondsEventSystem {
                     player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 0,
                             false, false, false));
                     if (!inHome && now % (20 * 8) == 0) {
-                        player.hurt(player.damageSources().generic(), 0.5F);
+                        SixtySecondsHealthSystem.applyEnvironmentalInjury(player, 2);
                     }
                     if (now % (20 * 10) == 0) {
                         stats.sanity = Math.max(0, stats.sanity - 2);
@@ -414,7 +470,7 @@ public final class SixtySecondsEventSystem {
                     if(inHome) continue;
                     // 热浪：全员虚弱 + 口渴消耗加速
                     if (!player.hasEffect(MobEffects.WEAKNESS)) {
-                        player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0, false, false, false));
+                        player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0, false, false, false));
                     }
                     // 每 5 秒额外消耗口渴
                     if (now % (20 * 10) == 0) {
@@ -460,7 +516,7 @@ public final class SixtySecondsEventSystem {
                     if(inHome || player.getVehicle()!=null || !player.isInWater()) continue;
                     // 潮涌：靠近水体者被水流冲击并溺水扣血（海洋主题）
                     if (now % (20 * 3) == 0 && isNearWater(level, player)) {
-                        player.hurt(player.damageSources().drown(), 2.0F);
+                        SixtySecondsHealthSystem.applyEnvironmentalInjury(player, 10);
                         player.push(0.0, 0.5, 0.0);
                         player.displayClientMessage(
                                 Component.translatable("message.sixty_seconds.sixty_seconds.event_tidal_surge_hit")
@@ -488,11 +544,11 @@ public final class SixtySecondsEventSystem {
                 case ASH_FALL -> {
                     // 火山灰：户外无防毒面具者缓慢污染 + 每 10 秒窒息扣血
                     if (!inHome && !hasGasMask(player) && now % (20 * 3) == 0) {
-                        addPollution(level, stats, 1);
+                        addPollution(player, stats, 1);
                     }
                     // 窒息：仅户外且无防毒面具者，每 10 秒扣 1 点生命（不会直接致死）
                     if (!inHome && !hasGasMask(player) && now % (20 * 10) == 0) {
-                        player.hurt(player.damageSources().generic(), 1.0F);
+                        SixtySecondsHealthSystem.applyEnvironmentalInjury(player, 5);
                         player.displayClientMessage(Component.translatable(
                                 "message.sixty_seconds.sixty_seconds.event_ash_fall_hit").withStyle(ChatFormatting.GRAY), true);
                     }
@@ -502,7 +558,7 @@ public final class SixtySecondsEventSystem {
                     if (inHome) continue;
                     if (now % (20 * 10) == 0) {
                         player.setRemainingFireTicks(60);
-                        player.hurt(player.damageSources().onFire(), 1.0F);
+                        SixtySecondsHealthSystem.applyEnvironmentalInjury(player, 5);
                         player.displayClientMessage(Component.translatable(
                                 "message.sixty_seconds.sixty_seconds.event_fire_rain_hit").withStyle(ChatFormatting.GOLD), true);
                     }
@@ -511,7 +567,7 @@ public final class SixtySecondsEventSystem {
                     // 水晶风暴：户外玩家每 8 秒被冰晶切割 + 缓慢
                     if (inHome) continue;
                     if (now % (20 * 8) == 0) {
-                        player.hurt(player.damageSources().generic(), 1.5F);
+                        SixtySecondsHealthSystem.applyEnvironmentalInjury(player, 8);
                         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0, false, false, false));
                     }
                 }
@@ -519,7 +575,7 @@ public final class SixtySecondsEventSystem {
                     // 剧毒孢子：户外玩家每 10 秒获得 5 秒中毒 I；防毒面具免疫
                     if (inHome || hasGasMask(player)) continue;
                     if (now % (20 * 20) == 0) {
-                        player.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0, false, false, false));
+                        player.addEffect(new MobEffectInstance(MobEffects.POISON, 40, 0, false, false, false));
                     }
                 }
                 case SOLAR_FLARE -> {
@@ -535,8 +591,8 @@ public final class SixtySecondsEventSystem {
                     // 灵魂风：户外玩家虚弱 + 反胃 + 掉理智；室内或防毒面具（隔绝怨气）免疫
                     if (inHome || hasGasMask(player)) continue;
                     if (now % (20 * 6) == 0) {
-                        player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 0, false, false, false));
-                        player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 100, 0, false, false, false));
+                        player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0, false, false, false));
+                        player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 40, 0, false, false, false));
                         stats.sanity = Math.max(0, stats.sanity - 2);
                         stats.sync();
                     }
@@ -546,7 +602,7 @@ public final class SixtySecondsEventSystem {
                     if (inHome) continue;
                     if (now % (20 * 4) == 0) {
                         if (!hasGasMask(player)) {
-                            addPollution(level, stats, 1);
+                            addPollution(player, stats, 1);
                         }
                         player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false, false));
                     }
@@ -556,22 +612,22 @@ public final class SixtySecondsEventSystem {
                     // 酸雨：户外无伞者每 12 秒腐蚀扣血 + 污染
                     if (inHome || hasUmbrella(player)) continue;
                     if (now % (20 * 12) == 0) {
-                        player.hurt(player.damageSources().generic(), 1.0F);
-                        addPollution(level, stats, 1);
+                        SixtySecondsHealthSystem.applyEnvironmentalInjury(player, 5);
+                        addPollution(player, stats, 1);
                     }
                 }
                 case POISON_RAIN -> {
                     // 毒雨：户外无伞者每 12 秒中毒 I（5 秒）
                     if (inHome || hasUmbrella(player)) continue;
                     if (now % (20 * 12) == 0) {
-                        player.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0, false, false, false));
+                        player.addEffect(new MobEffectInstance(MobEffects.POISON, 40, 0, false, false, false));
                     }
                 }
                 case FROST_RAIN -> {
                     // 霜雨：户外无伞者每 12 秒缓慢 + 寒冷伤害
                     if (inHome || hasUmbrella(player)) continue;
                     if (now % (20 * 12) == 0) {
-                        player.hurt(player.damageSources().generic(), 1.0F);
+                        SixtySecondsHealthSystem.applyEnvironmentalInjury(player, 5);
                         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0, false, false, false));
                     }
                 }
@@ -579,7 +635,7 @@ public final class SixtySecondsEventSystem {
                     // 粘液雨：户外无伞者每 12 秒缓慢 + 反胃
                     if (inHome || hasUmbrella(player)) continue;
                     if (now % (20 * 12) == 0) {
-                        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1, false, false, false));
+                        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1, false, false, false));
                         player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 60, 0, false, false, false));
                     }
                 }
@@ -587,7 +643,7 @@ public final class SixtySecondsEventSystem {
                     // 电雨：户外无伞者每 12 秒虚弱
                     if (inHome || hasUmbrella(player)) continue;
                     if (now % (20 * 12) == 0) {
-                        player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 0, false, false, false));
+                        player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0, false, false, false));
                     }
                 }
                 case METEOR_SHOWER -> {
@@ -595,7 +651,7 @@ public final class SixtySecondsEventSystem {
                     if (inHome) continue;
                     if (now % (20 * 12) == 0
                             && level.getRandom().nextDouble() < SixtySecondsBalance.METEOR_HIT_CHANCE) {
-                        player.hurt(player.damageSources().onFire(), 4.0F);
+                        SixtySecondsHealthSystem.applyEnvironmentalInjury(player, 20);
                         player.setRemainingFireTicks(60); // 着火3秒，不放置火方块
                         player.displayClientMessage(
                                 Component.translatable("message.sixty_seconds.sixty_seconds.event_meteor_hit")
@@ -606,7 +662,7 @@ public final class SixtySecondsEventSystem {
                     // 孢子迷雾：户外反胃+理智下降，室内免疫；防毒面具免疫
                     if (inHome || hasGasMask(player)) continue;
                     if (!player.hasEffect(MobEffects.CONFUSION)) {
-                        player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0,
+                        player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 40, 0,
                                 false, false, false));
                     }
                     if (now % (20 * 10) == 0) {
@@ -639,7 +695,7 @@ public final class SixtySecondsEventSystem {
                         if (inHome && pollutionGain == 0 && level.getRandom().nextBoolean()) {
                             pollutionGain = 1; // 屋内每20秒有50%概率+1污染
                         }
-                        addPollution(level, stats, pollutionGain);
+                        addPollution(player, stats, pollutionGain);
                     }
                 }
                 case DENSE_FOG -> {
@@ -666,83 +722,59 @@ public final class SixtySecondsEventSystem {
     }
 
     private static void endEvent(ServerLevel level, Active active) {
+        OceanWorldRain.release(level,weatherState(level));
         // 自然事件结束只清事件槽（forced=false），绝不影响指令预览槽
         net.exmo.sixty_seconds.weather.WeatherSync.send(level, null, false);
         switch (active.type) {
             case POLLUTION_RAIN -> {
-                level.setWeatherParameters(0, 0, false, false);
+
                 broadcast(level, Component.translatable("message.sixty_seconds.sixty_seconds.event_pollution_rain_end")
                         .withStyle(ChatFormatting.GRAY));
             }
             case SMOG -> {
-                for (ServerPlayer p : level.players()) {
-                    p.removeEffect(MobEffects.BLINDNESS);
-                }
                 broadcast(level, Component.translatable(
                         "message.sixty_seconds.sixty_seconds.event_smog_end").withStyle(ChatFormatting.GRAY));
             }
             case COLD_SNAP -> broadcast(level, Component.translatable(
                     "message.sixty_seconds.sixty_seconds.event_cold_end").withStyle(ChatFormatting.GRAY));
             case ACID_FOG -> {
-                for (ServerPlayer p : level.players()) {
-                    p.removeEffect(MobEffects.POISON);
-                }
                 broadcast(level, Component.translatable(
                         "message.sixty_seconds.sixty_seconds.event_acid_fog_end").withStyle(ChatFormatting.GRAY));
             }
             case ELECTROMAGNETIC_STORM -> {
-                for (ServerPlayer p : level.players()) {
-                    p.removeEffect(MobEffects.WEAKNESS);
-                }
                 broadcast(level, Component.translatable(
                         "message.sixty_seconds.sixty_seconds.event_em_storm_end").withStyle(ChatFormatting.GRAY));
             }
             case SWARM -> broadcast(level, Component.translatable(
                     "message.sixty_seconds.sixty_seconds.event_swarm_end").withStyle(ChatFormatting.GRAY));
             case HEAT_WAVE -> {
-                for (ServerPlayer p : level.players()) {
-                    p.removeEffect(MobEffects.WEAKNESS);
-                }
                 broadcast(level, Component.translatable(
                         "message.sixty_seconds.sixty_seconds.event_heat_wave_end").withStyle(ChatFormatting.GRAY));
             }
             case SANDSTORM -> {
-                for (ServerPlayer p : level.players()) {
-                    p.removeEffect(MobEffects.BLINDNESS);
-                    p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
-                }
                 broadcast(level, Component.translatable(
                         "message.sixty_seconds.sixty_seconds.event_sandstorm_end").withStyle(ChatFormatting.GRAY));
             }
             case EARTHQUAKE -> {
-                for (ServerPlayer p : level.players()) {
-                    p.removeEffect(MobEffects.CONFUSION);
-                }
                 broadcast(level, Component.translatable(
                         "message.sixty_seconds.sixty_seconds.event_earthquake_end").withStyle(ChatFormatting.GRAY));
             }
             case METEOR_SHOWER -> broadcast(level, Component.translatable(
                     "message.sixty_seconds.sixty_seconds.event_meteor_shower_end").withStyle(ChatFormatting.GRAY));
             case SPORE_FOG -> {
-                for (ServerPlayer p : level.players()) {
-                    p.removeEffect(MobEffects.CONFUSION);
-                }
                 broadcast(level, Component.translatable(
                         "message.sixty_seconds.sixty_seconds.event_spore_fog_end").withStyle(ChatFormatting.GRAY));
             }
             case HAIL -> {
                 broadcast(level, Component.translatable(
                         "message.sixty_seconds.sixty_seconds.event_hail_end").withStyle(ChatFormatting.GRAY));
-                level.setWeatherParameters(20 * 60 * 10, 0, false, false);
+
             }
             case BLOOD_MOON -> broadcast(level, Component.translatable(
                     "message.sixty_seconds.sixty_seconds.event_blood_moon_end").withStyle(ChatFormatting.GRAY));
             case RADIATION_LEAK -> broadcast(level, Component.translatable(
                     "message.sixty_seconds.sixty_seconds.event_radiation_leak_end").withStyle(ChatFormatting.GRAY));
             case DENSE_FOG -> {
-                for (ServerPlayer p : level.players()) {
-                    p.removeEffect(MobEffects.BLINDNESS);
-                }
                 broadcast(level, Component.translatable(
                         "message.sixty_seconds.sixty_seconds.event_dense_fog_end").withStyle(ChatFormatting.GRAY));
             }
@@ -773,27 +805,27 @@ public final class SixtySecondsEventSystem {
             case EMBER_STORM -> broadcast(level, Component.translatable(
                     "message.sixty_seconds.sixty_seconds.event_ember_storm_end").withStyle(ChatFormatting.GRAY));
             case ACID_RAIN -> {
-                level.setWeatherParameters(0, 0, false, false);
+
                 broadcast(level, Component.translatable("message.sixty_seconds.sixty_seconds.event_acid_rain_end")
                         .withStyle(ChatFormatting.GREEN));
             }
             case POISON_RAIN -> {
-                level.setWeatherParameters(0, 0, false, false);
+
                 broadcast(level, Component.translatable("message.sixty_seconds.sixty_seconds.event_poison_rain_end")
                         .withStyle(ChatFormatting.DARK_GREEN));
             }
             case FROST_RAIN -> {
-                level.setWeatherParameters(0, 0, false, false);
+
                 broadcast(level, Component.translatable("message.sixty_seconds.sixty_seconds.event_frost_rain_end")
                         .withStyle(ChatFormatting.AQUA));
             }
             case SLIME_RAIN -> {
-                level.setWeatherParameters(0, 0, false, false);
+
                 broadcast(level, Component.translatable("message.sixty_seconds.sixty_seconds.event_slime_rain_end")
                         .withStyle(ChatFormatting.GREEN));
             }
             case SPARK_RAIN -> {
-                level.setWeatherParameters(0, 0, false, false);
+
                 broadcast(level, Component.translatable("message.sixty_seconds.sixty_seconds.event_spark_rain_end")
                         .withStyle(ChatFormatting.YELLOW));
             }
@@ -802,7 +834,10 @@ public final class SixtySecondsEventSystem {
         }
     }
 
-    private static void addPollution(ServerLevel level, SixtySecondsStatsComponent stats, int amount) {
+    private static void addPollution(ServerPlayer player, SixtySecondsStatsComponent stats, int amount) {
+        ServerLevel level = player.serverLevel();
+        if (player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(net.exmo.sixty_seconds.registry.ModItems.SIXTY_SECONDS_HAZMAT_SUIT))
+            amount = (amount + (int)(level.getGameTime() / 20 % 2)) / 2;
         // 难度加成：所有污染来源统一按难度放大（难度 8 起封顶 ×2.5）
         amount = SixtySecondsDifficulty.scalePollutionGain(level, amount);
         int before = stats.pollution;
@@ -898,9 +933,18 @@ public final class SixtySecondsEventSystem {
     }
 
     public static void reset(ServerLevel level) {
+        OceanWorldRain.release(level,weatherState(level));
+        net.exmo.sixty_seconds.weather.WeatherSync.send(level,null,false);
         ACTIVE.remove(level);
+        RESTORED.remove(level);
+        EncounterState.book(level).remove("globalWeather");
+        EncounterState.book(level).remove("weatherDecisions");
         SCHEDULED.remove(level);
         DAILY_WEATHER_DECISION_DAY.remove(level);
+    }
+
+    public static void clearRuntime() {
+        ACTIVE.clear(); RESTORED.clear(); SCHEDULED.clear(); DAILY_WEATHER_DECISION_DAY.clear();
     }
 
     // ═══════════════════════════════════════════════════════════

@@ -78,6 +78,7 @@ public class SixtySecondsNpcEntity extends PathfinderMob implements SixtySeconds
     private static final EntityDataAccessor<Integer> APPEARANCE = SynchedEntityData.defineId(SixtySecondsNpcEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> PIRATE_ROLE = SynchedEntityData.defineId(SixtySecondsNpcEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> AIMING = SynchedEntityData.defineId(SixtySecondsNpcEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> WEAPON_STATE = SynchedEntityData.defineId(SixtySecondsNpcEntity.class, EntityDataSerializers.INT);
 
     /** 变体：贴图名 + 是否天生敌对。数值走 {@link SixtySecondsBalance}。新值只能追加在末尾（id 网络同步）。 */
     public enum Variant {
@@ -190,6 +191,7 @@ public class SixtySecondsNpcEntity extends PathfinderMob implements SixtySeconds
         builder.define(APPEARANCE, -1);
         builder.define(PIRATE_ROLE, 0);
         builder.define(AIMING, false);
+        builder.define(WEAPON_STATE, 0);
     }
 
     // ── 变体装配 ─────────────────────────────────────────────────────
@@ -221,9 +223,12 @@ public class SixtySecondsNpcEntity extends PathfinderMob implements SixtySeconds
     }
 
     public int appearance() { return Math.floorMod(this.entityData.get(APPEARANCE),3); }
+    public void setAppearance(int style) {entityData.set(APPEARANCE,Math.floorMod(style,3));}
     public PirateRole pirateRole() { return PirateRole.byId(this.entityData.get(PIRATE_ROLE)); }
     public boolean aiming() { return this.entityData.get(AIMING); }
     public void setAiming(boolean aiming) { this.entityData.set(AIMING,aiming); }
+    public int weaponState() {return entityData.get(WEAPON_STATE);}
+    public void setWeaponState(int state) {entityData.set(WEAPON_STATE,state);}
     public void setPirateRole(PirateRole role,int day) {
         if(role.minDay>day) role=PirateRole.SCAVENGER;
         this.entityData.set(PIRATE_ROLE,role.ordinal());
@@ -241,6 +246,7 @@ public class SixtySecondsNpcEntity extends PathfinderMob implements SixtySeconds
         if(item!=null) setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND,new ItemStack(item));
         setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND,0);
         getPersistentData().putInt("60sPirateAmmo",role==PirateRole.GRENADIER?3:18);
+        getPersistentData().putInt("60sPirateClip",net.exmo.sixty_seconds.logic.PirateCombat.magazine(role));
         getPersistentData().putInt("60sPirateDay",day);
         double hp=day<=3?22:Math.min(65,28+day*1.5+(role==PirateRole.CAPTAIN?12:0));
         var attribute=getAttribute(Attributes.MAX_HEALTH);
@@ -363,6 +369,10 @@ public class SixtySecondsNpcEntity extends PathfinderMob implements SixtySeconds
      */
     @Override
     public boolean canAttack(LivingEntity target) {
+        if(level() instanceof ServerLevel server && getPersistentData().hasUUID(net.exmo.sixty_seconds.logic.OceanEventDirector.EVENT)) {
+            var state=net.exmo.sixty_seconds.logic.OceanEventDirector.record(server,getPersistentData().getUUID(net.exmo.sixty_seconds.logic.OceanEventDirector.EVENT));
+            if(state.getBoolean("peace") || state.getBoolean("escaped") || getVehicle() instanceof OceanEventVesselEntity vessel && !vessel.raider()) return false;
+        }
         if (target instanceof ServerPlayer player && !SixtySecondsMonsterEntity.isValidPrey(player)) {
             return false;
         }
@@ -372,6 +382,8 @@ public class SixtySecondsNpcEntity extends PathfinderMob implements SixtySeconds
     /** 近战命中：绕过原版伤害链（和平难度清零），直接结算健康值。 */
     @Override
     public boolean doHurtTarget(Entity target) {
+        if(target instanceof LivingEntity living && !canAttack(living)) return false;
+        if(getPersistentData().contains("60sSignalAt") || getPersistentData().contains("60sRepairAt")) return false;
         if (level() instanceof ServerLevel serverLevel && EncounterState.active(serverLevel)
                 && target instanceof ServerPlayer player) {
             if (!SixtySecondsMonsterEntity.isValidPrey(player)) {
@@ -384,7 +396,7 @@ public class SixtySecondsNpcEntity extends PathfinderMob implements SixtySeconds
             player.invulnerableTime = 10;
             playSound(SoundEvents.PLAYER_ATTACK_STRONG, 0.6F, 1.0F);
             // attacker 传 null：传本实体编译不过（签名要 ServerPlayer），且 null 才不吃 PvP -60% 减伤
-            SixtySecondsHealthSystem.applyInjury(player, null, meleeInjury());
+            SixtySecondsHealthSystem.applyNpcInjury(player, meleeInjury());
             return true;
         }
         return super.doHurtTarget(target);
@@ -396,6 +408,7 @@ public class SixtySecondsNpcEntity extends PathfinderMob implements SixtySeconds
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if(!level().isClientSide()) net.exmo.sixty_seconds.logic.OceanPirateTactics.interrupted(this);
         if (level() instanceof ServerLevel && source.getEntity() instanceof ServerPlayer attacker) {
             amount = SixtySecondsWeapons.injuryDamage(attacker, amount);
             amount = Math.min(amount, SixtySecondsBalance.NPC_MAX_SINGLE_HIT);
@@ -588,6 +601,9 @@ public class SixtySecondsNpcEntity extends PathfinderMob implements SixtySeconds
         }
         if(boat instanceof OceanEventVesselEntity eventBoat) {
             if(boat.getFirstPassenger()!=this || !eventBoat.raider() || eventBoat.engineHealth()<=0) return;
+            var eventState=net.exmo.sixty_seconds.logic.OceanEventDirector.record(level,eventBoat.eventId());
+            if(eventState.getBoolean("peace") || eventState.getBoolean("escaped") || eventState.getInt("type")==45
+                    || eventState.getInt("type")==47 && !eventState.getBoolean("rivalryEnded")) return;
             var target=EncounterState.nearest(this,56,true);
             if(target==null || net.exmo.sixty_seconds.island.IslandEncounters.protectedWater(level,target.blockPosition())
                     || net.exmo.sixty_seconds.logic.SixtySecondsAreaLevels.isSafeZone(level,target.blockPosition())) {boat.setDeltaMovement(0,boat.getDeltaMovement().y,0);return;}
@@ -605,7 +621,8 @@ public class SixtySecondsNpcEntity extends PathfinderMob implements SixtySeconds
             setYHeadRot(yaw);
             for(var passenger:java.util.List.copyOf(boat.getPassengers())) if(passenger instanceof SixtySecondsNpcEntity crew) {
                 crew.setTarget(target);
-                if(crew!=this && !crew.pirateRole().ranged() && distance<5 && crew.hasLineOfSight(target)) crew.stopRiding();
+                if(crew!=this && (!crew.pirateRole().ranged() || crew.getPersistentData().getBoolean("60sMeleeFallback"))
+                        && net.exmo.sixty_seconds.logic.OceanPirateTactics.canDisembark(level,crew,target)) crew.stopRiding();
             }
             return;
         }
@@ -646,6 +663,8 @@ public class SixtySecondsNpcEntity extends PathfinderMob implements SixtySeconds
 
     @Override
     public void remove(RemovalReason reason) {
+        if(level() instanceof ServerLevel l && (reason==RemovalReason.KILLED || reason==RemovalReason.DISCARDED))
+            net.exmo.sixty_seconds.logic.OceanPirateTactics.captainDied(l,this);
         if(level() instanceof ServerLevel l && (reason==RemovalReason.KILLED || reason==RemovalReason.DISCARDED))
             net.exmo.sixty_seconds.logic.OceanEventDirector.removed(l,this);
         // 先记下船再 super.remove：super 会把自己从载具上摘下来，之后 getVehicle() 就为 null 了

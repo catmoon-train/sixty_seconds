@@ -88,7 +88,12 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
     private static final EntityDataAccessor<Integer> DATA_SEAT3 =
             SynchedEntityData.defineId(SixtySecondsRvEntity.class, EntityDataSerializers.INT);
 
+    private static final EntityDataAccessor<Boolean> DATA_WEATHER_HATCH =
+            SynchedEntityData.defineId(SixtySecondsRvEntity.class, EntityDataSerializers.BOOLEAN);
     private static final SixtySecondsRvPart[] PART_VALUES = SixtySecondsRvPart.values();
+
+    public boolean weatherHatchClosed() { return entityData.get(DATA_WEATHER_HATCH); }
+    public void setWeatherHatchClosed(boolean closed) { entityData.set(DATA_WEATHER_HATCH, closed); }
 
     /** 服务端权威配件集合（落 NBT）；客户端为空，两端一律通过 {@link #DATA_PARTS} 掩码读取。 */
     private final EnumSet<SixtySecondsRvPart> installedParts = EnumSet.noneOf(SixtySecondsRvPart.class);
@@ -118,6 +123,7 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
         builder.define(DATA_UPGRADE, 0);
         builder.define(DATA_DISABLED, false);
         builder.define(DATA_PARTS, 0);
+        builder.define(DATA_WEATHER_HATCH, false);
         builder.define(DATA_THROTTLE, 0.0F);
         builder.define(DATA_STEERING, 0.0F);
         builder.define(DATA_BROKEN_AT, Long.MIN_VALUE);
@@ -1017,6 +1023,7 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
         tag.putInt("RvTeamId", teamId());
         tag.putInt("RvUpgrade", upgradeLevel());
         tag.putBoolean("RvDisabled", isDisabled());
+        tag.putBoolean("RvWeatherHatch", weatherHatchClosed());
         tag.putLong("RvBrokenAt", brokenAtTick);
         tag.putIntArray("RvSeats", seatOccupants);
         ListTag parts = new ListTag();
@@ -1029,6 +1036,7 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        setWeatherHatchClosed(tag.getBoolean("RvWeatherHatch") || getPersistentData().getBoolean("60sHatchClosed"));
         setTeamId(tag.getInt("RvTeamId"));
         setUpgradeLevel(tag.getInt("RvUpgrade"));
         installedParts.clear();

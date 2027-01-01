@@ -49,6 +49,7 @@ public final class OceanCreatureCommand {
                                     event.getInt("type"),at.getX(),at.getZ(),event.getInt("step")+1,event.getInt("wave"),event.getInt("waves"),
                                     event.getInt("spawned"),event.getInt("maxTotal"),event.getInt("arrivals"),event.getString("weather"))),false);
                         }
+                        for(var line:net.exmo.sixty_seconds.logic.OceanEventDirector.diagnostics(source.getLevel())) source.sendSuccess(()->line,false);
                         return events.size();
                     }))
                     .then(Commands.literal("start").then(Commands.argument("id",com.mojang.brigadier.arguments.IntegerArgumentType.integer(1,100))

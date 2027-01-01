@@ -38,6 +38,17 @@ public final class ResourceTextCheck {
                 language = JsonParser.parseReader(reader).getAsJsonObject();
             }
             Set<String> added = new HashSet<>();
+            for(int event=81;event<=100;event++) for(int branch=0;branch<2;branch++) {
+                String weather=OceanEventWeather.profile(event,branch);
+                require(language.has("sea.weather."+weather) && language.has("sea.weather."+weather+".advice"),"Weather branch translation "+locale+"/"+weather);
+            }
+            try(var sources=Files.walk(root.resolve("src/main/java"))) {
+                var keyPattern=java.util.regex.Pattern.compile("sea[.]play[.][a-z_]+");
+                for(var source:sources.filter(p->p.toString().endsWith(".java")).toList()) {
+                    var keys=keyPattern.matcher(Files.readString(source,StandardCharsets.UTF_8));
+                    while(keys.find()) require(language.has(keys.group()),"Missing gameplay text "+locale+"/"+keys.group());
+                }
+            }
             for (var entry : language.entrySet()) {
                 String key = entry.getKey(), value = entry.getValue().getAsString();
                 if (key.startsWith("message.sixty_seconds.nest.hint.")) added.add(key);

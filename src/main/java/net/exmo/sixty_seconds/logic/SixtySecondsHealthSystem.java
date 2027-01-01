@@ -185,10 +185,11 @@ public final class SixtySecondsHealthSystem {
                     if (effective <= 0) {
                         return false;
                     }
-                    applyInjury(player, null, effective);
+                    applyEnvironmentalInjury(player, effective);
                     return false;
                 }
-                applyInjury(player, attacker, base);
+                if(source.getEntity() instanceof net.exmo.sixty_seconds.entity.SixtySecondsNpcEntity) applyNpcInjury(player,base);
+                else applyInjury(player, attacker, base);
                 return false;
             }
             return true;
@@ -396,7 +397,38 @@ public final class SixtySecondsHealthSystem {
     }
 
     /** 一次受伤：扣 baseDamage（经护甲减伤）点健康；怪物玩家不受护甲减免。 */
+    public enum InjurySource { PLAYER, MONSTER, ENVIRONMENT, NPC }
+
+    public static boolean receivesMonsterBoost(InjurySource source) { return source == InjurySource.MONSTER; }
+
+    public static int applyEnvironmentalInjury(ServerPlayer victim, int healthUnits) {
+        return applyEnvironmentalInjury(victim, healthUnits, Integer.MAX_VALUE);
+    }
+
+    public static int applyEnvironmentalInjury(ServerPlayer victim, int healthUnits, int finalCap) {
+        int before = SixtySecondsStatsComponent.KEY.get(victim).health;
+        applyInjury(victim, null, Math.max(0, healthUnits), InjurySource.ENVIRONMENT, finalCap);
+        return Math.max(0, before - SixtySecondsStatsComponent.KEY.get(victim).health);
+    }
+
+    public static void applyNpcInjury(ServerPlayer victim, int healthUnits) {
+        if(!net.exmo.sixty_seconds.entity.SixtySecondsMonsterEntity.isValidPrey(victim) || !EncounterState.rules(victim.serverLevel()).pve()
+                || SixtySecondsAreaLevels.isSafeZone(victim.serverLevel(),victim.blockPosition())
+                || net.exmo.sixty_seconds.island.IslandEncounters.protectedWater(victim.serverLevel(),victim.blockPosition())) return;
+        applyInjury(victim, null, healthUnits, InjurySource.NPC);
+    }
+
     public static void applyInjury(ServerPlayer victim, @Nullable ServerPlayer attacker, int baseDamage) {
+        applyInjury(victim, attacker, baseDamage, attacker == null ? InjurySource.MONSTER
+                : SixtySecondsStatsComponent.KEY.get(attacker).monster ? InjurySource.MONSTER : InjurySource.PLAYER);
+    }
+
+    private static void applyInjury(ServerPlayer victim, @Nullable ServerPlayer attacker, int baseDamage, InjurySource origin) {
+        applyInjury(victim, attacker, baseDamage, origin, Integer.MAX_VALUE);
+    }
+
+    private static void applyInjury(ServerPlayer victim, @Nullable ServerPlayer attacker, int baseDamage, InjurySource origin, int finalCap) {
+        if (baseDamage <= 0) return;
         // 受击无敌帧：受伤后在窗口内免疫所有后续伤害，防连击秒杀
         long now = victim.level().getGameTime();
         Long lastDamaged = LAST_PLAYER_DAMAGED.get(victim.getUUID());
@@ -412,13 +444,13 @@ public final class SixtySecondsHealthSystem {
         // 血月/电磁风暴：怪物攻击力强化（健康伤害 +50%）。
         // 模组怪物攻击统一走本方法且 attacker 多为 null；玩家攻击 attacker 非空且非怪物形态，不受影响。
         if (net.exmo.sixty_seconds.logic.SixtySecondsEventSystem.isMonsterStrengthBoosted(victim.serverLevel())) {
-            boolean fromMonster = attacker == null
-                    || (attacker != null && SixtySecondsStatsComponent.KEY.get(attacker).monster);
+            boolean fromMonster = receivesMonsterBoost(origin);
             if (fromMonster) {
                 baseDamage = (int) Math.ceil(baseDamage * SixtySecondsBalance.MONSTER_STRENGTH_MULT);
             }
         }
         baseDamage = (int) Math.round(baseDamage * net.exmo.sixty_seconds.traits.SixtySecondsTraitSystem.damageMultiplier(victim));
+        baseDamage = Math.min(Math.max(0,finalCap), baseDamage);
         net.exmo.sixty_seconds.traits.SixtySecondsTraitSystem.onAttacked(victim);
         if (stats.monster) {
             // 怪物玩家：正常扣血（250 血），不受护甲减免，健康扣完即死

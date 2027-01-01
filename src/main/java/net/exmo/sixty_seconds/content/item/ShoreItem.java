@@ -40,6 +40,10 @@ public final class ShoreItem extends Item {
                 || SixtySecondsStatsComponent.KEY.get(player).downed || player.getCooldowns().isOnCooldown(this))
             return InteractionResultHolder.fail(stack);
         String key = "message.sixty_seconds.locator.";
+        if(player.getPersistentData().getLong("60sScannerNoise")>level.getGameTime()) {
+            player.displayClientMessage(Component.translatable("sea.play.scanner_noise"),true);
+            return InteractionResultHolder.fail(stack);
+        }
         if (!SixtySecondsTechTree.consume(player, ModItems.SIXTY_SECONDS_BATTERY, 1)) {
             player.displayClientMessage(Component.translatable(key + "power"), true);
             return InteractionResultHolder.fail(stack);

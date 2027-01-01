@@ -18,34 +18,39 @@ public final class OceanEventWeather {
     public static final Set<String> EXCLUSIVE=Set.copyOf(net.exmo.sixty_seconds.weather.OceanWeatherProfiles.KEYS);
     private static final Map<UUID,String> LAST=new HashMap<>();
     private OceanEventWeather() {}
+    public static void clearRuntime() {LAST.clear();}
     public static boolean globalHazard(ServerLevel l) {
         var global=SixtySecondsEventSystem.activeEventType(EncounterState.source(l));return global!=null;
     }
     public static boolean allowed(String weather,int event) {
-        return weather.isEmpty() || event>=81 && event<=100 && OceanEventDefinition.get(event).weather().equals(weather)
+        return weather.isEmpty() || event>=81 && event<=100 && (profile(event,0).equals(weather) || profile(event,1).equals(weather))
                 && (!EXCLUSIVE.contains(weather) || event>=91);
+    }
+    public static String profile(int event,int branch) {
+        if(branch%2==1) return switch(event) {
+            case 81->"acid_rain";case 82->"acid_fog";case 83->"frost_rain";case 84->"toxic_spore";
+            case 88->"hail";case 89->"ember_storm";default->OceanEventDefinition.get(event).weather();
+        };
+        return OceanEventDefinition.get(event).weather();
     }
     public static void begin(ServerLevel l,UUID id,CompoundTag r,OceanEventDefinition d,long now) {
         if(!d.hasWeather() || !allowed(d.weather(),d.id()) || !OceanEventDirector.valid(l,id)) return;
         if(d.harmfulWeather() && (d.minDay()>r.getInt("day") || r.getInt("day")<=3 || globalHazard(l))) return;
         // 没有可见、可抵达的免费避难筏，就不启动这一场天气。
         if(d.harmfulWeather() && OceanEventDirector.shelter(l,id,r)==null) return;
-        r.putString("weather",d.weather());r.putInt("weatherRadius",64);
+        String profile=profile(d.id(),r.getInt("seed"));
+        r.putString("weather",profile);r.putInt("weatherRadius",64);
         r.putLong("weatherFrom",now+(d.danger()>=2?800:400));
         r.putLong("weatherEnd",r.getLong("weatherFrom")+(d.danger()>=2?1800:1200));
         for(var p:l.players()) if(p.distanceToSqr(Vec3.atCenterOf(BlockPos.of(r.getLong("center"))))<128*128)
-            p.displayClientMessage(Component.translatable("sea.weather.warning",Component.translatable("sea.weather."+d.weather()),advice(d.weather())),false);
+            p.displayClientMessage(Component.translatable("sea.weather.warning",Component.translatable("sea.weather."+profile),advice(profile)),false);
     }
     public static Component advice(String profile) {return Component.translatable("sea.weather."+profile+".advice");}
     public static boolean active(CompoundTag r,long now) {
         return !r.getString("weather").isEmpty() && !r.getBoolean("weatherStopped") && now>=r.getLong("weatherFrom") && now<r.getLong("weatherEnd");
     }
     public static boolean sheltered(ServerLevel l,ServerPlayer p,CompoundTag r) {
-        if(!l.canSeeSky(p.blockPosition().above())) return true;
-        if(!r.hasUUID("shelter")) return false;
-        var entity=l.getEntity(r.getUUID("shelter"));
-        return entity instanceof OceanEventVesselEntity raft && !raft.isRemoved()
-                && Math.abs(p.getY()-raft.getY())<3 && p.distanceToSqr(raft)<3.5*3.5;
+        return OceanWeatherProtection.protects(r.getString("weather"),OceanWeatherProtection.sample(l,p,r));
     }
     public static void takeShelter(ServerLevel l,ServerPlayer p,CompoundTag r,long now) {
         if(!r.hasUUID("shelter")) {p.displayClientMessage(Component.translatable("sea.ui.no_shelter"),true);return;}
@@ -57,49 +62,7 @@ public final class OceanEventWeather {
     private static boolean hazmat(ServerPlayer p) {return p.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.SIXTY_SECONDS_HAZMAT_SUIT);}
     private static boolean carries(ServerPlayer p,net.minecraft.world.item.Item item) {return p.getMainHandItem().is(item)||p.getOffhandItem().is(item);}
     public static void tick(ServerLevel l,UUID id,CompoundTag r,List<ServerPlayer> participants,long now) {
-        if(!OceanEventDirector.valid(l,id) || !allowed(r.getString("weather"),r.getInt("type")) || !active(r,now)) return;
-        if(globalHazard(l)) {r.putBoolean("weatherStopped",true);return;}
-        if(now%200!=0) return;
-        String profile=r.getString("weather");if(profile.equals("phosphor_fog")) return;
-        Vec3 center=Vec3.atCenterOf(BlockPos.of(r.getLong("center")));int radius=r.getInt("weatherRadius");
-        // 后来进入的路人获得独立宽限，区域不会无提示伤人。
-        for(var p:l.players()) {
-            if(!SixtySecondsMonsterEntity.isValidPrey(p) || p.distanceToSqr(center)>radius*radius) continue;
-            String key="exposure/"+p.getUUID();var exposure=r.getCompound(key);
-            if(exposure.isEmpty()) {exposure.putLong("entered",now);r.put(key,exposure);p.displayClientMessage(Component.translatable("sea.weather.enter",advice(profile)),false);continue;}
-            if(now-exposure.getLong("entered")<400 || sheltered(l,p,r)) continue;
-            boolean rain=profile.endsWith("rain"),toxic=profile.contains("oil")||profile.contains("spore")||profile.contains("acid")||profile.contains("ash");
-            if(carries(p,ModItems.SEA_CANOPY.get()) && (rain || profile.contains("salt") || profile.contains("heat") || profile.contains("steam"))) continue;
-            if(rain && carries(p,ModItems.SIXTY_SECONDS_UMBRELLA) && !profile.equals("thunderstorm")) continue;
-            if(toxic && mask(p)) continue;
-            int max=OceanEventDefinition.get(r.getInt("type")).danger()>=2?20:10;
-            var stats=SixtySecondsStatsComponent.KEY.get(p);
-            if(profile.contains("cold")||profile.contains("rime")) {
-                if(carries(p,ModItems.SEA_WARM_WRAP.get())) continue;
-                drain(stats,exposure,"hunger",max/2);
-            } else if(profile.contains("heat")||profile.contains("steam")) drain(stats,exposure,"thirst",max/2);
-            else if(toxic||profile.contains("salt")||profile.contains("pollution")) {
-                int amount=hazmat(p)?0:Math.min(2,max-exposure.getInt("pollution"));
-                if(amount>0) {stats.pollution=Math.min(100,stats.pollution+amount);exposure.putInt("pollution",exposure.getInt("pollution")+amount);}
-            } else if(profile.contains("tidal")||profile.contains("countercurrent")) {
-                if(!carries(p,ModItems.SEA_ANCHOR.get()) && p.getVehicle()==null) {
-                    double angle=r.getInt("seed")*.01;p.push(Math.sin(angle)*.06,0,Math.cos(angle)*.06);
-                }
-            } else if(profile.contains("storm")||profile.contains("static")||profile.contains("spark")) {
-                if(!carries(p,ModItems.SEA_GROUNDING_KIT.get())) {
-                    if(!exposure.contains("strike")) {exposure.putLong("strike",now+200);p.displayClientMessage(Component.translatable("sea.weather.strike"),true);}
-                    else if(now>=exposure.getLong("strike")) {
-                        if(p.distanceToSqr(center)<32*32) drain(stats,exposure,"sanity",Math.min(15,max));
-                        exposure.remove("strike");
-                    }
-                }
-            } else drain(stats,exposure,"sanity",Math.min(15,max));
-            stats.sync();
-        }
-    }
-    private static void drain(SixtySecondsStatsComponent stats,CompoundTag e,String key,int max) {
-        if(e.getInt(key)>=max) return;e.putInt(key,e.getInt(key)+1);
-        switch(key) {case "hunger"->stats.hunger=Math.max(15,stats.hunger-1);case "thirst"->stats.thirst=Math.max(15,stats.thirst-1);default->stats.sanity=Math.max(0,stats.sanity-1);}
+        OceanWeatherMechanics.tick(l,id,r,now);
     }
     public static SixtySecondsEventSystem.EventType theme(String key) {
         try{return SixtySecondsEventSystem.EventType.valueOf(key.toUpperCase(Locale.ROOT));}catch(IllegalArgumentException ignored){}

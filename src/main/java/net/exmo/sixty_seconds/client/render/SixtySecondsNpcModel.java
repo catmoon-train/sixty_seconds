@@ -138,5 +138,8 @@ public final class SixtySecondsNpcModel extends HumanoidModel<SixtySecondsNpcEnt
             rightArm.xRot=-1.35F+head.xRot; rightArm.yRot=head.yRot-.12F;
             leftArm.xRot=-1.2F+head.xRot; leftArm.yRot=head.yRot+.42F;
         }
+        if(e.weaponState()==2) {rightArm.xRot=-.65F;leftArm.xRot=-1.2F;leftArm.yRot=.65F+(float)Math.sin(age*.35)*.15F;}
+        if(e.weaponState()==3) {rightArm.xRot=-2.5F;rightArm.zRot=.3F;}
+        if(e.weaponState()==4) {rightArm.xRot=-.8F+(float)Math.sin(age*.4)*.25F;leftArm.xRot=-.7F;}
     }
 }
