@@ -48,7 +48,8 @@ public class SixtySecondsIsland {
         EVACUATION, // 撤离点：专门的撤离点岛屿，稀有、不刷新物资箱、海图特殊标记，最后一天登岛即撤离
         DIAMOND,    // 钻石：极稀有（Level5 约1%），整岛由钻石块构成，宝岛
         // 海图同步枚举序号，新类型只在末尾追加。
-        SALT_DOCK, RECLAIMED_FARM, WIND_FARM, QUARANTINE_SHIP
+        SALT_DOCK, RECLAIMED_FARM, WIND_FARM, QUARANTINE_SHIP,
+        NUCLEAR, SUNKEN_CITY, FLESH_MOUNTAIN
     }
 
     /** 岛屿规模：小型/中型/大型，决定半径、装饰密度、物资数量。 */

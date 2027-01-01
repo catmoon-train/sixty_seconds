@@ -27,7 +27,10 @@ public final class IslandEncounters {
 
     static void visit(ServerLevel level, SixtySecondsIsland island, ServerPlayer player, SixtySecondsIslands.Data data) {
         if (island.isEvacuation || island.type == SixtySecondsIsland.Type.EVACUATION
-                || !EncounterState.playing(level) || !SixtySecondsPveSystem.pveEnabled(level)) return;
+                || !EncounterState.playing(level)) return;
+        List<RuinPlan> sites = island.shaped && level.dimension() == SixtySeconds.OCEAN_DIMENSION ? OceanRuinPlanner.sites(island, OceanGeneration.of(level)) : List.of();
+        populateBases(level, island, sites);
+        if (!SixtySecondsPveSystem.pveEnabled(level)) return;
         String key = level.dimension().location() + "/" + island.centerX + "/" + island.centerZ + "/" + island.seed;
         var book = EncounterState.book(level);
         int count = book.getInt(key);
@@ -35,13 +38,17 @@ public final class IslandEncounters {
         int pack = 1 + island.level + (int) (OceanGeneration.mix(island.seed) & 1) + (danger ? 2 : 0)
                 + (island.hardcore ? SixtySecondsBalance.HARDCORE_GUARD_EXTRA : 0);
         if (!island.hardcore && island.level <= 2) pack = (island.seed & 3) == 0 ? 1 : island.level;
+        if (island.type == SixtySecondsIsland.Type.NUCLEAR) pack = 32;
+        if (island.type == SixtySecondsIsland.Type.SUNKEN_CITY) pack = 48;
+        if (island.type == SixtySecondsIsland.Type.FLESH_MOUNTAIN) pack = 40;
+        if (sites.stream().anyMatch(s -> ApocalypseSites.breached(s.template()))) pack = Math.max(pack, 10);
+        cityBosses(level, island, sites, data, key);
         String slot = "garrison/" + key;
         var game = EncounterState.data(level);
         boolean wantBoss = (danger || island.hardcore && island.bossVariant != null)
                 && game.dayNumber - game.areaBossKillCooldownDay.getOrDefault(slot, -100) >= SixtySecondsBalance.AREA_BOSS_KILL_COOLDOWN_DAYS
                 && (!book.hasUUID(slot) || level.getEntity(book.getUUID(slot)) == null);
         if (count >= pack && !wantBoss) return;
-        List<RuinPlan> sites = island.shaped && level.dimension() == SixtySeconds.OCEAN_DIMENSION ? OceanRuinPlanner.sites(island, OceanGeneration.of(level)) : List.of();
         // 玩家靠近实际院落时才布防，避免大岛边缘登岛后在远处提前消耗名额。
         BlockPos hub = sites.isEmpty() ? new BlockPos(island.centerX, island.seaY, island.centerZ) : sites.getFirst().origin();
         boolean nearHub = nearby(level, hub, SixtySecondsBalance.HARDCORE_BOSS_SPAWN_DIST);
@@ -67,10 +74,15 @@ public final class IslandEncounters {
         }
         double health = (1 + 0.15 * (island.level - 1)) * (danger ? 1.3 : 1)
                 * (island.hardcore ? SixtySecondsBalance.HARDCORE_GUARD_HEALTH_MULT : 1);
+        if (island.type == SixtySecondsIsland.Type.FLESH_MOUNTAIN) health *= 1.8;
         // 先保留主点名额。支点在玩家靠近后独立消费，不能在海滩用尽整岛预算。
         for (int i = 0; i < 2 && count < pack; i++) {
-            RuinPlan site = sites.isEmpty() ? null : choose(sites, book, pack, count, nearHub, s -> nearby(level, s.origin(), 48));
+            RuinPlan site = sites.isEmpty() ? null : choose(sites, book, pack, count, nearHub, s -> nearby(level, s.origin(), 60));
             if (site == null && !sites.isEmpty()) break;
+            if (site != null && ApocalypseSites.safe(site.template())) {
+                book.putInt(site.siteKey().storageKey(), Math.max(1, book.getInt(site.siteKey().storageKey())));
+                break;
+            }
             var anchor = site == null ? player.blockPosition() : site.origin();
             BlockPos spot = find(level, island, sites, anchor, data, false, site);
             if (spot == null) break;
@@ -93,7 +105,7 @@ public final class IslandEncounters {
     }
 
     private static boolean isLandmark(int template) {
-        return template == CoastalSites.POST || ExpeditionTheme.template(template) != null;
+        return template == CoastalSites.POST || ExpeditionTheme.template(template) != null || ApocalypseSites.major(template);
     }
 
     static int mainQuota(int pack, int sites) {
@@ -103,21 +115,32 @@ public final class IslandEncounters {
     static RuinPlan choose(List<RuinPlan> sites, CompoundTag book, int pack, int used,
                            boolean nearHub, Predicate<RuinPlan> nearSide) {
         if (sites.isEmpty() || used >= pack) return null;
+        if (sites.stream().anyMatch(s -> ApocalypseSites.major(s.template()) || ApocalypseSites.breached(s.template()))) {
+            int quota = (pack + sites.size() - 1) / sites.size();
+            for (var site : sites) if (!ApocalypseSites.safe(site.template())
+                    && book.getInt(site.siteKey().storageKey()) < quota && nearSide.test(site)) return site;
+            return null;
+        }
         var main = sites.getFirst();
-        int remaining = mainQuota(pack, sites.size()) - book.getInt(main.siteKey().storageKey());
+        int remaining = ApocalypseSites.safe(main.template()) ? 0
+                : mainQuota(pack, sites.size()) - book.getInt(main.siteKey().storageKey());
         if (nearHub && remaining > 0) return main;
         if (pack - used <= remaining) return null;
         for (int n = 1; n < sites.size(); n++) {
             var site = sites.get(n);
-            if (!book.contains(site.siteKey().storageKey()) && nearSide.test(site)) return site;
+            if (!ApocalypseSites.safe(site.template()) && !book.contains(site.siteKey().storageKey()) && nearSide.test(site)) return site;
         }
         return null;
     }
 
     /** 每处主威胁按用途选择，后续成员用普通守卫支援。 */
     static Variant guard(SixtySecondsIsland island, int template, int order) {
+        if (ApocalypseSites.breached(template)) return (order & 1) == 0 ? Variant.RUNNER : Variant.SPITTER;
         if (island.level <= 2 && !island.hardcore)
             return order == 0 && (island.seed & 3) == 0 ? Variant.RUNNER : Variant.SHAMBLER;
+        if (island.type == SixtySecondsIsland.Type.FLESH_MOUNTAIN)
+            return switch (order % 4) { case 0 -> Variant.JUGGERNAUT; case 1 -> Variant.BRUTE; case 2 -> Variant.SPITTER; default -> Variant.HOWLER; };
+        if (island.type == SixtySecondsIsland.Type.NUCLEAR) return order % 3 == 0 ? Variant.SPITTER : Variant.RUNNER;
         long seed = OceanGeneration.mix(island.seed ^ (template * 0x5EEDL) ^ order);
         if (order == 0) {
             var theme = ExpeditionTheme.template(template);
@@ -162,6 +185,7 @@ public final class IslandEncounters {
 
     private static boolean safe(ServerLevel level, SixtySecondsIsland island, BlockPos p,
                                 SixtySecondsIslands.Data data, boolean boss) {
+        if (sanctuary(level, p)) return false;
         if (!nearby(level, p, 60) || nearby(level, p, boss ? 18 : 12) || p.getY() < island.seaY
                 || p.distSqr(island.dockPos()) < 18 * 18 || p.distSqr(level.getSharedSpawnPos()) < 24 * 24
                 || !level.hasChunksAt(p.offset(-3, 0, -3), p.offset(3, 0, 3))
@@ -177,6 +201,62 @@ public final class IslandEncounters {
         for (var p : level.players()) if (pos.closerToCenterThan(p.position(), radius)
                 && SixtySecondsMonsterEntity.isValidPrey(p)) return true;
         return false;
+    }
+
+    public static boolean sanctuary(ServerLevel level, BlockPos pos) {
+        if (level.dimension() != SixtySeconds.OCEAN_DIMENSION || OceanGeneration.of(level).version() < 9) return false;
+        var island = SixtySecondsIslands.owner(level, pos);
+        if (island == null) return false;
+        if (island.isEvacuation) return true;
+        for (var site : OceanRuinPlanner.sites(island, OceanGeneration.of(level)))
+            if (ApocalypseSites.friendly(site.template()) && site.bounds().intersects(
+                    pos.getX()-8,pos.getZ()-8,pos.getX()+8,pos.getZ()+8)) return true;
+        return false;
+    }
+    private static void populateBases(ServerLevel level, SixtySecondsIsland island, List<RuinPlan> sites) {
+        var book = EncounterState.book(level);
+        for (var site : sites) {
+            if (!ApocalypseSites.friendly(site.template()) || !nearby(level, site.origin(), 64)) continue;
+            int quota = ApocalypseSites.military(site.template()) ? 3 : 2;
+            for (int n=0;n<quota;n++) {
+                String slot = "baseNpc/" + site.siteKey().storageKey() + "/" + n;
+                if (book.hasUUID(slot)) continue; // An unloaded or killed resident never duplicates on re-entry.
+                if (!net.exmo.sixty_seconds.logic.AiWorkBudget.take(level,net.exmo.sixty_seconds.logic.TickWorkBudget.Work.SUMMON)) return;
+                BlockPos at = site.encounterPoints().isEmpty() ? site.entrance().north(3)
+                        : site.encounterPoints().get(n % site.encounterPoints().size());
+                if (!level.hasChunksAt(at.offset(-2,0,-2),at.offset(2,0,2))
+                        || !level.noCollision(new AABB(at).expandTowards(0,2,0))) continue;
+                var npc = net.exmo.sixty_seconds.logic.SixtySecondsNpcSpawner.spawnAt(level,at,
+                        ApocalypseSites.military(site.template()) ? net.exmo.sixty_seconds.entity.SixtySecondsNpcEntity.Variant.SOLDIER
+                                : n==0 ? net.exmo.sixty_seconds.entity.SixtySecondsNpcEntity.Variant.MERCHANT
+                                : net.exmo.sixty_seconds.entity.SixtySecondsNpcEntity.Variant.TRAVELER,0,"default",14,-1);
+                if (npc != null) {
+                    EncounterState.own(level,npc,slot);npc.setPersistenceRequired();npc.setGarrison(site.origin(),18);
+                    npc.getPersistentData().putBoolean("60sBaseResident",true);
+                }
+                return; // At most one resident per island per second.
+            }
+        }
+    }
+    private static void cityBosses(ServerLevel level, SixtySecondsIsland island,List<RuinPlan> sites,
+                                    SixtySecondsIslands.Data data,String key) {
+        if (island.type != SixtySecondsIsland.Type.SUNKEN_CITY || sites.size()<5) return;
+        var book=EncounterState.book(level);
+        int extra = 1 + (int)(OceanGeneration.mix(island.seed ^ 0xB055L) & 1);
+        for(int n=0;n<extra;n++) {
+            var site=sites.get(n==0?2:4); String slot="cityBoss/"+key+"/"+n;
+            if(book.hasUUID(slot) || !nearby(level,site.origin(),70)) continue;
+            var spot=find(level,island,sites,site.origin(),data,true,site);
+            if(spot==null || !net.exmo.sixty_seconds.logic.AiWorkBudget.take(level,net.exmo.sixty_seconds.logic.TickWorkBudget.Work.SUMMON)) continue;
+            var boss=SixtySecondsPveSystem.spawnBoss(level,spot,4,false,
+                    SixtySecondsPveSystem.pickBossVariantPublic(level.random,EncounterState.data(level).dayNumber),false,false);
+            if(boss!=null) {
+                boss.setHomeIslandId(island.id);boss.getPersistentData().putLong(HOME,site.origin().asLong());
+                EncounterState.own(level,boss,slot);EncounterState.station(boss,site.origin(),50);
+                EncounterState.warnNearby(level,boss,"garrison",80);
+            }
+            return;
+        }
     }
 
     public static boolean retired(ServerLevel level, SixtySecondsBossEntity boss) {

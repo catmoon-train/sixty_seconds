@@ -110,6 +110,7 @@ public final class SixtySecondsRuins {
      * 不会混入其它类型的抽取池。
      */
     static List<RuinPlan> plan(SixtySecondsIsland island, OceanGeneration world, IntBinaryOperator terrain) {
+        if (world.version() >= 9 && ApocalypseSites.special(island)) return ApocalypseSites.fixed(island, terrain);
         if (island.isEvacuation || island.type == SixtySecondsIsland.Type.EVACUATION) return List.of();
         if (island.shaped) return settlement(island, terrain, world);
         List<RuinPlan> plans = new ArrayList<>();
@@ -168,8 +169,20 @@ public final class SixtySecondsRuins {
     private static List<RuinPlan> settlement(SixtySecondsIsland island, IntBinaryOperator terrain, OceanGeneration world) {
         List<RuinPlan> plans = new ArrayList<>();
         RandomSource layout = RandomSource.create(OceanGeneration.mix(island.seed ^ 0x521A5L));
+        if (world.version() >= 9) {
+            int siteLimit=switch(island.size) {case SMALL -> 2;case MEDIUM -> 3;case LARGE -> 5;};
+            int base = ApocalypseSites.optional(island);
+            if (base >= 0) {
+                tryPlan(island, terrain, plans, base, false, false, false, world.version());
+                if (!plans.isEmpty()) tryPlan(island, terrain, plans, base + 1, false, false, false, world.version());
+            }
+            if (plans.size()<siteLimit && island.level <= 3 && Math.floorMod(OceanGeneration.mix(island.seed ^ 0x4C49474854L), 100) < 8)
+                tryPlan(island, terrain, plans, ApocalypseSites.LIGHTHOUSE + Math.floorMod(island.seed, 3), false, false, false, world.version());
+            if (plans.size()<siteLimit && island.type == SixtySecondsIsland.Type.FROST)
+                tryPlan(island, terrain, plans, ApocalypseSites.FROST_STATION, false, false, false, world.version());
+        }
         // 大型建筑占主位，3×3 的幽匿祭坛仍有独立小结构位。旧版保留原先的选址顺序。
-        if (world.version() >= 3 && world.largeSite(island)) {
+        if (world.version() >= 3 && world.largeSite(island) && plans.isEmpty()) {
             var theme = ExpeditionTheme.land(island, world);
             int template = theme == null ? CoastalSites.POST : theme.land;
             tryPlan(island, terrain, plans, template, false, true, theme != null && ExpeditionTheme.alternate(island, world), world.version());
@@ -344,6 +357,7 @@ public final class SixtySecondsRuins {
     }
 
     static RuinPlan.Layout layout(int template, long seed, int level, boolean objective, int version) {
+        if (version >= 9 && template >= 300) return ApocalypseSites.layout(template, seed);
         if (version >= 8 && template >= 200 && template <= 202) return WastelandSmallSites.common(template - 200, seed, false);
         if (template >= 100) {
             if (version >= 8) return WastelandSmallSites.land(SixtySecondsIsland.Type.values()[template - 100], seed);

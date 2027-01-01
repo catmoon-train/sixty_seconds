@@ -31,6 +31,11 @@ public final class ResourceTextCheck {
             }
         }
         Set<String> reference = null;
+        for(var pollution:net.exmo.sixty_seconds.island.WaterPollution.values()) {
+            var path=root.resolve("src/main/resources/data/sixty_seconds/worldgen/biome/pollution/"+pollution.id()+".json");
+            var biome=JsonParser.parseString(Files.readString(path,StandardCharsets.UTF_8)).getAsJsonObject();
+            require(biome.getAsJsonObject("effects").get("water_color").getAsInt()==pollution.color,"Pollution biome tint "+pollution.id());
+        }
         for (String locale : new String[]{"en_us", "zh_cn", "zh_tw"}) {
             Path path = root.resolve("src/main/resources/assets/sixty_seconds/lang/" + locale + ".json");
             JsonObject language;
@@ -38,6 +43,12 @@ public final class ResourceTextCheck {
                 language = JsonParser.parseReader(reader).getAsJsonObject();
             }
             Set<String> added = new HashSet<>();
+            for(var pollution:net.exmo.sixty_seconds.island.WaterPollution.values())
+                require(language.has(pollution.translation()),"Missing pollution text "+locale+"/"+pollution.id());
+            for(String key:new String[]{"treatment","auction","loads","mooring","no_condition","selftest","free_repair"})
+                require(language.has("sea.service."+key),"Missing service text "+locale+"/"+key);
+            for(String group:new String[]{"rescue","load","treat","bid"}) for(int choice=0;choice<3;choice++)
+                require(language.has("sea.service."+group+"."+choice),"Missing service choice "+locale+"/"+group+"/"+choice);
             for(int event=81;event<=100;event++) for(int branch=0;branch<2;branch++) {
                 String weather=OceanEventWeather.profile(event,branch);
                 require(language.has("sea.weather."+weather) && language.has("sea.weather."+weather+".advice"),"Weather branch translation "+locale+"/"+weather);

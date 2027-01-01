@@ -44,7 +44,9 @@ final class OceanRuinPlanner {
     private record CellKey(int gx, int gz, OceanGeneration world) {}
     private static final Cache<CellKey, Optional<RuinPlan>> SEABED = CacheBuilder.newBuilder().maximumSize(256).build();
     // planRegion 按世界种子、海平面和撤离概率隔离了岛实例，不使用可能冲突的 island.id。
-    private static final Cache<SixtySecondsIsland, List<RuinPlan>> LAND = CacheBuilder.newBuilder().maximumSize(128).build();
+    private static final Cache<SixtySecondsIsland, List<RuinPlan>> LAND = CacheBuilder.newBuilder().maximumWeight(700_000)
+            .weigher((SixtySecondsIsland island,List<RuinPlan> plans) -> Math.max(1,
+                    plans.stream().mapToInt(plan -> plan.blocks().size()+plan.boxes().size()).sum())).build();
 
     static List<RuinPlan> sites(SixtySecondsIsland island, OceanGeneration world) {
         return LAND.asMap().computeIfAbsent(island, key -> planIsland(key, world));

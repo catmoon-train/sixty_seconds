@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "sixty_seconds:block/reactor_control_panel"
+    }
+  }
+}

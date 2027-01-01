@@ -21,7 +21,7 @@ public final class SixtySecondsOceanWorldGen {
     }
 
     /** 新建群岛写入的版本。已有群岛始终沿用存档中的 terrainVersion。 */
-    public static final int CURRENT_VERSION = 8;
+    public static final int CURRENT_VERSION = 9;
 
     /** 单区域边长（区块数，旧常量，保留以备兼容）。 */
     public static final int REGION = 32;
@@ -77,7 +77,7 @@ public final class SixtySecondsOceanWorldGen {
         if (!key.world.modern()) return islands;
         // 仅当候选岸线可能接触邻区时额外抽取原始元数据，不递归进入区域缓存。
         List<SixtySecondsIsland> nearby = new ArrayList<>(islands);
-        int reach = (int) Math.ceil(MAX_RADIUS * SixtySecondsIslandGenerator.SHAPE_LIMIT)
+        int reach = (int) Math.ceil((key.world.version() >= 9 ? 640 : MAX_RADIUS) * SixtySecondsIslandGenerator.SHAPE_LIMIT)
                 + SixtySecondsIslandGenerator.WATER_SKIRT + SixtySecondsIslandGenerator.JOIN_RADIUS;
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
             if (dx == 0 && dz == 0) continue;
@@ -135,6 +135,12 @@ public final class SixtySecondsOceanWorldGen {
     /** v4 三、四星各有 12 个候选。独立抽取新增的 3 席，其余 9 席保留原抽签结果。 */
     private static SixtySecondsIsland.Type islandType(OceanGeneration world, SixtySecondsIsland island,
                                                        SixtySecondsIsland.Type original) {
+        if (world.version() >= 9 && island.level >= 4) {
+            int special = Math.floorMod(OceanGeneration.mix(island.seed ^ 0x41504F43414CL), 8);
+            if (special == 0) return SixtySecondsIsland.Type.NUCLEAR;
+            if (special == 1) return SixtySecondsIsland.Type.SUNKEN_CITY;
+            if (special == 2) return SixtySecondsIsland.Type.FLESH_MOUNTAIN;
+        }
         // v5 在二至四星加入四种沿海聚落，未命中时沿用 v4。首岛与五星不参与。
         if (world.version() >= 5 && island.level >= 2 && island.level <= 4) {
             int roll = Math.floorMod(OceanGeneration.mix(island.seed ^ 0x434F415354L), island.level == 2 ? 12 : 16);
@@ -164,7 +170,7 @@ public final class SixtySecondsOceanWorldGen {
         int originZ = regionZ * REGION_BLOCKS;
         // 边距：既让整座岛（岸线外延约 1.35×半径）落在区域内（避免跨区截断），
         // 又保证相邻区域边界上的岛心相距 ≥ 所需最小间隔（避免跨区连成一片）。
-        int maxR = MAX_RADIUS;
+        int maxR = key.world.version() >= 9 ? 640 : MAX_RADIUS;
         int landReach = (int) (maxR * SixtySecondsIslandGenerator.SHAPE_LIMIT); // 岸线最大外延
         int crossNeed = maxR * 2 + SixtySecondsIslandGenerator.WATER_SKIRT * 2 + 16
                 + Math.max((int) (maxR * 2 * SixtySecondsIslandGenerator.ISLAND_SPACING_MULT),
@@ -210,6 +216,16 @@ public final class SixtySecondsOceanWorldGen {
             island.radius = (int) (base * sz.radiusMult)
                     + island.level * sz.levelRadiusBonus
                     + rng.nextInt(sz.radiusVariance + 1);
+            if (key.world.version() >= 9) {
+                if (island.type == SixtySecondsIsland.Type.SUNKEN_CITY) {
+                    island.level = 5; island.size = SixtySecondsIsland.Size.LARGE;
+                    island.radius = 600 + (int) Long.remainderUnsigned(island.seed, 41);
+                } else if (island.type == SixtySecondsIsland.Type.NUCLEAR) {
+                    island.size = SixtySecondsIsland.Size.LARGE; island.radius = Math.max(300, island.radius);
+                } else if (island.type == SixtySecondsIsland.Type.FLESH_MOUNTAIN) {
+                    island.level = 5; island.size = SixtySecondsIsland.Size.LARGE; island.radius = Math.max(290, island.radius);
+                }
+            }
             // 区域内拒绝采样：保证与已放置岛的最小边缘间隔（含 ISLAND_MIN_GAP 下限与倍数稀疏）。
             // 放不下时逐步缩小边距、扩大可放置域重试，避免直接堆到区域中心导致岛屿连片融合。
             boolean placed = false;

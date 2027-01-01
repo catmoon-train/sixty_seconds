@@ -1,6 +1,6 @@
 # Sixty Seconds 项目说明
 
-更新：2027-01-01。适用 Minecraft 1.21.1、NeoForge 21.1.248、Java 21；新群岛生成版本 **v8**，网络协议 **6**。客户端与服务端须同时更新。
+更新：2027-01-01。适用 Minecraft 1.21.1、NeoForge 21.1.248、Java 21；新群岛生成版本 **v9**，网络协议 **7**。客户端与服务端须同时更新。
 
 本文统一维护原有载具、群岛、生态、性能、Boss、海上事件和天气文档。功能缺项只记在 [HANDOFF.md](../HANDOFF.md)，避免多份进度表互相冲突。下文百事件目录是设计目标，不能据此判断独立玩法已经完成；代码接入、离线检查和实机验收分别记录。
 
@@ -10,11 +10,12 @@
 
 | 范围 | 当前代码能力与入口 |
 |---|---|
-| 群岛与建筑 | v8 地形、20 类海床、25 类非撤离岛、24 组远征主题与双路通行；`SixtySecondsOceanWorldGen`、`OceanSeabedTerrain`、`OceanRuinPlanner`、`ExpeditionDetails` |
+| 群岛与建筑 | v9 地形、20 类海床、28 类非撤离岛、24 组远征主题、23 种末日设施模板；`SixtySecondsOceanWorldGen`、`OceanSeabedTerrain`、`OceanRuinPlanner`、`ApocalypseSites` |
+| 水体污染 | 30 种原版生物群系水色、至多 28 格深度、浸水危害/防化服/一次入区提示、冰面/沉积/浮木/核桶；`WaterPollution`、`OceanWaterQuality`、`OceanPollutionSystem` |
 | 岛屿生态与材料 | 25 种动物、栖息偏好、警戒/逃逸、采集与共享日额度；`ShoreSpecies`、`ShoreEcology`、`ShoreAnimal`、`ShoreItem` |
 | 载具 | 普通局房车、海洋局救援艇、队伍权限、控制台、升级与四类防护舱模块；`SixtySecondsRvEntity`、`SixtySecondsRescueBoatEntity`、`SixtySecondsRvPart` |
 | 事件调度 | 100 条资源定义、队伍配额、候选筛选、阶段/费用托管、有限增援、来源清理与诊断；`OceanEventDefinition`、`OceanEventRules`、`OceanEventPolicy`、`OceanEventDirector` |
-| 场景交互 | 机关位移/压力/温度、短程护送与拖带、脚本生态、有限交易/维修/治疗、救援回报；`OceanEventGameplay`、`OceanEventVesselEntity`。其中若干独立分支仍待补齐 |
+| 场景交互 | 机关位移/压力/温度、短程护送与拖带、脚本生态、对症治疗/有限竞价/供电负载/释放系泊与修船、救援回报；`OceanEventGameplay`、`OceanEventServices`、`OceanEventVesselEntity`。独立分支余项见 HANDOFF |
 | 海盗战斗 | 十兵种、有限弹药/装填、抛物线手雷、维修及舰长信号打断、艉部发动机弱点；`PirateRole`、`PirateCombat`、`OceanPirateTactics` |
 | 天气与防护 | 来源校验、局部区域、十种独立视觉、危害累计上限、舱门/座位防护、挂载附件、全局天气续档；`OceanEventWeather`、`OceanWeatherMechanics`、`OceanWeatherProtection`、`GlobalWeatherState`、`WeatherSync` |
 | 伤害、性能与保存 | 玩家/怪物/环境/NPC 伤害分流、共享工作预算、Boss 预警、串行快照写盘与备份恢复；`SixtySecondsHealthSystem`、`TickWorkBudget`、`BossCombat`、`WorkTimings` |
@@ -23,13 +24,21 @@
 
 ### 2.1 生成与旧档边界
 
-- 新群岛使用 v8，已有 v0～v7 世界沿用保存版本，既有区块不回填。不要删除元数据强制升级；回滚使用完整世界备份。
+- 新群岛使用 v9，已有 v0～v8 世界沿用保存版本，既有区块不回填污染或新设施。不要删除元数据强制升级；回滚使用完整世界备份。
 - 群岛元数据按维度存于 `sixty_seconds_islands/{namespace}/{dimension}.json`。旧根目录 `sixty_seconds_islands.json` 保留兼容读取；旧版缺少维度信息时按兼容规则迁移，不据此提升地形版本。
-- 大型建筑资格按一至五星为 0% / 0% / 5% / 30% / 60%。冒险模式保留双入口、检修旁路、撤退梯或上浮井；路牌只指实际规划地点。撤离岛保持净空和无战斗结局。
-- v8 每座非撤离岛按规模最多 2 / 3 / 5 处建筑，大地标计入名额，建筑间至少留 10 格。25 种特色小结构及三种通用设施避开码头、道路、动物点和避难所门。
+- 普通岛大型建筑资格按一至五星为 0% / 0% / 5% / 30% / 60%，v9 三种特殊岛使用独立固定布局。冒险模式保留双入口、检修旁路、撤退梯或上浮井；路牌只指实际规划地点。撤离岛固定灯塔和无物资箱避难所，保留无战斗结局。
+- v8 与 v9 普通岛按规模最多 2 / 3 / 5 处建筑，大地标和新基地计入名额，建筑间至少留 10 格。特色小结构及通用设施避开码头、道路、动物点和避难所门；核岛/城市固定五/六处设施，独立检查间距。
 - 自然地物与建筑分开规划，按面积生成 2～56 组稀疏地物，增加类型化冲沟、丘陵、台阶与侵蚀；海图与岸线使用相同岛形规则。
 - 20 种海床混合完整高度曲线和表层材质，基准 Y=36，最高距海平面至少 18 格；热泉、海蚀拱、矿晶、船肋等避开遗迹。海草/海带按斑块生成，含水设施保持通水走廊。
 - 24 组远征主题共享可验证的通路骨架，以设备轮廓、第二功能区、灾损和支舱区分。原版方块设备主要表达场景与路线，不自动具有生产系统能力。
+
+### 2.1.1 v9 污染与末日设施
+
+完整的 30 类水色、深度、剂量、危害与岛屿联动表见 [POLLUTION.md](POLLUTION.md)。水体保留原版水方块，通过生成时写入四格生物群系单元改变颜色；不重写旧世界。防化服沿用现有胸甲槽物品。
+
+核设施岛为 4～5 星，固定多层主核厂与四种附属设施；自然污染增长在无防护时变为 2.5 倍，近海有核废水与自绘核桶。沉沦城市固定 5 星、半径 600～640，固定六种 3～6 层建筑，有 48 个驻军名额及 2～3 个可能生成的 Boss 槽位；肉山固定 5 星，生成实际红色山体、骨殿与强化驻军，近海为血水。
+
+1～3 星普通岛稀疏规划幸存者基地、军事基地及其被攻破变体，各有主院落与小建筑；友好基地有商人/旅人/军人，失守基地改为怪物。三种灯塔稀疏出现在低星岛，撤离岛必有灯塔及无物资箱大型避难所。复用已有冰霜岛并新增寒地站；冰霜、火山和繁茂岛近海分别有片状冰面、沉积和浮木，码头与向外航道留空。
 
 ### 2.2 动物与材料
 
@@ -441,9 +450,26 @@ Lost Cities 冷计算使用调用线程的合并计算，配置按服务器/路�
 
 ## 8. 验证记录与最终验收
 
-### 8.1 已有离线结果
+### 8.1 本轮离线结果（2027-01-01）
 
-最新编译日志 `build/completion-check/compile.log` 和退出码记录为成功，覆盖 689 个主源码、16 个测试源码；使用 JDK 22 的 `--release 21`。类路径含此前已有 API 替代包，**不是正式 NeoForge 构建**。本次文档整理核对了现有日志和退出码，未重新运行 Java 回归。
+`tools/check_apocalypse.py` 使用本机缓存的 Minecraft/NeoForge 依赖，以 Java 21 `--release 21` 编译全部 **695 个主源码与 17 个测试源码**。日志为 `build/apocalypse-check/main-compile.log`、`test-compile.log`；回归使用缓存的未打补丁原版运行时测试纯逻辑，不启动 NeoForge 游戏，不能代替正式构建和实机测试。
+
+| 检查 | 本轮结果 |
+|---|---|
+| `ApocalypseCheck` | 30 个唯一颜色、深度边界、23 模板×3 种子物资可达；121 区域中 158 个特殊岛：121 撤离、15 核岛、16 城市、6 肉山；固定设施无重叠、城区 Boss 间距、旧版本隔离通过 |
+| 低星设施实际落点 | 同一样本中幸存者主/小建筑各 9、军事各 6、失守各 4，三型可选灯塔分别 21/15/24，寒地站 1；普通岛建筑名额检查通过 |
+| `OceanGameplayCheck` | 187,614 项断言；新增跨队领取、旧档防重复、三轮竞价及胜负、保存确定性、系泊释放窗口幂等检查通过 |
+| `ResourceTextCheck` | 717 个 JSON；三语键、30 个污染水色资源与定义一致、服务提示及选项覆盖通过 |
+| 地形与建筑回归 | `OceanGenerationCheck`、`OceanRuinCheck`、`OceanLandscapeCheck`、`IslandTypeCheck`、`ExpeditionCheck` 通过；v8 地形专项本轮 609,492 项断言通过 |
+| 遭遇/存档/事件/科技 | `EncounterCheck`、`PerformanceSafetyCheck`（2,315 项）、`OceanEventCheck`（100,000 次抽签）、`OceanTechCheck` 通过 |
+
+复现：在保留本机依赖缓存时使用 `python tools/check_apocalypse.py`，指定额外检查类可扩展执行范围，`--skip-compile` 仅用于源码未变的已编译结果。每项日志与退出码写入 `build/apocalypse-check/`，测试产物也写入该目录。
+
+原 HANDOFF 中 E045 主船退场路径已修复，奖励改为每参与队一份；E011 救援需求与回报、E025 对症治疗、E028 三轮竞价、E032 三类供电负载、E033 释放系泊工作艇与一分钟修船窗口已有实际代码。功能余项和仍需实机确认的行为单独记录在 HANDOFF。
+
+### 8.1.1 历史离线记录
+
+此前编译日志 `build/completion-check/compile.log` 和退出码记录为成功，覆盖 689 个主源码、16 个测试源码；使用 JDK 22 的 `--release 21`。类路径含已有 API 替代包，**不是正式 NeoForge 构建**。以下是本轮更新前的历史记录，不能作为当前源码已通过所有美术/运行检查的依据。
 
 | 检查 | 已有记录的覆盖与结果 |
 |---|---|
@@ -470,13 +496,13 @@ Lost Cities 冷计算使用调用线程的合并计算，配置按服务器/路�
 
 仅在已有本机验证缓存可用时，可用 `tools/verify_ocean_events.py --prepare-only --output build/completion-check --check logic.OceanGameplayCheck` 准备参数，再用 Java 21+ 直接执行对应 `javac @.../compile.args` 与 `java @.../logic.OceanGameplayCheck.args`。此工具依赖 `build/v8-check/` 的缓存类路径，不能替代正式构建或从零安装步骤。
 
-最近正式 Gradle 失败点为 Foojay 0.8.0 所需 Gson 2.10.1 缺少可解析依赖元数据，联网重试亦未成功。日志：`build/completion-check/gradle-readonly-cache.log`，退出码 1。当前改动尚未产出通过正式构建的发布 JAR。
+本轮 Wrapper 构建因网络权限无法下载 Gradle 8.8；使用已安装的本机 Gradle 8.8 仍无法连接本地 daemon。日志为 `build/apocalypse-check/gradle-build.log`、`gradle-local.log`，均退出 1。此前还遇到 Foojay 所需 Gson 元数据缺失（历史日志 `build/completion-check/gradle-readonly-cache.log`）。当前没有本轮通过正式构建的发布 JAR。
 
 ### 8.3 最终验收范围
 
 功能缺项补齐后，在独立测试世界及旧档副本完成：
 
-1. 正式构建、完整前置下专服/客户端启动、协议 6、资源重载及 Lost Cities/C2ME 等实际集成。
+1. 正式构建、完整前置下专服/客户端启动、协议 7、资源重载及 Lost Cities/C2ME 等实际集成；覆盖 v9 污染生物群系与新方块资源。
 2. E001～E100 各分支启动、推进、领取、放弃、超时、部分生成失败及清理；检查船艉命中、转向、座位/下船、手雷、机关、货柜碰撞及防护挂载。
 3. 1 / 4 / 8 人聚集与分散、同队/跨队、晚进入、重连、睡觉、跨维度、重启、区块卸载/重载、目标死亡；覆盖库存、退款、队伍奖励、天气和弹药账本。
 4. 普通/海洋新开局的载具、救援艇出生和四座联机、水陆模块切换、避难所出门；v0～v8 元数据兼容、损坏恢复、离线队友、强载票据和完整世界回滚。

@@ -153,6 +153,7 @@ public final class OceanEventGameplay {
         // Civilian poses follow their vessel instead of remaining suspended at their spawn position.
         Entity boat=primary(l,r);
         tickScenario(l,r,people,now);
+        OceanEventServices.tick(l,r,people,now);
         for(String key:r.getCompound("entities").getAllKeys()) {
             Entity e=l.getEntity(r.getCompound("entities").getUUID(key));
             if(e==null) continue;
@@ -277,6 +278,7 @@ public final class OceanEventGameplay {
         if(Set.of(64,65).contains(d.id())) message.append("\n").append(Component.translatable("sea.play.bait"));
         if(d.id()==17) message.append("\n").append(Component.translatable("sea.play.animal_food"));
         if(!r.getBoolean("routeAvailable") && MOVING.contains(d.id())) message.append("\n").append(Component.translatable("sea.play.route_blocked"));
+        message.append("\n").append(OceanEventServices.detail(l,p,r,d));
         return message;
     }
 
@@ -300,6 +302,8 @@ public final class OceanEventGameplay {
     public static Result begin(ServerLevel l,ServerPlayer p,CompoundTag r,OceanEventDefinition d,OceanEventDefinition.Step step,int choice,long now) {
         var op=step.operation();
         if(choice<0 || choice>2) return Result.REJECT;
+        var service=OceanEventServices.begin(l,p,r,d,step,choice,now);
+        if(service!=Result.CONTINUE) return service;
         if(op==OceanEventDefinition.Operation.COMBAT && !EncounterState.rules(l).pve()) return Result.REJECT;
         if(op==OceanEventDefinition.Operation.NEGOTIATE && (d.id()==56 || d.id()==60) && choice==1) {
             r.putBoolean("peace",true);r.putBoolean("rescueReleased",true);r.putInt("step",d.steps().size());return Result.HANDLED;
@@ -338,7 +342,6 @@ public final class OceanEventGameplay {
             give(p,new ItemStack(offer(r,choice),tradeQuantity(r,choice)));
             r.putInt("tradeChoice",choice);r.putInt("tradeCount",r.getInt("tradeCount")+1);
             if(d.id()!=23 || r.getInt("tradeCount")>=3) r.putInt("step",r.getInt("step")+1);
-            if(d.id()==25) heal(p,8);
             return Result.HANDLED;
         }
         if(op==OceanEventDefinition.Operation.REPAIR && d.id()==22) {
@@ -394,6 +397,7 @@ public final class OceanEventGameplay {
     }
 
     public static void complete(ServerLevel l,ServerPlayer p,CompoundTag r,OceanEventDefinition d,OceanEventDefinition.Step step,long now) {
+        OceanEventServices.complete(l,p,r,d,step,now);
         switch(step.operation()) {
             case INSPECT,OBSERVE -> r.putBoolean("inspected",true);
             case POWER -> {r.putInt("energy",Math.max(0,r.getInt("energy")-1));r.putInt("temperature",Math.max(0,r.getInt("temperature")-3));r.putBoolean("powered",true);}
@@ -440,12 +444,12 @@ public final class OceanEventGameplay {
 
     public static void reward(ServerLevel l,ServerPlayer p,CompoundTag r,OceanEventDefinition d) {
         int quality=r.getBoolean("partial")?1:Math.max(1,r.getInt("salvaged")+1);
-        if(REPAIR_SERVICE.contains(d.id()) && !r.getBoolean("partial") && !r.getBoolean("servicePaid") && !(d.id()==12 && r.getInt("choice")==1)) {
+        if(REPAIR_SERVICE.contains(d.id()) && d.id()!=33 && !r.getBoolean("partial") && !r.getBoolean("servicePaid") && !(d.id()==12 && r.getInt("choice")==1)) {
             var vehicle=vehicle(l,p);
             if(vehicle!=null) vehicle.setVehicleHealth(Math.min(vehicle.maxVehicleHealth(),vehicle.vehicleHealth()+Math.min(20,quality*8)));
         }
-        if(MEDICAL_SERVICE.contains(d.id()) && !r.getBoolean("partial")) heal(p,quality*5);
-        if(d.id()==29) for(String key:r.getCompound("teams").getAllKeys()) {var ledger=OceanEventDirector.ledger(l,key);ledger.putInt("repaid",Math.min(ledger.getInt("rescues"),ledger.getInt("repaid")+1));}
+        if(MEDICAL_SERVICE.contains(d.id()) && d.id()!=25 && !r.getBoolean("partial")) heal(p,quality*5);
+        if(d.id()==29) {var ledger=OceanEventDirector.ledger(l,OceanEventDirector.teamKey(p));ledger.putInt("repaid",Math.min(ledger.getInt("rescues"),ledger.getInt("repaid")+1));}
         if(!r.getBoolean("partial") && Set.of(5,8,46,90).contains(d.id()) && Math.floorMod(r.getInt("seed"),4)==0)
             give(p,new ItemStack(ModItems.SIXTY_SECONDS_BLUEPRINT));
         boolean forecast=d.id()==31 || d.id()==39 && r.getInt("choice")==0 || d.id()==24 && r.getInt("tradeChoice")==1;
@@ -468,6 +472,7 @@ public final class OceanEventGameplay {
         else if(d.id()==26 || d.id()==36) reward=ModItems.SIXTY_SECONDS_WATER_SMALL;
         else if(d.id()==10) reward=r.getInt("choice")==0?Items.WHEAT_SEEDS:Items.CARROT;
         else if(d.id()==6 || d.id()==7) reward=r.getInt("choice")==0?ModItems.SIXTY_SECONDS_CANNED_FOOD:ModItems.SIXTY_SECONDS_BANDAGE;
+        else if(d.id()==11) reward=switch(Math.floorMod(r.getInt("identity"),3)) {case 0 -> Items.COD;case 1 -> ModItems.SIXTY_SECONDS_MEDICINE;default -> ModItems.SIXTY_SECONDS_ELECTRONICS;};
         else if(d.id()==16 || d.category()==1) reward=ModItems.SIXTY_SECONDS_BANDAGE;
         else if(d.category()==3 || d.category()==7) reward=ModItems.SIXTY_SECONDS_ELECTRONICS;
         else reward=ModItems.SIXTY_SECONDS_SCRAP;

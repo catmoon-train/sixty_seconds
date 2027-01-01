@@ -96,7 +96,8 @@ public final class ExpeditionCheck {
         var found = new HashSet<net.exmo.sixty_seconds.entity.ShoreSpecies>();
         for (var type : SixtySecondsIsland.Type.values()) {
             var species = net.exmo.sixty_seconds.entity.ShoreSpecies.of(type);
-            if (type == SixtySecondsIsland.Type.EVACUATION) require(species == null, "evacuation wildlife");
+            if (type == SixtySecondsIsland.Type.EVACUATION || type.ordinal()>=SixtySecondsIsland.Type.NUCLEAR.ordinal())
+                require(species == null, "polluted or evacuation island wildlife");
             else require(species != null && found.add(species) && species.trace() != null, "wildlife " + type);
         }
         var book = new net.minecraft.nbt.CompoundTag();

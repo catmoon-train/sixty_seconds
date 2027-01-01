@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "sixty_seconds:block/reactor_control_panel_side",
+    "top": "sixty_seconds:block/reactor_control_panel_top",
+    "bottom": "sixty_seconds:block/reactor_control_panel_side"
+  }
+}

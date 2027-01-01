@@ -565,7 +565,8 @@ public class SixtySecondsNpcEntity extends PathfinderMob implements SixtySeconds
         //   · battleMob  —— 夜袭强盗，玩家不在场也要冲门，否则夜袭形同虚设；
         //   · keepAlive  —— 被玩家招募的军人，雇佣期内不能凭空消失；
         //   · editorPreview —— 搭图立牌，已在上面提前 return。
-        if (!battleMob && !keepAlive && tickCount > 0 && tickCount % 20 == 0
+        // Island residents own persistent slots; removing them for distance would permanently empty the base.
+        if (!battleMob && !keepAlive && !getPersistentData().getBoolean("60sBaseResident") && tickCount > 0 && tickCount % 20 == 0
                 && !SixtySecondsNpcSpawner.hasPlayerWithin(serverLevel, getX(), getY(), getZ(),
                         SixtySecondsBalance.NPC_DESPAWN_PLAYER_RADIUS)) {
             discard();

@@ -26,6 +26,17 @@ public final class ModBlocks {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, SixtySeconds.MOD_ID);
 
+    public static final DeferredBlock<Block> NUCLEAR_WASTE_BARREL = BLOCKS.register("nuclear_waste_barrel",
+            () -> new net.exmo.sixty_seconds.content.block.NuclearWasteBarrelBlock(
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(2.5F).noOcclusion()));
+    public static final DeferredBlock<Block> REACTOR_CASING = BLOCKS.register("reactor_casing",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(5F)));
+    public static final DeferredBlock<Block> REACTOR_CONTROL_PANEL = BLOCKS.register("reactor_control_panel",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).strength(3F).lightLevel(state -> 3)));
+    public static final DeferredItem<Item> NUCLEAR_WASTE_BARREL_ITEM = ITEMS.register("nuclear_waste_barrel", () -> new BlockItem(NUCLEAR_WASTE_BARREL.get(),new Item.Properties()));
+    public static final DeferredItem<Item> REACTOR_CASING_ITEM = ITEMS.register("reactor_casing", () -> new BlockItem(REACTOR_CASING.get(),new Item.Properties()));
+    public static final DeferredItem<Item> REACTOR_CONTROL_PANEL_ITEM = ITEMS.register("reactor_control_panel", () -> new BlockItem(REACTOR_CONTROL_PANEL.get(),new Item.Properties()));
+
     public static Block SIXTY_SECONDS_SHELTER_DOOR;
     public static final DeferredBlock<Block> HOLD_SIXTY_SECONDS_SHELTER_DOOR = BLOCKS.register("sixty_seconds_shelter_door", () -> {
         SIXTY_SECONDS_SHELTER_DOOR = new net.exmo.sixty_seconds.content.block.ShelterDoorBlock(

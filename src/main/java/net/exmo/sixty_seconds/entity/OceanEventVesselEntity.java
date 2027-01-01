@@ -93,8 +93,12 @@ public final class OceanEventVesselEntity extends Boat {
         int health=Math.max(0,engineHealth()-Math.min(20,Math.max(1,(int)amount*3)));entityData.set(HEALTH,health);
         setHurtTime(8);
         if(health==0) {
-            setRaider(false);getPersistentData().putLong("60sRetreatAt",level().getGameTime()+300);
+            setRaider(false);
             var r=OceanEventDirector.record((ServerLevel)level(),event);
+            if(r.getInt("type")==45 && node()==0) {
+                r.putBoolean("transportStopped",true);r.putInt("waves",r.getInt("wave"));
+                getPersistentData().remove("60sRetreatAt");
+            } else getPersistentData().putLong("60sRetreatAt",level().getGameTime()+300);
             r.putInt("arrivals",0);
             for(var passenger:java.util.List.copyOf(getPassengers())) if(passenger instanceof SixtySecondsNpcEntity npc) {
                 npc.setTarget(null);npc.setAiming(false);
@@ -113,6 +117,13 @@ public final class OceanEventVesselEntity extends Boat {
         }
         if((tickCount+getId())%20==0 && (event==null || !OceanEventDirector.valid(level,event))) {discard();return;}
         if(getPersistentData().contains("60sRetreatAt") && level.getGameTime()>=getPersistentData().getLong("60sRetreatAt")) {
+            if(node()==0 && OceanEventDirector.record(level,event).getInt("type")==45) {
+                getPersistentData().remove("60sRetreatAt");
+                var record=OceanEventDirector.record(level,event);
+                record.putBoolean("transportStopped",true);
+                record.putInt("waves",record.getInt("wave"));
+                return;
+            }
             for(var passenger:java.util.List.copyOf(getPassengers())) passenger.discard();discard();return;
         }
         if(!raider() || getPassengers().isEmpty() || engineHealth()<=0) {

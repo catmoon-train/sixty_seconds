@@ -107,6 +107,12 @@ public final class OceanEventDirector {
                 && !IslandEncounters.protectedWater(l,p.blockPosition()) && !SixtySecondsAreaLevels.isSafeZone(l,p.blockPosition());
     }
     private static boolean participating(CompoundTag r,ServerPlayer p) {return r.getCompound("teams").contains(teamKey(p));}
+    static boolean reserveTeamClaim(CompoundTag record,String team) {
+        if(record.getBoolean("claimed") || !record.getCompound("teams").contains(team)
+                || record.getBoolean("claimedTeam/"+team)) return false;
+        record.putBoolean("claimedTeam/"+team,true);
+        return true;
+    }
     public static void tick(ServerLevel level) {
         if(level.getGameTime()%20!=0 || !EncounterState.playing(level)) return;
         deliverRefunds(level);
@@ -237,8 +243,12 @@ public final class OceanEventDirector {
         int n=r.getInt("sceneCursor");if(n<1 || n>2 || !AiWorkBudget.take(l,TickWorkBudget.Work.SUMMON)) return;
         var pos=OceanEventGameplay.node(r,n);int type=r.getInt("type");
         var kind=type==23?OceanSceneKind.MERCHANT:type==48?OceanSceneKind.MINE:OceanSceneKind.BEACON;
+        if(type==33 && n==1) kind=OceanSceneKind.WORKBOAT;
         if(type==2 && n==2) {pos=pos.below(5);kind=OceanSceneKind.WRECK;}
-        boolean spawned=l.hasChunkAt(pos) && l.getFluidState(pos).is(FluidTags.WATER) && spawnScene(l,id,r,kind,pos,n,false)!=null;
+        var scene=l.hasChunkAt(pos) && l.getFluidState(pos).is(FluidTags.WATER) ? spawnScene(l,id,r,kind,pos,n,false):null;
+        boolean spawned=scene!=null;
+        if(spawned && type==33 && n==1 && !r.getBoolean("mooringReleased"))
+            scene.getPersistentData().putLong("60sAnchorAt",pos.asLong());
         int attempts=r.getInt("nodeTries")+1;
         if(spawned || attempts>=5) {r.putInt("sceneCursor",n+1);r.putInt("nodeTries",0);if(!spawned) r.putBoolean("partial",true);}
         else r.putInt("nodeTries",attempts);
@@ -266,22 +276,24 @@ public final class OceanEventDirector {
     public static void open(ServerPlayer p,OceanEventVesselEntity scene) {
         var l=p.serverLevel();if(!eligible(p) || p.distanceToSqr(scene)>144 || !valid(l,scene.eventId())) return;
         var r=record(l,scene.eventId());if(!participating(r,p)) {
+            if(r.contains("ready") || r.getBoolean("claimed") || r.getAllKeys().stream().anyMatch(k->k.startsWith("claimedTeam/"))) return;
             if(OceanEventDefinition.get(r.getInt("type")).harmfulWeather() && ledger(l,p).getInt("weatherDay")==EncounterState.data(l).dayNumber) return;
             var t=ledger(l,teamKey(p));if(!OceanEventRules.quota(t,EncounterState.data(l).dayNumber) || !OceanEventRules.cooldown(t,clock(l))) return;
             r.getCompound("teams").putBoolean(teamKey(p),true);OceanEventPolicy.consume(t,EncounterState.data(l).dayNumber,OceanEventDefinition.get(r.getInt("type")),clock(l));
         }
         var d=OceanEventDefinition.get(r.getInt("type"));int index=r.getInt("step");
+        if(index>=d.steps().size() && !participating(r,p)) return;
         var step=d.steps().get(Math.min(index,d.steps().size()-1));
         int code=Math.floorMod(r.getInt("seed")+index*7,3)+1;
         int station=station(r,index);
         var detail=Component.translatable("sea.ui.route_note",station,BlockPos.of(r.getLong("center")).getX(),BlockPos.of(r.getLong("center")).getZ());
         if(step.operation()==OceanEventDefinition.Operation.DECODE) detail.append("\n").append(Component.translatable("sea.ui.code_note",code));
-        if(!step.item().isEmpty() && step.operation()!=OceanEventDefinition.Operation.TRADE && !(d.id()==22 && step.operation()==OceanEventDefinition.Operation.REPAIR) && d.id()!=65) detail.append("\n").append(Component.translatable("sea.ui.cost",step.count(),item(step.item()).getDescription()));
+        if(!step.item().isEmpty() && step.operation()!=OceanEventDefinition.Operation.TRADE && !(d.id()==22 && step.operation()==OceanEventDefinition.Operation.REPAIR) && d.id()!=65) detail.append("\n").append(Component.translatable("sea.ui.cost",step.count(),item(OceanEventServices.cost(r,d,step)).getDescription()));
         if(!r.getString("weather").isEmpty()) detail.append("\n").append(OceanEventWeather.advice(r.getString("weather")));
         detail.append("\n").append(OceanEventGameplay.detail(l,p,r,d));
         int progress=r.contains("jobEnd")?(int)Math.max(0,(r.getLong("jobEnd")-clock(l)+19)/20):0;
         ServerPlayNetworking.send(p,new OceanEventPackets.Open(scene.getId(),d.id(),index,step.text(),detail,step.operation().ordinal(),index,d.steps().size(),progress,
-                r.getInt("wave"),r.getInt("waves"),r.getBoolean("claimed"),OceanEventWeather.sheltered(l,p,r)));
+                r.getInt("wave"),r.getInt("waves"),r.getBoolean("claimed") || r.getBoolean("claimedTeam/"+teamKey(p)),OceanEventWeather.sheltered(l,p,r)));
     }
     private static int station(CompoundTag r,int index) {
         var d=OceanEventDefinition.get(r.getInt("type"));var op=d.steps().get(Math.min(index,d.steps().size()-1)).operation();
@@ -295,6 +307,7 @@ public final class OceanEventDirector {
                 || !eligible(p) || !valid(p.serverLevel(),scene.eventId())) return;
         var l=p.serverLevel();var r=record(l,scene.eventId());if(!participating(r,p)) return;
         long now=clock(l);String throttle="click/"+p.getUUID();if(now<r.getLong(throttle)) return;r.putLong(throttle,now+6);
+        if(action==5 && r.getInt("type")==33) {OceanEventServices.repairMooring(l,p,r,now);open(p,scene);return;}
         if(action==1) {OceanEventWeather.takeShelter(l,p,r,now);open(p,scene);return;}
         if(action==3) {r.getCompound("teams").remove(teamKey(p));ledger(l,teamKey(p)).putLong("end",now);if(r.getCompound("teams").isEmpty()) finish(l,scene.eventId(),r);return;}
         var d=OceanEventDefinition.get(r.getInt("type"));int index=r.getInt("step");
@@ -321,14 +334,15 @@ public final class OceanEventDirector {
         }
         if(step.operation()==OceanEventDefinition.Operation.COMBAT) {r.putBoolean("combat",true);r.putLong("nextWave",now+200);open(p,scene);return;}
         boolean alreadyPaid=d.id()==65 && step.operation()==OceanEventDefinition.Operation.RESCUE && r.getBoolean("baitPaid");
-        boolean paid=alreadyPaid || step.item().isEmpty() || consume(p,item(step.item()),step.count());
+        String cost=OceanEventServices.cost(r,d,step);
+        boolean paid=alreadyPaid || cost.isEmpty() || consume(p,item(cost),step.count());
         if(!paid) {
             if(choice!=1) {p.displayClientMessage(Component.translatable("sea.play.alternative"),true);open(p,scene);return;}
             r.putBoolean("partial",true);
         }
         r.putLong("jobEnd",now+Math.max(1,step.seconds())*20L);r.putUUID("worker",p.getUUID());r.putUUID("jobScene",scene.getUUID());
         // 费用已经托管，取消返还到主场景的待领清单，不允许断线复制。
-        r.putString("escrowItem",paid && !alreadyPaid?step.item():"");r.putInt("escrowCount",paid && !alreadyPaid?step.count():0);
+        r.putString("escrowItem",paid && !alreadyPaid?cost:"");r.putInt("escrowCount",paid && !alreadyPaid?step.count():0);
         open(p,scene);
     }
     private static void advanceJob(ServerLevel l,UUID id,CompoundTag r,long now) {
@@ -469,9 +483,15 @@ public final class OceanEventDirector {
         }
     }
     private static void claim(ServerLevel l,ServerPlayer p,UUID id,CompoundTag r,OceanEventDefinition def) {
-        if(r.getBoolean("claimed")) return;r.putBoolean("claimed",true);r.putBoolean("weatherStopped",true);
+        String team=teamKey(p);
+        if(!reserveTeamClaim(r,team)) return;
+        r.putBoolean("weatherStopped",true);
+        // One fixed share per participating team. The claimant receives the team's shared supplies.
         OceanEventGameplay.reward(l,p,r,def);
-        p.displayClientMessage(Component.translatable("sea.ui.claimed"),false);r.putLong("expires",Math.min(r.getLong("expires"),clock(l)+400));
+        p.displayClientMessage(Component.translatable("sea.ui.claimed"),false);
+        boolean all=true;
+        for(String participant:r.getCompound("teams").getAllKeys()) if(!r.getBoolean("claimedTeam/"+participant)) all=false;
+        if(all) r.putLong("expires",Math.min(r.getLong("expires"),Math.max(clock(l)+400,r.getLong("freeRepairUntil"))));
     }
     private static void finish(ServerLevel l,UUID id,CompoundTag r) {
         cancelEscrow(table(l,"refunds"),r);

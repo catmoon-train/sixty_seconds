@@ -299,7 +299,7 @@ public final class SixtySecondsIslands {
     }
 
     /** 拼坡只抬高已有陆地，不改变 columnAt 的归属。按坐标查询也覆盖初始海图之外的区域。 */
-    private static SixtySecondsIsland owner(ServerLevel level, BlockPos pos) {
+    public static SixtySecondsIsland owner(ServerLevel level, BlockPos pos) {
         int x = pos.getX(), z = pos.getZ();
         var islands = SixtySecondsOceanWorldGen.islandsForChunk(x, z, x, z, OceanGeneration.of(level));
         var column = SixtySecondsIslandGenerator.columnAt(islands, x, z);
@@ -485,6 +485,7 @@ public final class SixtySecondsIslands {
             }
             data.lastIsland.put(player.getUUID(), current.id);
             onLanded(level, data, player, current);
+            net.exmo.sixty_seconds.logic.OceanPollutionSystem.landed(player, current);
         }
 
     }

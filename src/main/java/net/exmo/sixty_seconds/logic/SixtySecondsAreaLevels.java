@@ -154,7 +154,7 @@ public final class SixtySecondsAreaLevels {
      * 仅星级区域覆盖（{@code areaLevelOverrides}）可产出 0 级；岛屿/门绑定/全局基线最低为 1。
      */
     public static boolean isSafeZone(ServerLevel level, BlockPos pos) {
-        return levelAt(level, pos) <= 0;
+        return net.exmo.sixty_seconds.island.IslandEncounters.sanctuary(level, pos) || levelAt(level, pos) <= 0;
     }
 
     private static SixtySecondsConfig.LevelRegion overrideAt(SixtySecondsConfig config, BlockPos pos) {

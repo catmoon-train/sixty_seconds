@@ -134,7 +134,7 @@ enum ExpeditionTheme {
             case RECLAIMED_FARM -> FARM;
             case WIND_FARM -> WIND;
             case QUARANTINE_SHIP -> SHIP;
-            case MILITARY, EVACUATION -> null;
+            case MILITARY, EVACUATION, NUCLEAR, SUNKEN_CITY, FLESH_MOUNTAIN -> null;
         };
     }
 

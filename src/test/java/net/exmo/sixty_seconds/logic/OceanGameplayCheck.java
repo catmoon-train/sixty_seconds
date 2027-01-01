@@ -8,6 +8,36 @@ public final class OceanGameplayCheck {
     private static int assertions;
     private static void require(boolean value,String label) {assertions++;if(!value) throw new AssertionError(label);}
     public static void main(String[] args) {
+        var shares=new CompoundTag();var teams=new CompoundTag();teams.putBoolean("t1",true);teams.putBoolean("t2",true);shares.put("teams",teams);
+        require(OceanEventDirector.reserveTeamClaim(shares,"t1"),"first team share");
+        shares=shares.copy();
+        require(!OceanEventDirector.reserveTeamClaim(shares,"t1"),"duplicate team share after save");
+        require(OceanEventDirector.reserveTeamClaim(shares,"t2"),"other team blocked by first claimant");
+        require(!OceanEventDirector.reserveTeamClaim(shares,"t3"),"non-participant share");
+        var legacy=shares.copy();legacy.putBoolean("claimed",true);
+        legacy.getCompound("teams").putBoolean("t4",true);
+        require(!OceanEventDirector.reserveTeamClaim(legacy,"t4"),"legacy global reward duplicated");
+        require(!OceanEventServices.rescueItem(0).equals(OceanEventServices.rescueItem(1))
+                && !OceanEventServices.rescueItem(1).equals(OceanEventServices.rescueItem(2)),"rescue identities have identical needs");
+        int wins=0,losses=0;
+        for(int seed=-50;seed<100;seed++) for(int raise=1;raise<=2;raise++) {
+            var auction=new CompoundTag();auction.putInt("seed",seed);int previous=2;boolean ended=false;
+            for(int round=1;round<=3;round++) {
+                var result=OceanEventServices.bid(auction,raise);
+                require(result.equals(OceanEventServices.bid(auction.copy(),raise)),"auction rerolled after save");
+                require(result.round()==round && result.bid()>previous,"auction failed to advance");
+                require(result.won()?result.bid()>result.rival():result.rival()>result.bid(),"auction winner does not match bids");
+                auction.putInt("auctionRound",result.round());auction.putInt("auctionBid",result.bid());auction.putInt("auctionRival",result.rival());
+                auction=auction.copy();previous=result.bid();
+                if(result.ended()) {ended=true;if(result.won()) wins++;else losses++;break;}
+            }
+            require(ended,"auction exceeds three rounds");
+        }
+        require(wins>0 && losses>0,"auction has no win/loss variation");
+        var mooring=new CompoundTag();
+        require(OceanEventServices.releaseMooring(mooring,400),"mooring cannot release");
+        mooring=mooring.copy();
+        require(!OceanEventServices.releaseMooring(mooring,1000) && mooring.getLong("freeRepairUntil")==1600,"repair window extended after save or repeated release");
         net.minecraft.SharedConstants.tryDetectVersion();net.minecraft.server.Bootstrap.bootStrap();
         var snapshot=new CompoundTag();
         GlobalWeatherState.capture(snapshot,"ACID_RAIN",1800,13000,2);

@@ -135,6 +135,10 @@ public final class SixtySecondsIslandGenerator {
         double dx = worldX - island.centerX;
         double dz = worldZ - island.centerZ;
         double d = Math.sqrt(dx * dx + dz * dz) / island.radius;
+        if (island.terrainVersion >= 9 && (island.type == SixtySecondsIsland.Type.NUCLEAR
+                || island.type == SixtySecondsIsland.Type.SUNKEN_CITY || island.type == SixtySecondsIsland.Type.FLESH_MOUNTAIN
+                || island.type == SixtySecondsIsland.Type.EVACUATION))
+            return (float) (1 - d + (fbm(island.seed, worldX / 80, worldZ / 80, 2) - .5) * .15);
         if (island.shaped) {
             if (d > SHAPE_LIMIT + WATER_SKIRT / (double) island.radius) return -1;
             long shape = OceanGeneration.mix(island.seed ^ 0x53484150454CL);
@@ -412,6 +416,12 @@ public final class SixtySecondsIslandGenerator {
             return legacyPalette(island.level);
         }
         return switch (island.type) {
+            case NUCLEAR -> new Palette(Blocks.COARSE_DIRT.defaultBlockState(), Blocks.GRAY_CONCRETE.defaultBlockState(),
+                    Blocks.GRAVEL.defaultBlockState(), Blocks.STONE.defaultBlockState(), Blocks.GRAVEL.defaultBlockState(), Blocks.CLAY.defaultBlockState());
+            case SUNKEN_CITY -> new Palette(Blocks.CRACKED_STONE_BRICKS.defaultBlockState(), Blocks.GRAVEL.defaultBlockState(),
+                    Blocks.STONE.defaultBlockState(), Blocks.DEEPSLATE.defaultBlockState(), Blocks.MUD.defaultBlockState(), Blocks.CLAY.defaultBlockState());
+            case FLESH_MOUNTAIN -> new Palette(Blocks.NETHER_WART_BLOCK.defaultBlockState(), Blocks.RED_TERRACOTTA.defaultBlockState(),
+                    Blocks.NETHERRACK.defaultBlockState(), Blocks.RED_NETHER_BRICKS.defaultBlockState(), Blocks.CRIMSON_NYLIUM.defaultBlockState(), Blocks.RED_SANDSTONE.defaultBlockState());
             case TROPICAL -> new Palette(Blocks.GRASS_BLOCK.defaultBlockState(), Blocks.GRASS_BLOCK.defaultBlockState(),
                     Blocks.DIRT.defaultBlockState(), Blocks.STONE.defaultBlockState(),
                     Blocks.SAND.defaultBlockState(), Blocks.SANDSTONE.defaultBlockState());
@@ -535,6 +545,8 @@ public final class SixtySecondsIslandGenerator {
         }
 
         float h = switch (type) {
+            case NUCLEAR, SUNKEN_CITY -> (float) Math.min(6, Math.max(0, normLand * 36));
+            case FLESH_MOUNTAIN -> (float) (Math.pow(normLand, 1.25) * (55 + mountain * 12));
             case SALT_DOCK -> (float) (normLand * 5 + mountain);
             case RECLAIMED_FARM -> (float) Math.floor(normLand * 7);
             // 小岛留出缓坡滩头，避免 3×3 码头被碎崖截断。
@@ -626,10 +638,16 @@ public final class SixtySecondsIslandGenerator {
                 case WIND_FARM -> folds * 5;
                 case QUARANTINE_SHIP -> -channels * 1.5;
                 case EVACUATION -> 0;
+                case NUCLEAR, SUNKEN_CITY -> 0;
+                case FLESH_MOUNTAIN -> Math.abs(folds) * 9;
             };
             h = (float) Math.max(0, h + relief * Math.min(1, normLand * 4));
         }
-        return island.seaY + (int) h;
+        if (island.terrainVersion >= 9 && type == SixtySecondsIsland.Type.EVACUATION)
+            h = (float) Math.min(4, Math.max(0, normLand * 28));
+        if (island.terrainVersion >= 9 && type == SixtySecondsIsland.Type.FLESH_MOUNTAIN)
+            h = Math.min(h, 55); // A level ossuary crown sits above the ribbed mountain slopes.
+        return island.seaY + (island.terrainVersion >= 9 ? Math.min(HEIGHT_ABOVE_SEA - 4, (int) h) : (int) h);
     }
 
     /** 环礁的外坡可超出基准半径和水裙边；区块筛选和逐列采样必须使用同一范围。 */
@@ -880,6 +898,7 @@ public final class SixtySecondsIslandGenerator {
             case SALT_DOCK, WIND_FARM, QUARANTINE_SHIP -> 0;
             case RECLAIMED_FARM -> 4;
             case EVACUATION -> 3;
+            case NUCLEAR, SUNKEN_CITY, FLESH_MOUNTAIN -> 0;
         };
     }
 
@@ -937,6 +956,8 @@ public final class SixtySecondsIslandGenerator {
             case RECLAIMED_FARM -> 42;
             case SALT_DOCK, WIND_FARM, QUARANTINE_SHIP -> 0;
             case EVACUATION -> 12;
+            case NUCLEAR, SUNKEN_CITY -> 5;
+            case FLESH_MOUNTAIN -> 0;
         };
     }
 

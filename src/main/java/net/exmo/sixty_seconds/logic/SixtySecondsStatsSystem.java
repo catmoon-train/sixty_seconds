@@ -49,6 +49,7 @@ public final class SixtySecondsStatsSystem {
                 continue;
             }
             boolean changed = false;
+            OceanPollutionSystem.tick(player, stats);
 
             // 理智上限兜底（杀人永久降上限）：任何漏网的回 san 路径每秒都会被压回上限
             if (stats.sanity > stats.sanityMax) {
@@ -111,6 +112,7 @@ public final class SixtySecondsStatsSystem {
                 }
                 // 难度加成：污染累积随难度加快（难度 8 起封顶 ×2.5）
                 pollutionMult *= SixtySecondsDifficulty.pollutionMultiplier(SixtySecondsDifficulty.get(level));
+                pollutionMult *= OceanPollutionSystem.nuclearMultiplier(player);
                 if (net.exmo.sixty_seconds.traits.SixtySecondsTraitSystem.has(player, "allergic") && pollutionMult > 0) {
                     pollutionMult += Math.max(1, pollutionMult / 5); // 过敏体质：额外 +20% 且至少 +1
                 }

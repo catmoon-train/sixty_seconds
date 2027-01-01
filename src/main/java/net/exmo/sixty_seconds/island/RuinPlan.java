@@ -218,6 +218,11 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
                     && getBlockState(pos).getValue(net.minecraft.world.level.block.StairBlock.FACING) == direction;
         }
 
+        List<BlockPos> inaccessibleSupplies() {
+            var access = reachable(new BlockPos(0,0,maxZ+1),false);
+            return boxes.keySet().stream().filter(box -> !adjacent(access,box)).toList();
+        }
+
         private boolean passable(BlockPos pos, boolean submerged) {
             BlockState state = blocks.get(pos);
             return !boxes.containsKey(pos) && (state == null || (submerged ? state.is(Blocks.WATER) : state.isAir()));

@@ -86,6 +86,9 @@ final class OceanLandscapes {
             case WIND_FARM -> new Recipe(Form.TURBINE, WHITE_CONCRETE, OXIDIZED_COPPER, 6, 8);
             case QUARANTINE_SHIP -> new Recipe(Form.RIBS, OXIDIZED_COPPER, WHITE_TERRACOTTA, 5, 5);
             case EVACUATION -> new Recipe(Form.BOULDER, STONE, MOSS_BLOCK, 3, 3);
+            case NUCLEAR -> new Recipe(Form.PIPE, GRAY_CONCRETE, WEATHERED_COPPER, 5, 5);
+            case SUNKEN_CITY -> new Recipe(Form.RUBBLE, CRACKED_STONE_BRICKS, GRAVEL, 5, 4);
+            case FLESH_MOUNTAIN -> new Recipe(Form.RIBS, BONE_BLOCK, NETHER_WART_BLOCK, 6, 8);
         };
     }
 
