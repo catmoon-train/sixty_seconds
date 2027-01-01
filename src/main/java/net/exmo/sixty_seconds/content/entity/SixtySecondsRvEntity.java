@@ -499,8 +499,14 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
         if (hasPart(SixtySecondsRvPart.ALL_TERRAIN_TIRES)) speed *= 1.08F;
         if (hasPart(SixtySecondsRvPart.REINFORCED_SUSPENSION)) speed *= 1.05F;
         if (hasPart(SixtySecondsRvPart.FUEL_INJECTOR)) speed *= 1.06F;
-        return speed * terrainSpeedMultiplier();
+        return speed * terrainSpeedMultiplier() * emergencySpeedMultiplier(isRescueBoat(),isOnWaterSurface(),fuelTicks());
     }
+
+    public static float emergencySpeedMultiplier(boolean rescueBoat,boolean water,int fuel) {
+        return rescueBoat && water && fuel<=0?.5F:1F;
+    }
+
+    public boolean isUnpoweredAfloat() {return isRescueBoat() && fuelTicks()<=0 && isOnWaterSurface();}
 
     public boolean isRescueBoat() {
         return false;
@@ -572,7 +578,7 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
         boolean broken = isBroken() || isDisabled() || fuelTicks() <= 0 && !emergency;
         boolean sleeping=player.level() instanceof ServerLevel sl && net.exmo.sixty_seconds.logic.SixtySecondsSleepSystem.isForcedSleeping(sl,sl.getGameTime())
                 && !SixtySecondsStatsComponent.KEY.get(player).downed && !SixtySecondsStatsComponent.KEY.get(player).monster;
-        float inputThrottle = sleeping?0:emergency ? player.zza*.12F : player.zza; // W=+1, S=-1
+        float inputThrottle = sleeping?0:player.zza; // W=+1, S=-1; emergency speed is applied once in getRiddenSpeed.
         float inputSteer = sleeping?0:player.xxa;    // A=+1, D=-1（MC 约定）
 
         if (sleeping) {throttleState=0;steeringState=0;setDeltaMovement(0,0,0);}

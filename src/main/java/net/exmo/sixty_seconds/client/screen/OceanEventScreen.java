@@ -2,6 +2,7 @@ package net.exmo.sixty_seconds.client.screen;
 
 import net.exmo.sixty_seconds.network.OceanEventPackets;
 import net.exmo.sixty_seconds.logic.OceanEventDefinition;
+import net.exmo.sixty_seconds.logic.OceanCooperativeWork;
 import net.exmo.sixty_seconds.bridge.fabric.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -21,6 +22,23 @@ public final class OceanEventScreen extends Screen {
     @Override protected void init() {
         w=Math.min(500,width-24);panelHeight=Math.min(370,height-12);x=(width-w)/2;y=Math.max(6,(height-panelHeight)/2);
         int bottom=y+panelHeight-76;storyBottom=bottom-36;
+        if(data.operation()>=OceanCooperativeWork.WORK) {
+            bottom-=24;storyBottom=bottom-36;
+            if(data.operation()==OceanCooperativeWork.VALVE) {
+                for(int i=0;i<3;i++) {int choice=i;addRenderableWidget(Button.builder(Component.translatable("sea.play.control",i+1),b->send(7,choice))
+                        .bounds(x+12+i*(w-24)/3,bottom,(w-30)/3,20).build());}
+            } else {
+                var start=addRenderableWidget(Button.builder(Component.translatable("sea.coop.start"),b->send(7,0)).bounds(x+12,bottom,w-24,20).build());
+                start.active=data.operation()==OceanCooperativeWork.WORK;
+            }
+            addRenderableWidget(Button.builder(Component.translatable("sea.coop.cancel"),b->send(8,0)).bounds(x+12,bottom+24,(w-30)/2,20).build());
+            addRenderableWidget(Button.builder(Component.translatable("sea.coop.refresh"),b->send(9,0)).bounds(x+18+(w-30)/2,bottom+24,(w-30)/2,20).build());
+            addRenderableWidget(Button.builder(Component.translatable("sea.ui.shelter"),b->send(1,0)).bounds(x+12,bottom+48,(w-30)/2,20).build());
+            addRenderableWidget(Button.builder(Component.translatable("sea.ui.leave"),b->send(3,0)).bounds(x+18+(w-30)/2,bottom+48,(w-30)/2,20).build());
+            addRenderableWidget(Button.builder(Component.translatable("sea.play.exterior_only"),b->send(4,0)).bounds(x+12,bottom+72,(w-30)/2,20).build());
+            addRenderableWidget(Button.builder(Component.translatable("gui.done"),b->onClose()).bounds(x+18+(w-30)/2,bottom+72,(w-30)/2,20).build());
+            return;
+        }
         if(data.operation()<0) {
             addRenderableWidget(Button.builder(Component.translatable("sea.ui.join"),b->send(6,0)).bounds(x+12,bottom,w-24,20).build());
             addRenderableWidget(Button.builder(Component.translatable("gui.done"),b->onClose()).bounds(x+12,bottom+24,w-24,20).build());

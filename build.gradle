@@ -209,6 +209,7 @@ def handoffChecks = [
         checkOceanEvents: 'logic.OceanEventCheck',
         checkOceanGameplay: 'logic.OceanGameplayCheck',
         checkOceanObjectives: 'logic.OceanObjectivesCheck',
+        checkOceanCooperative: 'logic.OceanCooperativeCheck',
         checkOceanBugFixes: 'logic.OceanBugFixCheck',
         checkOceanUpgrades: 'logic.OceanUpgradeCheck',
         checkOceanNavigation: 'island.OceanNavigationCheck',

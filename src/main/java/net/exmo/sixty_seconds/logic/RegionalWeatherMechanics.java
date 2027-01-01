@@ -81,7 +81,10 @@ public final class RegionalWeatherMechanics {
             for(var r:regions) {
                 float s=Math.min(1,r.at(p.getX(),p.getY(),p.getZ()));
                 if(s>0 && l.getGameTime()%200==0) {OceanVoyageProgress.note(p,"weather");OceanVoyageProgress.note(p,"weather/"+r.type().key); }
-                if(s<=0 || protectedFrom(l,p,r) || RegionalWeatherDirector.eventAt(l,p.getX(),p.getZ())) continue;
+                if(s<=0 || RegionalWeatherDirector.eventAt(l,p.getX(),p.getZ())) continue;
+                // A closed cabin protects people; it cannot supply an empty boat with propulsion.
+                if(unpoweredWind(p.getRootVehicle(),r)) push(l,p.getRootVehicle(),r,moved);
+                if(protectedFrom(l,p,r)) continue;
                 if((r.type()==RegionalWeatherType.GALE || r.type()==RegionalWeatherType.SQUALL_LINE) && !p.isPassenger()
                         && walking.dot(r.wind())<-.001) slow=Math.max(slow,.45*s);
                 if(p.isInWater() && !p.isPassenger()) swimSlow=Math.max(swimSlow,switch(r.type()) {case WHIRLPOOL->.25*s;case DRIFT_ICE->.35*s;default->0;});
@@ -116,11 +119,15 @@ public final class RegionalWeatherMechanics {
         }
         if(l.getGameTime()%200==0) SAMPLES.keySet().removeIf(id->l.getServer().getPlayerList().getPlayer(id)==null);
     }
+    private static boolean unpoweredWind(Entity root,RegionalWeatherRegion r) {
+        return (r.type()==RegionalWeatherType.GALE || r.type()==RegionalWeatherType.SQUALL_LINE)
+                && root instanceof SixtySecondsRvEntity rv && rv.isUnpoweredAfloat();
+    }
     private static boolean push(ServerLevel l,Entity root,RegionalWeatherRegion r,Set<UUID> moved) {
         if(root.isRemoved() || moved.contains(root.getUUID()) || RegionalWeatherDirector.eventAt(l,root.getX(),root.getZ())
                 || RegionalWeatherDirector.safe(l,root.blockPosition())) return false;
         if(root instanceof ServerPlayer p && protectedFrom(l,p,r)) return false;
-        for(var passenger:root.getIndirectPassengers()) if(passenger instanceof ServerPlayer p && protectedFrom(l,p,r)) return false;
+        if(!unpoweredWind(root,r)) for(var passenger:root.getIndirectPassengers()) if(passenger instanceof ServerPlayer p && protectedFrom(l,p,r)) return false;
         if(!(root instanceof ServerPlayer) && !l.canSeeSky(root.blockPosition().above())) return false;
         boolean boat=root instanceof Boat || root instanceof SixtySecondsRvEntity;
         Vec3 force=r.force(root.getX(),root.getY(),root.getZ(),boat);
@@ -138,10 +145,11 @@ public final class RegionalWeatherMechanics {
         if(!l.hasChunkAt(next) || RegionalWeatherDirector.safe(l,next)) force=Vec3.ZERO;
         float yaw=boat?(float)Math.sin(r.age()*.04+r.seed())*strength*(r.type()==RegionalWeatherType.WATERSPOUT?12:r.type()==RegionalWeatherType.REEF_BREAKERS?2:5):0;
         float ceiling=r.type()==RegionalWeatherType.WATERSPOUT?(float)r.y()+(boat?4:24):32767;
+        boolean windDriven=r.type()==RegionalWeatherType.GALE || r.type()==RegionalWeatherType.SQUALL_LINE;
         if(root.getControllingPassenger() instanceof ServerPlayer driver) {
-            ServerPlayNetworking.send(driver,new RegionalWeatherPushS2CPacket(root.getId(),(float)force.x,(float)force.y,(float)force.z,yaw,factor,ceiling));
+            ServerPlayNetworking.send(driver,new RegionalWeatherPushS2CPacket(root.getId(),(float)force.x,(float)force.y,(float)force.z,yaw,factor,ceiling,windDriven,12));
         } else if(root instanceof SixtySecondsSeaVehicleEntity || root instanceof SixtySecondsRvEntity) {
-            RegionalWeatherVehicleMotion.push(root,force,factor,ceiling);root.setYRot(root.getYRot()+yaw);root.hurtMarked=true;
+            RegionalWeatherVehicleMotion.push(root,force,factor,ceiling,windDriven,12);root.setYRot(root.getYRot()+yaw);root.hurtMarked=true;
         } else {
             Vec3 velocity=RegionalWeatherRegion.accelerate(root.getDeltaMovement().multiply(factor,1,factor),force);
             if(velocity.y>0) velocity=new Vec3(velocity.x,Math.min(velocity.y,Math.max(0,ceiling-root.getY())),velocity.z);

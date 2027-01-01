@@ -104,12 +104,12 @@ public final class OceanEventDirector {
         if(r.hasUUID("primary") && p.serverLevel().getEntity(r.getUUID("primary")) instanceof OceanEventVesselEntity scene) open(p,scene);
         return true;
     }
-    private static boolean eligible(ServerPlayer p) {
+    static boolean eligible(ServerPlayer p) {
         ServerLevel l=p.serverLevel();return SixtySecondsMonsterEntity.isValidPrey(p)
                 && l.dimension()==SixtySeconds.OCEAN_DIMENSION
                 && !IslandEncounters.protectedWater(l,p.blockPosition()) && !SixtySecondsAreaLevels.isSafeZone(l,p.blockPosition());
     }
-    private static boolean participating(CompoundTag r,ServerPlayer p) {return r.getCompound("teams").contains(teamKey(p));}
+    static boolean participating(CompoundTag r,ServerPlayer p) {return r.getCompound("teams").contains(teamKey(p));}
     static boolean joinTeam(CompoundTag r,CompoundTag ledger,String team,int day,long now,boolean manual) {
         if(r.getCompound("teams").contains(team)) return true;
         var def=OceanEventDefinition.get(r.getInt("type"));
@@ -191,6 +191,7 @@ public final class OceanEventDirector {
             } else r.remove("absent");
             long stageStart=System.nanoTime();
             OceanEventGameplay.tick(level,id,r,people,now);
+            OceanCooperativeWork.tick(level,id,r,now);
             advanceJob(level,id,r,now);
             r.putLong("stageNanos",System.nanoTime()-stageStart);
             if(r.getBoolean("combat")) {updateCrewCaps(level,r);combat(level,id,r,now);}
@@ -257,6 +258,7 @@ public final class OceanEventDirector {
             p.displayClientMessage(Component.translatable("sea.ui.sighted",Component.translatable("sea.event."+def.key()+".name"),spot.getX(),spot.getZ()),false);
         }
         OceanEventGameplay.initialize(level,r,def);
+        OceanCooperativeWork.initialize(r);
         if(def.id()==29) r.putInt("identity",ledger(level,player).getInt("rescuedIdentity"));
         if(def.category()==1 || def.category()==2) spawnCivilian(level,id,r,spot,def.category()==2?SixtySecondsNpcEntity.Variant.MERCHANT:SixtySecondsNpcEntity.Variant.TRAVELER);
         OceanEventWeather.begin(level,id,r,def,now);
@@ -343,16 +345,23 @@ public final class OceanEventDirector {
         if(index>=d.steps().size() && !participating(r,p)) return;
         var step=d.steps().get(Math.min(index,d.steps().size()-1));
         int code=Math.floorMod(r.getInt("seed")+index*7,3)+1;
+        boolean cooperative=OceanCooperativeWork.active(r);
         int station=station(r,index);
         var detail=Component.translatable("sea.ui.route_note",station,BlockPos.of(r.getLong("center")).getX(),BlockPos.of(r.getLong("center")).getZ());
         if(step.operation()==OceanEventDefinition.Operation.DECODE && !OceanEventObjectives.CUSTOM_CODES.contains(d.id()) && d.id()!=20) detail.append("\n").append(Component.translatable("sea.ui.code_note",code));
-        if(!step.item().isEmpty() && step.operation()!=OceanEventDefinition.Operation.TRADE && !(d.id()==22 && step.operation()==OceanEventDefinition.Operation.REPAIR) && d.id()!=65) detail.append("\n").append(Component.translatable("sea.ui.cost",step.count(),item(OceanEventServices.cost(r,d,step)).getDescription()));
+        if(!cooperative && !step.item().isEmpty() && step.operation()!=OceanEventDefinition.Operation.TRADE && !(d.id()==22 && step.operation()==OceanEventDefinition.Operation.REPAIR) && d.id()!=65) detail.append("\n").append(Component.translatable("sea.ui.cost",step.count(),item(OceanEventServices.cost(r,d,step)).getDescription()));
+        if(cooperative) detail=Component.empty().append(OceanCooperativeWork.detail(r));
         if(!r.getString("weather").isEmpty()) detail.append("\n").append(OceanEventWeather.advice(r.getString("weather")));
         detail.append("\n").append(OceanEventGameplay.detail(l,p,r,d));
         detail.append("\n").append(Component.translatable("sea.voyage.experience_hint"));
         if(preview) detail.append("\n").append(Component.translatable("sea.ui.join_hint"));
         int progress=r.contains("jobEnd")?(int)Math.max(0,(r.getLong("jobEnd")-clock(l)+19)/20):0;
-        ServerPlayNetworking.send(p,new OceanEventPackets.Open(scene.getId(),d.id(),index,step.text(),detail,preview?-1:step.operation().ordinal(),index,d.steps().size(),progress,
+        if(cooperative) {
+            var task=OceanCooperativeWork.task(r,scene.node());
+            if(task!=null && OceanCooperativeWork.job(r,task).hasUUID("worker")) progress=Math.max(1,(OceanCooperativeWork.duration(r,task)-OceanCooperativeWork.job(r,task).getInt("workTicks")+19)/20);
+        }
+        int operation=cooperative?OceanCooperativeWork.operation(r,scene.node(),p.getUUID()):step.operation().ordinal();
+        ServerPlayNetworking.send(p,new OceanEventPackets.Open(scene.getId(),d.id(),index,cooperative?"sea.coop.objective":step.text(),detail,preview?-1:operation,index,d.steps().size(),progress,
                 r.getInt("wave"),r.getInt("waves"),r.getBoolean("claimed") || r.getBoolean("claimedTeam/"+teamKey(p)),OceanEventWeather.sheltered(l,p,r)));
     }
     private static int station(CompoundTag r,int index) {
@@ -380,16 +389,21 @@ public final class OceanEventDirector {
         if(action==5 && r.getInt("type")==33) {OceanEventServices.repairMooring(l,p,r,now);open(p,scene);return;}
         if(action==1) {OceanEventWeather.takeShelter(l,p,r,now);open(p,scene);return;}
         if(action==3) {
+            OceanCooperativeWork.cancelAll(table(l,"refunds"),r,teamKey(p));
             if(r.getInt("step")>=OceanEventDefinition.get(r.getInt("type")).steps().size()) queueShare(table(l,"pendingRewards"),r,scene.eventId().toString(),teamKey(p));
             OceanVoyageProgress.outcomeForTeam(l,r,r.getInt("step")>=OceanEventDefinition.get(r.getInt("type")).steps().size(),teamKey(p));
             r.getCompound("teams").remove(teamKey(p));ledger(l,teamKey(p)).putLong("end",now);if(r.getCompound("teams").isEmpty()) finish(l,scene.eventId(),r);return;
         }
         var d=OceanEventDefinition.get(r.getInt("type"));int index=r.getInt("step");
-        if(action==4 && !d.pirate() && !r.contains("jobEnd") && !r.getBoolean("combat") && index<d.steps().size()) {
+        if(action==7 || action==8 || action==9) {
+            OceanCooperativeWork.action(l,p,r,scene,action,choice,now);open(p,scene);return;
+        }
+        if(action==4 && !d.pirate() && !r.contains("jobEnd") && !OceanCooperativeWork.working(r) && !r.getBoolean("combat") && index<d.steps().size()) {
+            OceanCooperativeWork.cancelAll(table(l,"refunds"),r,null);
             r.putBoolean("partial",true);r.putInt("step",d.steps().size());open(p,scene);return;
         }
         if(action==2) {if(index>=d.steps().size()) claim(l,p,scene.eventId(),r,d);return;}
-        if(action!=0 || index>=d.steps().size() || r.contains("jobEnd") || r.getBoolean("combat")) {open(p,scene);return;}
+        if(action!=0 || index>=d.steps().size() || r.contains("jobEnd") || r.getBoolean("combat") || OceanCooperativeWork.active(r)) {open(p,scene);return;}
         var step=d.steps().get(index);int required=station(r,index);
         boolean stationExists=false;for(String key:r.getCompound("entities").getAllKeys()) {
             var e=l.getEntity(r.getCompound("entities").getUUID(key));if(e instanceof OceanEventVesselEntity s && s.node()==required) stationExists=true;
@@ -590,6 +604,7 @@ public final class OceanEventDirector {
     private static void finish(ServerLevel l,UUID id,CompoundTag r) {
         OceanVoyageProgress.outcome(l,r,r.getInt("step")>=OceanEventDefinition.get(r.getInt("type")).steps().size());
         cancelEscrow(table(l,"refunds"),r);
+        OceanCooperativeWork.cancelAll(table(l,"refunds"),r,null);
         if(r.getInt("step")>=OceanEventDefinition.get(r.getInt("type")).steps().size())
             for(String team:r.getCompound("teams").getAllKeys()) queueShare(table(l,"pendingRewards"),r,id.toString(),team);
         r.putBoolean("ended",true);r.putBoolean("weatherStopped",true);
@@ -630,7 +645,7 @@ public final class OceanEventDirector {
                         +" ammo="+npc.getPersistentData().getInt("60sPirateAmmo")+" clip="+npc.getPersistentData().getInt("60sPirateClip")
                         +" state="+npc.weaponState()+" reloadTicks="+Math.max(0,npc.getPersistentData().getLong("60sReloadAt")-l.getGameTime())));
             }
-            lines.add(Component.literal("  E"+r.getInt("type")+" phase="+(r.getBoolean("combat")?"combat":r.contains("jobEnd")?"working":r.getInt("step")>=OceanEventDefinition.get(r.getInt("type")).steps().size()?"reward":"objective")
+            lines.add(Component.literal("  E"+r.getInt("type")+" phase="+(r.getBoolean("combat")?"combat":r.contains("jobEnd") || OceanCooperativeWork.working(r)?"working":r.getInt("step")>=OceanEventDefinition.get(r.getInt("type")).steps().size()?"reward":"objective")
                     +" loaded="+loaded+" tracked="+r.getCompound("entities").size()+" ships="+r.getInt("combatVessels")
                     +" waveWait="+Math.max(0,r.getLong("nextWave")-now)+" crewCap="+r.getInt("maxAlive")+" route="+r.getBoolean("routeAvailable")
                     +" stepMs="+String.format(Locale.ROOT,"%.3f",r.getLong("stageNanos")/1e6)+" signalBroken="+r.getBoolean("signalBroken")));

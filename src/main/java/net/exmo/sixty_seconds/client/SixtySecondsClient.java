@@ -689,7 +689,7 @@ public final class SixtySecondsClient {
             if(root==player || root.getId()!=payload.entity() || root.getControllingPassenger()!=player) return;
             var force=new net.minecraft.world.phys.Vec3(payload.x(),payload.y(),payload.z());
             if(root instanceof net.exmo.sixty_seconds.content.entity.SixtySecondsSeaVehicleEntity || root instanceof net.exmo.sixty_seconds.content.entity.SixtySecondsRvEntity)
-                net.exmo.sixty_seconds.weather.RegionalWeatherVehicleMotion.push(root,force,payload.speed(),payload.ceiling());
+                net.exmo.sixty_seconds.weather.RegionalWeatherVehicleMotion.push(root,force,payload.speed(),payload.ceiling(),payload.windDriven(),payload.ticks());
             else {
                 var velocity=net.exmo.sixty_seconds.weather.RegionalWeatherRegion.accelerate(root.getDeltaMovement().multiply(payload.speed(),1,payload.speed()),force);
                 if(velocity.y>0) velocity=new net.minecraft.world.phys.Vec3(velocity.x,Math.min(velocity.y,Math.max(0,payload.ceiling()-root.getY())),velocity.z);

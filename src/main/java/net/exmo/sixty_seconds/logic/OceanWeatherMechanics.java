@@ -2,6 +2,11 @@ package net.exmo.sixty_seconds.logic;
 
 import net.exmo.sixty_seconds.component.SixtySecondsStatsComponent;
 import net.exmo.sixty_seconds.registry.ModItems;
+import net.exmo.sixty_seconds.content.entity.SixtySecondsRvEntity;
+import net.exmo.sixty_seconds.content.entity.SixtySecondsSeaVehicleEntity;
+import net.exmo.sixty_seconds.bridge.fabric.ServerPlayNetworking;
+import net.exmo.sixty_seconds.network.RegionalWeatherPushS2CPacket;
+import net.exmo.sixty_seconds.weather.RegionalWeatherVehicleMotion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -39,7 +44,9 @@ public final class OceanWeatherMechanics {
             if(e.isEmpty()) {e.putLong("entered",now);r.put(key,e);p.displayClientMessage(Component.translatable("sea.weather.enter",OceanEventWeather.advice(profile)),false);}
             if(now-e.getLong("entered")<400) continue;
             var protection=OceanWeatherProtection.sample(l,p,r);
-            if(OceanWeatherProtection.protects(profile,protection)) continue;
+            boolean exposedBoat=(profile.equals("countercurrent_gust") || profile.equals("tidal_surge"))
+                    && p.getRootVehicle() instanceof SixtySecondsRvEntity rv && rv.isUnpoweredAfloat();
+            if(OceanWeatherProtection.protects(profile,protection) && !exposedBoat) continue;
             if(now%200==0) {OceanVoyageProgress.note(p,"weather");OceanVoyageProgress.note(p,"weather/"+profile);}
             boolean protectedUmbrella=Set.of("acid_rain","pollution_rain","poison_rain","slime_rain").contains(profile) && OceanWeatherProtection.carries(p,ModItems.SIXTY_SECONDS_UMBRELLA);
             if(protectedUmbrella) continue;
@@ -53,7 +60,15 @@ public final class OceanWeatherMechanics {
                     Entity vehicle=p.getRootVehicle();
                     if(!moved.add(vehicle.getUUID()) || !pulse(elapsed,240,100,100)) continue;
                     Vec3 velocity=vehicle.getDeltaMovement(),side=wind.scale(.035);
-                    if(velocity.horizontalDistanceSqr()<.20) {vehicle.setDeltaMovement(velocity.add(side));vehicle.hurtMarked=true;}
+                    if(vehicle instanceof SixtySecondsRvEntity || vehicle instanceof SixtySecondsSeaVehicleEntity) {
+                        var next=BlockPos.containing(vehicle.position().add(side.scale(10)));
+                        if(!l.hasChunkAt(next) || RegionalWeatherDirector.safe(l,next)
+                                || !AiWorkBudget.take(l,TickWorkBudget.Work.WEATHER_PULL)) continue;
+                        int lease=(int)Math.min(22,200-Math.floorMod(elapsed,240));
+                        if(vehicle.getControllingPassenger() instanceof ServerPlayer driver)
+                            ServerPlayNetworking.send(driver,new RegionalWeatherPushS2CPacket(vehicle.getId(),(float)side.x,0,(float)side.z,0,1,32767,true,lease));
+                        else RegionalWeatherVehicleMotion.push(vehicle,side,1,32767,true,lease);
+                    } else if(velocity.horizontalDistanceSqr()<.20) {vehicle.setDeltaMovement(velocity.add(side));vehicle.hurtMarked=true;}
                 }
                 case "ferro_magnetic_squall","electromagnetic_storm" -> {
                     p.getPersistentData().putLong("60sScannerNoise",l.getGameTime()+40);

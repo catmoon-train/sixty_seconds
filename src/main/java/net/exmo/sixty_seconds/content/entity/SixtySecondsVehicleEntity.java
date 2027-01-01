@@ -149,7 +149,8 @@ public class SixtySecondsVehicleEntity extends WheelchairEntity {
         super.tickRidden(player, travelVector);
         if (!this.level().isClientSide && fuelTicks() > 0 && player.zza != 0) {
             setFuelTicks(fuelTicks() - 1);
-            if (fuelTicks() == 0) {
+            // The team notice explains emergency rowing once; the generic stop message contradicts it.
+            if (fuelTicks() == 0 && !(this instanceof SixtySecondsRvEntity rv && rv.isRescueBoat())) {
                 player.displayClientMessage(Component.translatable(
                         "message.sixty_seconds.sixty_seconds.vehicle_no_fuel")
                         .withStyle(ChatFormatting.RED), true);
