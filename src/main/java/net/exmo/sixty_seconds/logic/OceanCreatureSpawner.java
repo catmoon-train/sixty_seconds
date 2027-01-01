@@ -81,6 +81,15 @@ public final class OceanCreatureSpawner {
 
     private OceanCreatureSpawner() {}
 
+    static OceanSharkEntity.Variant naturalShark(OceanSharkEntity.Variant variant,int day,boolean lowCoast) {
+        return day<=3 || lowCoast?OceanSharkEntity.Variant.REEF_SHARK:variant;
+    }
+    static OceanFaunaEntity.Variant naturalFauna(OceanFaunaEntity.Variant variant,int day) {
+        // Keep the existing AI. Only weak fauna are admitted during early protection.
+        return day<=3 && variant!=OceanFaunaEntity.Variant.STARFISH
+                ?OceanFaunaEntity.Variant.SEAHORSE:variant;
+    }
+
     static boolean habitatDue(net.minecraft.nbt.CompoundTag book, String key, int day, long now) {
         return book.getInt(key + "/day") != day
                 && (!book.contains(key + "/attempt") || now - book.getLong(key + "/attempt") >= 200);
@@ -428,7 +437,7 @@ public final class OceanCreatureSpawner {
         } else {
             variant = OceanSharkEntity.Variant.REEF_SHARK;
         }
-        if (natural && IslandEncounters.lowCoast(level, waterPos)) variant = OceanSharkEntity.Variant.REEF_SHARK;
+        if (natural) variant = naturalShark(variant,EncounterState.data(level).dayNumber,IslandEncounters.lowCoast(level,waterPos));
         shark.applyVariant(variant);
         // 手动/指令来源用 COMMAND：直接完成 finalizeSpawn，保证指令必定生效
         shark.finalizeSpawn(level, level.getCurrentDifficultyAt(waterPos),
@@ -567,6 +576,7 @@ public final class OceanCreatureSpawner {
     }
 
     static OceanFloorMonsterEntity spawnFloorMonster(ServerLevel level, BlockPos waterPos, RandomSource random, boolean natural, OceanFloorMonsterEntity.Variant forced) {
+        if(natural && EncounterState.data(level).dayNumber<=3) return null;
         OceanFloorMonsterEntity monster = ModEntities.OCEAN_FLOOR_MONSTER.create(level);
         if (monster == null) return null;
         OceanFloorMonsterEntity.Variant[] variants = OceanFloorMonsterEntity.Variant.values();
@@ -628,7 +638,8 @@ public final class OceanCreatureSpawner {
         OceanFaunaEntity.Variant[] variants = OceanFaunaEntity.Variant.values();
         if (forced == null && natural && level.dimension() == SixtySeconds.OCEAN_DIMENSION && isNearSeafloor(level, waterPos))
             forced = OceanHabitatSpawns.fauna(OceanSeabedTerrain.pick(OceanGeneration.of(level), waterPos.getX(), waterPos.getZ()), random.nextBoolean());
-        mob.applyVariant(forced != null ? forced : variants[random.nextInt(variants.length)]);
+        var variant=forced != null ? forced : variants[random.nextInt(variants.length)];
+        mob.applyVariant(natural?naturalFauna(variant,EncounterState.data(level).dayNumber):variant);
         mob.moveTo(waterPos.getX() + 0.5, waterPos.getY(), waterPos.getZ() + 0.5,
                 random.nextFloat() * 360.0F, 0.0F);
         mob.finalizeSpawn(level, level.getCurrentDifficultyAt(waterPos), MobSpawnType.EVENT, null);

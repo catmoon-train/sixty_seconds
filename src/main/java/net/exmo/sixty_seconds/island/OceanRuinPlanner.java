@@ -20,26 +20,7 @@ import java.util.Optional;
 final class OceanRuinPlanner {
     private OceanRuinPlanner() {}
 
-    // 只记录已通过邻格裁决的核心。测向器查询此索引不触发规划、区块访问或加载。
-    private static final Cache<CellKey, BlockPos> CHARTED = CacheBuilder.newBuilder().maximumSize(1024).build();
-
-    static long cacheSize() { return LAND.size() + SEABED.size() + CHARTED.size() + ExpeditionRoutes.cacheSize() + OceanLandscapes.cacheSize(); }
-
-    static BlockPos nearest(OceanGeneration world, BlockPos origin) {
-        long best = 768L * 768L;
-        BlockPos target = null;
-        for (var e : CHARTED.asMap().entrySet()) {
-            if (!e.getKey().world.equals(world)) continue;
-            BlockPos pos = e.getValue();
-            long dx = pos.getX() - origin.getX(), dz = pos.getZ() - origin.getZ();
-            long d = dx * dx + dz * dz;
-            if (d < best || d == best && (target == null || pos.asLong() < target.asLong())) {
-                best = d;
-                target = pos;
-            }
-        }
-        return target;
-    }
+    static long cacheSize() { return LAND.size() + SEABED.size() + ExpeditionRoutes.cacheSize() + OceanLandscapes.cacheSize(); }
 
     private record CellKey(int gx, int gz, OceanGeneration world) {}
     private static final Cache<CellKey, Optional<RuinPlan>> SEABED = CacheBuilder.newBuilder().maximumSize(256).build();
@@ -49,23 +30,6 @@ final class OceanRuinPlanner {
             .weigher((LandKey key,List<RuinPlan> plans) -> Math.max(1,
                     plans.stream().mapToInt(plan -> plan.blocks().size()+plan.boxes().size()).sum())).build();
 
-    static BlockPos information(OceanGeneration world,BlockPos from,int event) {
-        BlockPos best=null;double distance=2048.0*2048;
-        for(var entry:LAND.asMap().entrySet()) {
-            if(!entry.getKey().world.equals(world)) continue;
-            for(var plan:entry.getValue()) {
-                int t=plan.template();
-                boolean match=informationTemplate(event,t,false);
-                double d=plan.origin().distSqr(from);if(match && d<distance) {best=plan.entrance();distance=d;}
-            }
-        }
-        for(var entry:SEABED.asMap().entrySet()) if(entry.getKey().world.equals(world) && entry.getValue().isPresent()) {
-            var plan=entry.getValue().get();
-            boolean match=informationTemplate(event,plan.template(),true);
-            double d=plan.origin().distSqr(from);if(match && d<distance) {best=plan.entrance();distance=d;}
-        }
-        return best;
-    }
     static boolean informationTemplate(int event,int template,boolean seabed) {
         return switch(event) {
             case 73 -> !seabed && (template>=330 && template<=332 || template==5);
@@ -160,9 +124,6 @@ final class OceanRuinPlanner {
                 if (plan != null && plan.bounds().intersects(x, z, x + 15, z + 15)
                         && wins(gx, gz, plan.bounds(), world)) {
                     plans.add(plan);
-                    if (plan.template() == CoastalSites.STATION || ExpeditionTheme.template(plan.template()) != null
-                            || world.modern() && plan.template() == 20)
-                        CHARTED.put(new CellKey(gx, gz, world), plan.entrance());
                 }
             }
         }

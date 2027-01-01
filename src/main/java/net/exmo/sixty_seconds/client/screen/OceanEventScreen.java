@@ -21,6 +21,11 @@ public final class OceanEventScreen extends Screen {
     @Override protected void init() {
         w=Math.min(500,width-24);panelHeight=Math.min(370,height-12);x=(width-w)/2;y=Math.max(6,(height-panelHeight)/2);
         int bottom=y+panelHeight-76;storyBottom=bottom-36;
+        if(data.operation()<0) {
+            addRenderableWidget(Button.builder(Component.translatable("sea.ui.join"),b->send(6,0)).bounds(x+12,bottom,w-24,20).build());
+            addRenderableWidget(Button.builder(Component.translatable("gui.done"),b->onClose()).bounds(x+12,bottom+24,w-24,20).build());
+            return;
+        }
         if(data.completed()>=data.total()) {
             addRenderableWidget(Button.builder(Component.translatable(data.claimed()?"sea.ui.finished":"sea.ui.claim"),b->send(2,0))
                     .bounds(x+12,bottom,w-24,20).build());

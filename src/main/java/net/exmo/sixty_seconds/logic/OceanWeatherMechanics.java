@@ -123,8 +123,11 @@ public final class OceanWeatherMechanics {
         reserve(local,"health",actual,cap);reserve(shared,"health",actual,cap);
     }
     public static void drain(ServerLevel l,ServerPlayer p,SixtySecondsStatsComponent s,CompoundTag local,String stat,int request,int cap) {
-        int amount=reserve(l,p,local,stat,request,cap);
-        switch(stat) {case "hunger"->s.hunger=Math.max(15,s.hunger-amount);case "thirst"->s.thirst=Math.max(15,s.thirst-amount);default->s.sanity=Math.max(0,s.sanity-amount);}
+        drain(s,local,sharedBudget(l,p),stat,request,cap);
+    }
+    static void drain(SixtySecondsStatsComponent s,CompoundTag local,CompoundTag shared,String stat,int request,int cap) {
+        int amount=reserve(local,shared,stat,drainRequest(s,stat,request),cap);
+        applyDrain(s,stat,amount);
     }
     public static void damage(ServerPlayer p,CompoundTag e,int request,int cap) {
         int remaining=Math.max(0,cap-e.getInt("health"));
@@ -133,7 +136,15 @@ public final class OceanWeatherMechanics {
         e.putInt("health",e.getInt("health")+actual);
     }
     public static void drain(SixtySecondsStatsComponent s,CompoundTag e,String stat,int n,int cap) {
-        int amount=reserve(e,stat,n,cap);
-        switch(stat) {case "hunger"->s.hunger=Math.max(15,s.hunger-amount);case "thirst"->s.thirst=Math.max(15,s.thirst-amount);default->s.sanity=Math.max(0,s.sanity-amount);}
+        int amount=reserve(e,stat,drainRequest(s,stat,n),cap);
+        applyDrain(s,stat,amount);
+    }
+    private static int drainRequest(SixtySecondsStatsComponent s,String stat,int request) {
+        int current=switch(stat) {case "hunger"->s.hunger;case "thirst"->s.thirst;default->s.sanity;};
+        int floor=stat.equals("hunger") || stat.equals("thirst")?15:0;
+        return Math.min(Math.max(0,request),Math.max(0,current-floor));
+    }
+    private static void applyDrain(SixtySecondsStatsComponent s,String stat,int amount) {
+        switch(stat) {case "hunger"->s.hunger-=amount;case "thirst"->s.thirst-=amount;default->s.sanity-=amount;}
     }
 }

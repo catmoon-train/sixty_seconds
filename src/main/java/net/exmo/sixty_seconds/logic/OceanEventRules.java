@@ -6,6 +6,15 @@ import net.minecraft.nbt.CompoundTag;
 public final class OceanEventRules {
     public static final int DAY_TICKS=11400, GAP=6000, MAX_DURATION=4800;
     private OceanEventRules() {}
+    /** Independent, stable streams; saved daily decisions are never rolled again. */
+    public static java.util.Random dailyRandom(java.util.UUID round,String team,int day,boolean regionalWeather) {
+        long seed=round.getLeastSignificantBits()^Long.rotateLeft(round.getMostSignificantBits(),23)
+                ^(long)team.hashCode()*0x9E3779B97F4A7C15L^(long)day*6364136223846793005L
+                ^(regionalWeather?0x524547494F4E414CL:0x5345414556454E54L);
+        seed=(seed^(seed>>>30))*0xBF58476D1CE4E5B9L;
+        seed=(seed^(seed>>>27))*0x94D049BB133111EBL;
+        return new java.util.Random(seed^(seed>>>31));
+    }
     public static int dailyCap(int day) { return day<8?1:2; }
     public static double dailyChance(int day) { return day<=3?.45:day<8?.60:day<15?.70:.75; }
     public static int waves(int day) { return day<=3?1:day<8?2:day<15?3:4; }

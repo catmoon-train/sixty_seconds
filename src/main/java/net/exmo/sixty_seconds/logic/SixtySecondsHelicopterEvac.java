@@ -25,12 +25,16 @@ public final class SixtySecondsHelicopterEvac {
     private SixtySecondsHelicopterEvac() {
     }
 
+    static void recordArrival(SixtySecondsState.Data data) {
+        // Arrival is repeatable; already completed island evacuations belong to the round, not this flight.
+        data.helicopterArrived=true;
+    }
+
     /**
      * 直升机抵达：记录撤离结束时间戳（本日 phaseEndTick），广播 S2C 包含总秒数与剩余秒数。
      */
     public static void arrive(ServerLevel level, SixtySecondsState.Data data, BlockPos landingPos) {
-        data.helicopterArrived = true;
-        data.helicopterEvacuated.clear();
+        recordArrival(data);
 
         // 撤离在当日结束时结算（phaseEndTick 是当天结束 tick）
         long now = level.getGameTime();

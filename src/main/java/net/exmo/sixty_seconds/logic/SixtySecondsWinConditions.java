@@ -43,14 +43,16 @@ public final class SixtySecondsWinConditions {
             return;
         }
         if (!anySurvivorAlive(level)) {
-            endGame(level, data, false);
+            endGame(level, data, !data.helicopterEvacuated.isEmpty());
         }
     }
 
     /** 第 7 天结束调用：有存活幸存者则胜，否则败。 */
     public static void finish(ServerLevel level, SixtySecondsState.Data data) {
-        endGame(level, data, anySurvivorAlive(level));
+        endGame(level, data, survivorsSucceeded(anySurvivorAlive(level),!data.helicopterEvacuated.isEmpty()));
     }
+
+    static boolean survivorsSucceeded(boolean alive,boolean evacuated) {return alive || evacuated;}
 
     /** 抵达幸存者阵营：立即判幸存者胜（供未来触发点调用）。 */
     public static boolean reachSurvivorCamp(ServerPlayer player) {
@@ -141,7 +143,7 @@ public final class SixtySecondsWinConditions {
                         ? "screen.sixty_seconds.sixty_seconds.end_win"
                         : "screen.sixty_seconds.sixty_seconds.end_lose")
                 .withStyle(win ? ChatFormatting.GOLD : ChatFormatting.RED));
-        broadcast(level, Component.translatable("screen.sixty_seconds.sixty_seconds.end_day", payload.dayNumber(), 7)
+        broadcast(level, Component.translatable("screen.sixty_seconds.sixty_seconds.end_day", payload.dayNumber(), SixtySecondsManager.totalDays(level))
                 .withStyle(ChatFormatting.YELLOW));
         broadcast(level, Component.literal("==========").withStyle(ChatFormatting.GRAY));
         int survived = 0, dead = 0, monster = 0, evac = 0;

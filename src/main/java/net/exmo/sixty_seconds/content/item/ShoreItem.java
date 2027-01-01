@@ -44,6 +44,10 @@ public final class ShoreItem extends Item {
             player.displayClientMessage(Component.translatable("sea.play.scanner_noise"),true);
             return InteractionResultHolder.fail(stack);
         }
+        if(SixtySecondsIslands.siteSurveyPending(player.serverLevel(),player.blockPosition())) {
+            player.displayClientMessage(Component.translatable("message.sixty_seconds.locator.indexing"),true);
+            return InteractionResultHolder.fail(stack);
+        }
         if (!SixtySecondsTechTree.consume(player, ModItems.SIXTY_SECONDS_BATTERY, 1)) {
             player.displayClientMessage(Component.translatable(key + "power"), true);
             return InteractionResultHolder.fail(stack);

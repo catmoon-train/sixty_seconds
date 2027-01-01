@@ -106,6 +106,8 @@ public final class SixtySecondsIslands {
         public float evacuationChance;
         public boolean enabled = false;
         public List<SixtySecondsIsland> islands = new ArrayList<>();
+        public List<OceanSiteKnowledge.Site> knownSites = new ArrayList<>();
+        public Set<Long> surveyedChunks = new HashSet<>();
 
         /** Reject incomplete metadata before applying defaults, allowing backup recovery. */
         static SaveData parse(Gson gson, Reader reader) throws IOException {
@@ -119,7 +121,8 @@ public final class SixtySecondsIslands {
                 }
                 SaveData value = gson.fromJson(object, SaveData.class);
                 if (value.islands == null || value.islands.contains(null)
-                        || !Float.isFinite(value.evacuationChance)) {
+                        || !Float.isFinite(value.evacuationChance) || value.knownSites==null || value.surveyedChunks==null
+                        || value.surveyedChunks.contains(null) || value.knownSites.stream().anyMatch(s->s==null || !s.valid())) {
                     throw new IOException("Invalid island metadata values");
                 }
                 return value;
@@ -162,6 +165,10 @@ public final class SixtySecondsIslands {
         private boolean loaded = false;
         private boolean migrateAfterLoad;
         OceanGeneration world;
+        final OceanSiteKnowledge siteKnowledge=new OceanSiteKnowledge();
+        final java.util.Queue<Long> siteSurveys=new java.util.concurrent.ConcurrentLinkedQueue<>();
+        final Set<Long> queuedSiteSurveys=java.util.concurrent.ConcurrentHashMap.newKeySet();
+        private volatile long savedSiteRevision;
         // 按维度随运行态回收。区块装饰可能并行，统计不参与抽签或存档。
         final java.util.concurrent.atomic.LongAdder generated = new java.util.concurrent.atomic.LongAdder();
         final java.util.concurrent.atomic.LongAdder generationNanos = new java.util.concurrent.atomic.LongAdder();
@@ -169,11 +176,49 @@ public final class SixtySecondsIslands {
     }
 
     public static BlockPos nearestRuin(ServerLevel level, BlockPos from) {
-        return SixtySeconds.isOcean(level) ? OceanRuinPlanner.nearest(OceanGeneration.of(level), from) : null;
+        return SixtySeconds.isOcean(level) ? get(level).siteKnowledge.nearest(from) : null;
     }
     public static BlockPos informationTarget(ServerLevel level,BlockPos from,int event) {
-        return SixtySeconds.isOcean(level)?OceanRuinPlanner.information(OceanGeneration.of(level),from,event):null;
+        return SixtySeconds.isOcean(level)?get(level).siteKnowledge.information(from,event):null;
     }
+    static void recordSites(ServerLevel level,long chunk,List<RuinPlan> seabed,List<RuinPlan> land,OceanGeneration world) {
+        var sites=new ArrayList<OceanSiteKnowledge.Site>();
+        for(var plan:seabed) sites.add(OceanSiteKnowledge.describe(plan,world));
+        for(var plan:land) sites.add(OceanSiteKnowledge.describe(plan,world));
+        get(level).siteKnowledge.recordChunk(chunk,sites);
+    }
+    public static void queueSiteSurvey(ServerLevel level,long chunk) {
+        if(!SixtySeconds.isOcean(level)) return;
+        var data=get(level);
+        if(!data.siteKnowledge.surveyed(chunk) && data.queuedSiteSurveys.add(chunk)) data.siteSurveys.add(chunk);
+    }
+    public static boolean siteSurveyPending(ServerLevel level,BlockPos from) {
+        var data=get(level);
+        for(long chunk:data.queuedSiteSurveys) {
+            long dx=(long)net.minecraft.world.level.ChunkPos.getX(chunk)*16+8-from.getX();
+            long dz=(long)net.minecraft.world.level.ChunkPos.getZ(chunk)*16+8-from.getZ();
+            if(dx*dx+dz*dz<=800L*800) return true;
+        }
+        return false;
+    }
+    public static void tickSiteKnowledge(ServerLevel level) {
+        if(!SixtySeconds.isOcean(level) || level.getGameTime()%20!=0) return;
+        var data=get(level);
+        for(int i=0;i<4;i++) {
+            Long chunk=data.siteSurveys.poll();if(chunk==null) break;
+            if(data.siteKnowledge.surveyed(chunk) || !level.hasChunk(net.minecraft.world.level.ChunkPos.getX(chunk),net.minecraft.world.level.ChunkPos.getZ(chunk))) {
+                data.queuedSiteSurveys.remove(chunk);continue;
+            }
+            if(!OceanSiteSurveyor.submit(data.world,chunk,data.siteKnowledge,()->data.queuedSiteSurveys.remove(chunk))) {
+                data.siteSurveys.add(chunk);break;
+            }
+        }
+        if(level.getGameTime()%1200==0 && data.siteKnowledge.revision()!=data.savedSiteRevision) save(level,data);
+    }
+    public static void saveSiteKnowledge(ServerLevel level) {
+        var data=STATES.get(level);if(data!=null && data.loaded && data.siteKnowledge.revision()!=data.savedSiteRevision) save(level,data);
+    }
+    public static void closeSiteKnowledge() {OceanSiteSurveyor.close();}
 
     public static void recordPatrolPath(ServerLevel level) {
         var data = STATES.get(level);
@@ -215,6 +260,7 @@ public final class SixtySecondsIslands {
             if (data.world == null && level.dimension() == SixtySeconds.OCEAN_DIMENSION) {
                 data.world = OceanGeneration.configured(level, false);
             }
+            data.siteKnowledge.load(data.save.knownSites,data.save.surveyedChunks);
             data.loaded = true;
             if (data.migrateAfterLoad) {
                 data.migrateAfterLoad = false;
@@ -369,20 +415,13 @@ public final class SixtySecondsIslands {
         data.playerSailing.clear();
         data.playerReturnLockUntil.clear();
         data.chartWatchers.clear();
+        data.chartLease.clear();
     }
 
     /** 开局钩子（{@code SixtySecondsManager.begin}）：清跨局解锁态，为每队默认解锁全部 1 级港湾岛。 */
     public static void onGameStart(ServerLevel level) {
         Data data = get(level);
-        data.teamUnlocked.clear();
-        data.teamVisited.clear();
-        data.lastIsland.clear();
-        data.radioIntelDay.clear();
-        data.sailCooldown.clear();
-        data.playerSailing.clear();
-        data.playerReturnLockUntil.clear();
-        data.playerReturningUntil.clear();
-        data.chartWatchers.clear();
+        clearRuntime(data);
         if (!data.save.enabled) {
             return;
         }
@@ -420,14 +459,12 @@ public final class SixtySecondsIslands {
             if (order == null) {
                 continue;
             }
-            if (now >= order.untilTick()) {
-                completeSail(player, order);
-            } else if (isInCombat(player)) {
+            if (!canTravel(player) || isInCombat(player)) {
                 data.playerSailing.remove(player.getUUID());
                 SixtySecondsSeaChartReturnCancelS2CPacket.send(player);
                 player.displayClientMessage(Component.translatable(LANG + "sail_cancelled_combat")
                         .withStyle(ChatFormatting.RED), true);
-            }
+            } else if (now >= order.untilTick()) completeSail(player, order);
         }
 
         // 返回住所倒计时检查：到期执行传送，或被中断
@@ -436,7 +473,9 @@ public final class SixtySecondsIslands {
             if (returningUntil == null) {
                 continue;
             }
-            if (now >= returningUntil) {
+            if(!canTravel(player) || isInCombat(player)) {
+                cancelReturn(player,Component.translatable(LANG+"return_cancelled_combat").withStyle(ChatFormatting.RED));
+            } else if (now >= returningUntil) {
                 completeReturn(player);
             } else {
                 // 中断检查：受伤则取消
@@ -482,6 +521,8 @@ public final class SixtySecondsIslands {
             if (now % 20 == 0 && SixtySecondsMonsterEntity.isValidPrey(player) && checked.add(current.dockPos())) {
                 IslandEncounters.visit(level, current, player, data);
             }
+            // Eligibility can change while waiting on the same island (new day, rescue, etc.).
+            if((current.isEvacuation || current.type==SixtySecondsIsland.Type.EVACUATION) && tryEvacuate(level,player)) continue;
             if (lastId != null && lastId == current.id) {
                 continue;
             }
@@ -523,28 +564,59 @@ public final class SixtySecondsIslands {
         });
     }
 
+    static boolean evacuationEligible(boolean playing,int day,int total,boolean alive,boolean downed,boolean monster) {
+        return playing && total>0 && day>=total && alive && !downed && !monster;
+    }
+    private static boolean tryEvacuate(ServerLevel level,ServerPlayer player) {
+        var state=net.exmo.sixty_seconds.logic.EncounterState.data(level);
+        var stats=SixtySecondsStatsComponent.KEY.get(player);
+        int total=net.exmo.sixty_seconds.logic.SixtySecondsManager.totalDays(net.exmo.sixty_seconds.logic.EncounterState.source(level));
+        if(!evacuationEligible(net.exmo.sixty_seconds.logic.EncounterState.playing(level),state.dayNumber,total,
+                net.exmo.sixty_seconds.bridge.GameUtils.isPlayerAliveAndSurvival(player),stats.downed,stats.monster)
+                || !state.teams.containsKey(stats.teamId) || !state.teams.get(stats.teamId).members.contains(player.getUUID())
+                || state.helicopterEvacuated.contains(player.getUUID())) return false;
+        state.helicopterEvacuated.add(player.getUUID());
+        clearTravel(player);
+        player.removeVehicle();
+        player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        player.displayClientMessage(Component.translatable(LANG+"evac_success").withStyle(ChatFormatting.GREEN),false);
+        level.getServer().getPlayerList().broadcastSystemMessage(Component.translatable(LANG+"evac_broadcast",player.getDisplayName()).withStyle(ChatFormatting.GOLD),false);
+        return true;
+    }
+
+    static boolean travelEligible(boolean creative,boolean playing,boolean validPlayer,boolean registered) {
+        return creative || playing && validPlayer && registered;
+    }
+    private static boolean canTravel(ServerPlayer player) {
+        var game=net.exmo.sixty_seconds.logic.EncounterState.data(player.serverLevel());
+        return travelEligible(player.isCreative(),net.exmo.sixty_seconds.logic.EncounterState.playing(player.serverLevel()),
+                SixtySecondsMonsterEntity.isValidPrey(player),game.teams.containsKey(SixtySecondsStatsComponent.KEY.get(player).teamId));
+    }
+    /** Disconnect/dimension change must not leave an overdue teleport waiting in another level. */
+    public static synchronized void clearTravel(ServerPlayer player) {
+        boolean canceled=false;
+        for(var data:STATES.values()) {
+            boolean sailing=data.playerSailing.remove(player.getUUID())!=null;
+            boolean returning=data.playerReturningUntil.remove(player.getUUID())!=null;
+            canceled|=sailing || returning;
+            data.playerArrivalPositions.remove(player.getUUID());
+            data.playerReturnLockUntil.remove(player.getUUID());
+        }
+        if(canceled) SixtySecondsSeaChartReturnCancelS2CPacket.send(player);
+    }
+
     /** 登岛：SubTitle 报幕 + 高危警报 + 全队解锁 + 首登刷守岛怪 + 区域地图切到本岛。 */
     private static void onLanded(ServerLevel level, Data data, ServerPlayer player, SixtySecondsIsland island) {
         // 撤离点岛屿：不触发常规探岛流程（不刷守岛怪、不返航锁）；最后一天登岛即撤离
         if (island.isEvacuation || island.type == SixtySecondsIsland.Type.EVACUATION) {
-            var state = SixtySecondsState.get(level);
-            var stats = SixtySecondsStatsComponent.KEY.get(player);
-            boolean lastDay = stats.totalDays > 0 && stats.dayNumber >= stats.totalDays;
+            var state = net.exmo.sixty_seconds.logic.EncounterState.data(level);
+            int total=net.exmo.sixty_seconds.logic.SixtySecondsManager.totalDays(net.exmo.sixty_seconds.logic.EncounterState.source(level));
+            boolean lastDay = total > 0 && state.dayNumber >= total;
             SubtitleCommand.sendToPlayerTop(player,
                     Component.literal(island.name().getString()).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
                     Component.translatable(LANG + (lastDay ? "evac_now" : "evac_wait"))
                             .withStyle(ChatFormatting.YELLOW),
                     90, false);
-            if (lastDay && !state.helicopterEvacuated.contains(player.getUUID())) {
-                state.helicopterEvacuated.add(player.getUUID());
-                player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
-                player.displayClientMessage(
-                        Component.translatable(LANG + "evac_success").withStyle(ChatFormatting.GREEN), false);
-                level.getServer().getPlayerList().broadcastSystemMessage(
-                        Component.translatable(LANG + "evac_broadcast", player.getDisplayName())
-                                .withStyle(ChatFormatting.GOLD),
-                        false);
-            }
             return;
         }
 
@@ -704,6 +776,7 @@ public final class SixtySecondsIslands {
      */
     public static void sail(ServerPlayer player, int islandId) {
         if (!net.exmo.sixty_seconds.logic.RegionalWeatherDirector.checkRadar(player)) return;
+        if(!canTravel(player)) return;
         ServerLevel level = player.serverLevel();
         Data data = get(level);
         boolean ocean = level.dimension() == SixtySeconds.OCEAN_DIMENSION;
@@ -793,7 +866,9 @@ public final class SixtySecondsIslands {
         ServerLevel level = player.serverLevel();
         Data data = get(level);
         data.playerSailing.remove(player.getUUID());
-        if (!net.exmo.sixty_seconds.logic.RegionalWeatherDirector.checkRadar(player)) return;
+        if(!canTravel(player) || !player.isCreative() && isInCombat(player) || !net.exmo.sixty_seconds.logic.RegionalWeatherDirector.checkRadar(player)) {
+            SixtySecondsSeaChartReturnCancelS2CPacket.send(player);return;
+        }
         SixtySecondsIsland island = byId(data, order.islandId());
         if (island == null) {
             return;
@@ -983,6 +1058,7 @@ public final class SixtySecondsIslands {
      */
     public static void requestReturn(ServerPlayer player) {
         if (!net.exmo.sixty_seconds.logic.RegionalWeatherDirector.checkRadar(player)) return;
+        if(!canTravel(player)) return;
         ServerLevel level = player.serverLevel();
         Data data = get(level);
         boolean ocean = level.dimension() == SixtySeconds.OCEAN_DIMENSION;
@@ -992,8 +1068,22 @@ public final class SixtySecondsIslands {
             return;
         }
 
-        // 海洋维度返航 = 回主世界出生点，无需搜索区/登岛点等限制
+        if(data.playerSailing.containsKey(player.getUUID()) || data.playerReturningUntil.containsKey(player.getUUID())) {
+            player.displayClientMessage(Component.translatable(LANG+"return_already").withStyle(ChatFormatting.YELLOW),true);return;
+        }
+        if(isInCombat(player)) {
+            player.displayClientMessage(Component.translatable(LANG+"return_in_combat").withStyle(ChatFormatting.RED),true);return;
+        }
+        var timing=returnTimingError(player,data);
+        if(timing!=null) {player.displayClientMessage(timing,true);return;}
+        // Retain unrestricted ocean return distance; a primary ocean round returns to its own shelter.
         if (ocean) {
+            if(net.exmo.sixty_seconds.logic.EncounterState.source(level)==level && !player.isCreative()) {
+                var team=SixtySecondsState.get(level).teams.get(SixtySecondsStatsComponent.KEY.get(player).teamId);
+                if(team==null || team.shelterSpawn==null) {
+                    player.displayClientMessage(Component.translatable(LANG+"return_unavailable"),true);return;
+                }
+            }
             long now = level.getGameTime();
             data.playerReturningUntil.put(player.getUUID(), now + RETURN_DURATION_TICKS);
             SixtySecondsSeaChartReturnStartS2CPacket.send(player, RETURN_DURATION_TICKS);
@@ -1015,15 +1105,6 @@ public final class SixtySecondsIslands {
         if (!SixtySecondsSearchZones.isInSearchZone(player)) {
             player.displayClientMessage(Component.translatable(LANG + "return_need_explore")
                     .withStyle(ChatFormatting.RED), true);
-            return;
-        }
-
-        // 登岛返航锁：刚上岛的 30 秒内不许撤
-        long lockUntil = data.playerReturnLockUntil.getOrDefault(player.getUUID(), 0L);
-        if (level.getGameTime() < lockUntil) {
-            player.displayClientMessage(Component.translatable(LANG + "return_landing_lock",
-                    (int) Math.ceil((lockUntil - level.getGameTime()) / 20.0))
-                    .withStyle(ChatFormatting.YELLOW), true);
             return;
         }
 
@@ -1058,15 +1139,6 @@ public final class SixtySecondsIslands {
             return;
         }
 
-        // 检查归来冷却（复用搜索区冷却）
-        SixtySecondsStatsComponent stats = SixtySecondsStatsComponent.KEY.get(player);
-        if (now < stats.exploreCooldownEndTick) {
-            int seconds = (int) Math.ceil((stats.exploreCooldownEndTick - now) / 20.0D);
-            player.displayClientMessage(
-                    Component.translatable("message.sixty_seconds.sixty_seconds.return_cooldown", seconds), true);
-            return;
-        }
-
         // 启动返回倒计时
         data.playerReturningUntil.put(player.getUUID(), now + RETURN_DURATION_TICKS);
 
@@ -1081,13 +1153,37 @@ public final class SixtySecondsIslands {
                 .withStyle(ChatFormatting.AQUA), true);
     }
 
-    /**
-     * 完成返回：真正把玩家传送回家（由 tick 倒计时触发）。
-     */
+    static boolean returnTimingAllowed(long now,long landingLock,long exploreCooldown) {return now>=landingLock && now>=exploreCooldown;}
+    private static Component returnTimingError(ServerPlayer player,Data data) {
+        if(player.isCreative()) return null;
+        long now=player.serverLevel().getGameTime(),lock=data.playerReturnLockUntil.getOrDefault(player.getUUID(),0L);
+        long cooldown=SixtySecondsStatsComponent.KEY.get(player).exploreCooldownEndTick;
+        if(returnTimingAllowed(now,lock,cooldown)) return null;
+        return now<lock?Component.translatable(LANG+"return_landing_lock",(int)Math.ceil((lock-now)/20.0))
+                :Component.translatable("message.sixty_seconds.sixty_seconds.return_cooldown",(int)Math.ceil((cooldown-now)/20.0));
+    }
+    static boolean withinReturnRange(double x,double z,BlockPos arrival) {
+        if(arrival==null) return true;
+        double dx=x-arrival.getX()-.5,dz=z-arrival.getZ()-.5;
+        return dx*dx+dz*dz<=RETURN_NEARBY_RANGE*RETURN_NEARBY_RANGE;
+    }
+    /** Complete only after rechecking the final tick, including movement and newly applied locks. */
     private static void completeReturn(ServerPlayer player) {
-        if (!net.exmo.sixty_seconds.logic.RegionalWeatherDirector.checkRadar(player)) {get(player.serverLevel()).playerReturningUntil.remove(player.getUUID());return;}
+        if(!canTravel(player) || isInCombat(player) || !net.exmo.sixty_seconds.logic.RegionalWeatherDirector.checkRadar(player)) {
+            cancelReturn(player,Component.translatable(LANG+"return_unavailable"));return;
+        }
         ServerLevel level = player.serverLevel();
         Data data = get(level);
+        var timing=returnTimingError(player,data);
+        if(timing!=null) {cancelReturn(player,timing);return;}
+        if(!withinReturnRange(player.getX(),player.getZ(),data.playerArrivalPositions.get(player.getUUID()))) {
+            cancelReturn(player,Component.translatable(LANG+"return_cancelled_moved"));return;
+        }
+        if(level.dimension()==SixtySeconds.OCEAN_DIMENSION
+                && net.exmo.sixty_seconds.logic.EncounterState.source(level)==level && !player.isCreative()) {
+            var team=SixtySecondsState.get(level).teams.get(SixtySecondsStatsComponent.KEY.get(player).teamId);
+            if(team==null || team.shelterSpawn==null) {cancelReturn(player,Component.translatable(LANG+"return_unavailable"));return;}
+        }
 
         // 清除本岛状态
         BlockPos origin = data.playerArrivalPositions.remove(player.getUUID());
@@ -1099,17 +1195,27 @@ public final class SixtySecondsIslands {
         stats.exploreCooldownEndTick = 0;
         stats.sync();
 
-        // 海洋维度返航 = 回到主世界出生点
+        // A primary ocean game owns its shelter here. Ordinary ocean expeditions keep their original exit.
         if (level.dimension() == SixtySeconds.OCEAN_DIMENSION) {
-            ServerLevel overworld = level.getServer().getLevel(Level.OVERWORLD);
-            BlockPos home = overworld != null ? overworld.getSharedSpawnPos() : player.blockPosition();
+            boolean primary=net.exmo.sixty_seconds.logic.EncounterState.source(level)==level
+                    && net.exmo.sixty_seconds.logic.EncounterState.playing(level);
+            ServerLevel destination=primary?level:level.getServer().getLevel(Level.OVERWORLD);
+            var team=SixtySecondsState.get(level).teams.get(stats.teamId);
+            BlockPos home=primary && team!=null && team.shelterSpawn!=null?team.shelterSpawn
+                    :destination!=null?destination.getSharedSpawnPos():player.blockPosition();
             if (origin == null) {
                 origin = player.blockPosition();
             }
-            if (overworld != null) {
-                BlockPos safe = SixtySecondsSearchZones.findSafeSpot(overworld, home);
-                player.teleportTo(overworld, safe.getX() + 0.5, safe.getY(), safe.getZ() + 0.5,
+            if (destination != null) {
+                BlockPos safe = SixtySecondsSearchZones.findSafeSpot(destination, home);
+                SixtySecondsSearchZones.clearReturnEntry(player);
+                player.removeVehicle();
+                player.teleportTo(destination, safe.getX() + 0.5, safe.getY(), safe.getZ() + 0.5,
                         player.getYRot(), player.getXRot());
+                if(primary && team!=null) {
+                    net.exmo.sixty_seconds.network.SixtySecondsMapZoneS2CPacket.send(player,team.shelterBox,team.shelterSpawn,true);
+                    player.removeEffect(net.exmo.sixty_seconds.registry.ModEffects.BREAK_IN_INTRUDER);
+                }
             }
             if (!player.isCreative()) {
                 applyTripCost(player, origin, home);
@@ -1207,6 +1313,7 @@ public final class SixtySecondsIslands {
                 data.save.evacuationChance = loaded.evacuationChance;
                 data.save.enabled = loaded.enabled;
                 data.save.islands = loaded.islands != null ? loaded.islands : new ArrayList<>();
+                data.save.knownSites=loaded.knownSites;data.save.surveyedChunks=loaded.surveyedChunks;
                 for (var island : data.save.islands) island.applyTerrainVersion(loaded.terrainVersion);
                 data.migrateAfterLoad = legacy;
             }
@@ -1218,12 +1325,15 @@ public final class SixtySecondsIslands {
 
     public static void save(ServerLevel level, Data data) {
         Path file = path(level);
+        var knowledge=data.siteKnowledge.snapshot();
+        data.save.knownSites=knowledge.sites();data.save.surveyedChunks=knowledge.chunks();
         data.save.dimension = level.dimension().location().toString();
         data.save.seed = level.getSeed();
         byte[] snapshot = GSON.toJson(data.save).getBytes(StandardCharsets.UTF_8);
+        data.savedSiteRevision=knowledge.revision();
         SaveIoQueue.submit(file, () -> AtomicFileStore.write(file, out -> out.write(snapshot)))
                 .whenComplete((ok, error) -> {
-                    if (error != null) SixtySeconds.LOGGER.error("[60s] Failed to write island metadata {}", file, error);
+                    if (error != null) {data.savedSiteRevision=-1;SixtySeconds.LOGGER.error("[60s] Failed to write island metadata {}", file, error);}
                 });
     }
 }

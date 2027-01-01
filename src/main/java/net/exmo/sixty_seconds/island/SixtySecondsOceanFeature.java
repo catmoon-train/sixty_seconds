@@ -103,6 +103,7 @@ public final class SixtySecondsOceanFeature extends Feature<NoneFeatureConfigura
         seabed.forEach(plan -> plan.writeTo(chunk, world, serverLevel.registryAccess()));
         land.forEach(plan -> plan.writeTo(chunk, world, serverLevel.registryAccess()));
         nature.forEach(plan -> plan.writeTo(chunk, world, serverLevel.registryAccess()));
+        SixtySecondsIslands.recordSites(serverLevel,chunk.getPos().toLong(),seabed,land,world);
         OceanWaterQuality.generate(serverLevel, chunk, world);
         var stats = SixtySecondsIslands.get(serverLevel);
         stats.generationNanos.add(System.nanoTime() - start);

@@ -465,9 +465,12 @@ public final class OceanEventGameplay {
         return l.getEntitiesOfClass(SixtySecondsVehicleEntity.class,p.getBoundingBox().inflate(24),v->!(v instanceof SixtySecondsRvEntity rv)||rv.canUse(p))
                 .stream().min(Comparator.comparingDouble(p::distanceToSqr)).orElse(null);
     }
+    static int restoreStat(int current,int maximum,int amount) {
+        return Math.max(current,(int)Math.min(maximum,(long)current+Math.max(0,amount)));
+    }
     private static void heal(ServerPlayer p,int amount) {
         var stats=SixtySecondsStatsComponent.KEY.get(p);
-        if(!stats.downed && !stats.monster) {stats.health=Math.min(100,stats.health+amount);stats.pollution=Math.max(0,stats.pollution-3);stats.sync();}
+        if(!stats.downed && !stats.monster) {stats.health=restoreStat(stats.health,stats.healthMax,amount);stats.pollution=Math.max(0,stats.pollution-3);stats.sync();}
     }
 
     public static void reward(ServerLevel l,ServerPlayer p,CompoundTag r,OceanEventDefinition d) {

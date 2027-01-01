@@ -144,9 +144,12 @@ public final class ExpeditionCheck {
                 var dest = CoastalSites.destination(plan,world);
                 require(!dest.label().equals("guard"), "unpaired route");
                 var p = plan.origin();
-                OceanRuinPlanner.seabed(p.getX() & ~15,p.getZ() & ~15,world);
-                require(OceanRuinPlanner.nearest(world,plan.entrance()).equals(plan.entrance()), "locator");
-                require(OceanRuinPlanner.nearest(new OceanGeneration(74,80,0,6), p) == null, "world isolation");
+                var knowledge=new OceanSiteKnowledge();
+                var plans=OceanRuinPlanner.seabed(p.getX() & ~15,p.getZ() & ~15,world);
+                knowledge.recordChunk(net.minecraft.world.level.ChunkPos.asLong(p.getX()>>4,p.getZ()>>4),
+                        plans.stream().map(found->OceanSiteKnowledge.describe(found,world)).toList());
+                require(knowledge.nearest(plan.entrance()).equals(plan.entrance()), "locator");
+                require(new OceanSiteKnowledge().nearest(p)==null, "world isolation");
                 cores++;
             }
         }

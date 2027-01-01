@@ -139,6 +139,7 @@ public final class NeoForgeEvents {
             // 海洋（海岛）维度：独立于主世界对局，自行驱动海洋生物刷新、海盗 NPC 与海岛登岛检测
             if (level.dimension() == SixtySeconds.OCEAN_DIMENSION) {
                 net.exmo.sixty_seconds.island.SixtySecondsIslands.ensureOceanStarted(level);
+                net.exmo.sixty_seconds.island.SixtySecondsIslands.tickSiteKnowledge(level);
                 net.exmo.sixty_seconds.island.SixtySecondsIslands.tick(level);
                 net.exmo.sixty_seconds.island.ShoreHabitats.tick(level);
                 net.exmo.sixty_seconds.logic.SixtySecondsNpcSystem.tickWater(level);
@@ -342,6 +343,7 @@ public final class NeoForgeEvents {
      */
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
+        for(var world:event.getServer().getAllLevels()) net.exmo.sixty_seconds.island.SixtySecondsIslands.saveSiteKnowledge(world);
         // 服务器即将关闭：立即保存当前对局进度，避免退出存档后进度丢失
         ServerLevel level = event.getServer().getLevel(Level.OVERWORLD);
         if (level != null) {
@@ -353,6 +355,7 @@ public final class NeoForgeEvents {
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
+        net.exmo.sixty_seconds.island.SixtySecondsIslands.closeSiteKnowledge();
         net.exmo.sixty_seconds.logic.RoundTimeStop.forget(event.getServer());
         net.exmo.sixty_seconds.weather.WeatherSync.clearRuntime();
         net.exmo.sixty_seconds.logic.OceanEventWeather.clearRuntime();
@@ -369,6 +372,7 @@ public final class NeoForgeEvents {
     @SubscribeEvent
     public static void onLeave(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            net.exmo.sixty_seconds.island.SixtySecondsIslands.clearTravel(player);
             net.exmo.sixty_seconds.logic.RegionalWeatherMechanics.remove(player);
             ServerPlayConnectionEvents.Handler handler = new ServerPlayConnectionEvents.Handler(player);
             // Capture the player's inventory/component snapshot first.  The
@@ -385,17 +389,25 @@ public final class NeoForgeEvents {
 
     @SubscribeEvent
     public static void onRegionalDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if(event.getEntity() instanceof ServerPlayer player) net.exmo.sixty_seconds.island.SixtySecondsIslands.clearTravel(player);
         if(event.getEntity() instanceof ServerPlayer p) net.exmo.sixty_seconds.logic.RoundTimeStop.sync(p);
         if(event.getEntity() instanceof ServerPlayer player) net.exmo.sixty_seconds.logic.RegionalWeatherMechanics.remove(player);
     }
 
     @SubscribeEvent
     public static void onRegionalRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if(event.getEntity() instanceof ServerPlayer player) net.exmo.sixty_seconds.island.SixtySecondsIslands.clearTravel(player);
         if(event.getEntity() instanceof ServerPlayer p) net.exmo.sixty_seconds.logic.RoundTimeStop.sync(p);
         if(event.getEntity() instanceof ServerPlayer player) net.exmo.sixty_seconds.logic.RegionalWeatherMechanics.remove(player);
     }
 
     // 庇护所内禁止使用采掘镐 / 采掘锹 / 采掘剪刀挖掘方块。
+    @SubscribeEvent
+    public static void onOceanChunkLoad(net.neoforged.neoforge.event.level.ChunkEvent.Load event) {
+        if(event.getLevel() instanceof ServerLevel level && !event.isNewChunk())
+            net.exmo.sixty_seconds.island.SixtySecondsIslands.queueSiteSurvey(level,event.getChunk().getPos().toLong());
+    }
+
     @SubscribeEvent
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
         if (!(event.getPlayer() instanceof ServerPlayer player)) {

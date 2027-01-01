@@ -46,8 +46,7 @@ public final class IslandEncounters {
         String slot = "garrison/" + key;
         var game = EncounterState.data(level);
         boolean wantBoss = (danger || island.hardcore && island.bossVariant != null)
-                && game.dayNumber - game.areaBossKillCooldownDay.getOrDefault(slot, -100) >= SixtySecondsBalance.AREA_BOSS_KILL_COOLDOWN_DAYS
-                && (!book.hasUUID(slot) || level.getEntity(book.getUUID(slot)) == null);
+                && garrisonAvailable(book,slot,game.dayNumber,game.areaBossKillCooldownDay);
         if (count >= pack && !wantBoss) return;
         // 玩家靠近实际院落时才布防，避免大岛边缘登岛后在远处提前消耗名额。
         BlockPos hub = sites.isEmpty() ? new BlockPos(island.centerX, island.seaY, island.centerZ) : sites.getFirst().origin();
@@ -262,14 +261,26 @@ public final class IslandEncounters {
     public static boolean retired(ServerLevel level, SixtySecondsBossEntity boss) {
         var tag = boss.getPersistentData();
         if (!tag.contains(HOME)) return boss.isGarrisonBoss(); // 升级前无地点键的旧驻军
-        return !nearby(level, BlockPos.of(tag.getLong(HOME)), SixtySecondsBalance.HARDCORE_BOSS_DESPAWN_DIST);
+        boolean retired=!nearby(level, BlockPos.of(tag.getLong(HOME)), SixtySecondsBalance.HARDCORE_BOSS_DESPAWN_DIST);
+        if(retired) releaseGarrison(EncounterState.book(level),tag.getString(EncounterState.SLOT),boss.getUUID());
+        return retired;
+    }
+
+    static boolean garrisonAvailable(CompoundTag book,String slot,int day,java.util.Map<String,Integer> killed) {
+        return !book.hasUUID(slot) && day-killed.getOrDefault(slot,-100)>=SixtySecondsBalance.AREA_BOSS_KILL_COOLDOWN_DAYS;
+    }
+    static void releaseGarrison(CompoundTag book,String slot,java.util.UUID id) {
+        // City residents retain their one-time slots. Only confirmed death/retreat frees a normal garrison.
+        if(slot.startsWith("garrison/") && book.hasUUID(slot) && id.equals(book.getUUID(slot))) book.remove(slot);
     }
 
     public static void killed(ServerLevel level, SixtySecondsBossEntity boss) {
         var tag = boss.getPersistentData();
         if (tag.contains(HOME) && EncounterState.current(boss, EncounterState.book(level))) {
             var game = EncounterState.data(level);
-            game.areaBossKillCooldownDay.put(tag.getString(EncounterState.SLOT), game.dayNumber);
+            String slot=tag.getString(EncounterState.SLOT);
+            game.areaBossKillCooldownDay.put(slot, game.dayNumber);
+            releaseGarrison(game.encounters,slot,boss.getUUID());
         }
     }
 

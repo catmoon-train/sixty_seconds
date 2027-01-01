@@ -28,8 +28,13 @@ public final class OceanEventPolicy {
     public static int weight(OceanEventDefinition d, Context c, CompoundTag team) {
         int last = team.getInt("categoryDay" + d.category());
         int pity = Math.min(3, Math.max(0, c.day() - last) / 3);
-        int theme = c.islandTheme()>=0 && c.islandTheme() == d.category() ? 2 : 1;
-        return (10 + pity * 3) * theme;
+        return 10 + pity * 3;
+    }
+
+    static int categoryWeight(int category,Context c,CompoundTag team) {
+        int absent=Math.min(3,Math.max(0,c.day()-team.getInt("categoryDay"+category))/3);
+        int theme=c.islandTheme()==category?2:1;
+        return OceanEventDefinition.WEIGHTS[category]*(10+absent*3)*theme;
     }
 
     public static OceanEventDefinition choose(Context c, CompoundTag team, RandomGenerator random) {
@@ -41,8 +46,7 @@ public final class OceanEventPolicy {
             for (var d : OceanEventDefinition.all()) if (d.category() == category
                     && rejection(d, c, team).isEmpty() && (d.danger() < 3 || rareWindow)) pool.add(d);
             groups.add(pool);
-            int absent=Math.min(3,Math.max(0,c.day()-team.getInt("categoryDay"+category))/3);
-            groupWeights[category]=OceanEventDefinition.WEIGHTS[category]*(10+absent*3);
+            groupWeights[category]=categoryWeight(category,c,team);
             if (!pool.isEmpty()) sum += groupWeights[category];
         }
         if (sum == 0) return null;
@@ -56,7 +60,8 @@ public final class OceanEventPolicy {
         return null;
     }
 
-    public static int crewCap(Context c) { return Math.min(OceanEventRules.aliveCap(c.day()), 2 + Math.max(0, c.participants() - 1)); }
+    public static int crewCap(Context c) { return crewCap(c.day(),c.participants()); }
+    static int crewCap(int day,int participants) {return Math.min(OceanEventRules.aliveCap(day),2+Math.max(0,participants-1));}
     public static void consume(CompoundTag team, int day, OceanEventDefinition d, long now) {
         OceanEventRules.consume(team, day, d.id(), now);
         team.putInt("categoryDay" + d.category(), day);

@@ -161,7 +161,7 @@ public final class RegionalWeatherDirector {
             ledger.putInt("regionalRollDay",day);
             if(ledger.getInt("weatherDay")==day || EncounterState.book(l).getInt("globalHarmfulDay")==day || records(l).size()>=MAX_ACTIVE
                     || s.contains("lastEnd") && OceanEventDirector.clock(l)-s.getLong("lastEnd")<SixtySecondsDayCycle.DAY_TOTAL_TICKS) continue;
-            var random=new Random(EncounterState.book(l).getUUID(EncounterState.ROUND).getLeastSignificantBits()^OceanEventDirector.teamKey(p).hashCode()^day*6364136223846793005L);
+            var random=OceanEventRules.dailyRandom(EncounterState.book(l).getUUID(EncounterState.ROUND),OceanEventDirector.teamKey(p),day,true);
             if(random.nextDouble()>=RegionalWeatherType.dailyChance(day,SixtySecondsDifficulty.get(l),RegionalWeatherConfig.DAILY_CAP.get())) continue;
             for(int attempt=0;attempt<12;attempt++) {
                 double a=random.nextDouble()*Math.PI*2,d=128+random.nextDouble()*256;
