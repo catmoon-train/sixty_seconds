@@ -153,7 +153,7 @@ final class CoastalSites {
 
     static RuinPlan station(OceanSeabedRuins.Placement site, Rotation rotation, OceanGeneration world) {
         return station(site, rotation, world,
-                (x, z) -> OceanSeabedTerrain.topAt(world.seed(), x, z, world.seaY()));
+                (x, z) -> OceanSeabedTerrain.topAt(world, x, z));
     }
 
     static RuinPlan station(OceanSeabedRuins.Placement site, Rotation rotation, OceanGeneration world,
@@ -260,7 +260,7 @@ final class CoastalSites {
             for (int r = 0; r <= 7; r++) for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
                 if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
                 int gx = cx + dx, gz = cz + dz;
-                var site = OceanSeabedRuins.plan(gx, gz, world.seed());
+                var site = OceanSeabedRuins.plan(gx, gz, world);
                 if (site == null || !researchSite(site)) continue;
                 var target = OceanRuinPlanner.candidate(gx, gz, world);
                 if (target != null && target.template() == STATION && OceanRuinPlanner.wins(gx, gz, target.bounds(), world)) {

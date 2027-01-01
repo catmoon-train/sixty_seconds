@@ -205,6 +205,7 @@ tasks.register('checkResourceText', JavaExec) {
 }
 
 def handoffChecks = [
+        checkOceanLandscapes: 'island.OceanLandscapeCheck',
         checkOceanExpeditions: 'island.ExpeditionCheck',
         checkOceanRuins: 'island.OceanRuinCheck',
         checkEncounters: 'logic.EncounterCheck',

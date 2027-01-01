@@ -81,6 +81,41 @@ public final class OceanCreatureSpawner {
 
     private OceanCreatureSpawner() {}
 
+    static boolean habitatDue(net.minecraft.nbt.CompoundTag book, String key, int day, long now) {
+        return book.getInt(key + "/day") != day
+                && (!book.contains(key + "/attempt") || now - book.getLong(key + "/attempt") >= 200);
+    }
+
+    /** One small habitat encounter per visited 160-block area and day, shared by all players.
+     * Boss rolls retain their independent five-minute schedule and original daily limits. */
+    private static void tickHabitat(ServerLevel level, int day, long now) {
+        var world = OceanGeneration.of(level);
+        var book = EncounterState.book(level);
+        if (OceanPopulation.count(level, OceanFloorMonsterEntity.class, false)
+                + OceanPopulation.count(level, OceanFaunaEntity.class, false) >= 48) return;
+        var random = level.getRandom();
+        for (var player : level.players()) {
+            if (!eligible(player, true) || !player.isEyeInFluid(FluidTags.WATER)
+                    || !isNearSeafloor(level, player.blockPosition()) || OceanPopulation.hasMajorThreat(level, player.blockPosition())) continue;
+            var type = OceanSeabedTerrain.pick(world, player.getBlockX(), player.getBlockZ());
+            String key = "habitat/" + level.dimension().location() + "/" + Math.floorDiv(player.getBlockX(), 160)
+                    + "/" + Math.floorDiv(player.getBlockZ(), 160) + "/" + type.name();
+            if (!habitatDue(book, key, day, now)) continue;
+            if (countNearby(level, player, OceanFloorMonsterEntity.class, NEARBY_RADIUS)
+                    + countNearby(level, player, OceanFaunaEntity.class, NEARBY_RADIUS) >= 3) continue;
+            book.putLong(key + "/attempt", now);
+            BlockPos spot = findSeafloorSpot(level, player.blockPosition(), SPAWN_MIN_DIST, SPAWN_MAX_DIST, random);
+            if (spot == null || OceanSeabedTerrain.pick(world, spot.getX(), spot.getZ()) != type) continue;
+            Entity mob = day > 3 && random.nextInt(4) == 0
+                    ? spawnFloorMonster(level, spot, random, true, OceanHabitatSpawns.floor(type, random.nextBoolean()))
+                    : spawnOceanFauna(level, spot, random, true, OceanHabitatSpawns.fauna(type, random.nextBoolean()));
+            if (mob != null) {
+                book.putInt(key + "/day", day);
+                return; // At most one arrival spawn per dimension and check.
+            }
+        }
+    }
+
     static final int MAX_NATURAL_REFRESHES_PER_DAY = 3;
     public static final String NATURAL_OCEAN_TAG = "sixty_seconds_natural_ocean";
 
@@ -111,6 +146,7 @@ public final class OceanCreatureSpawner {
         var book = game.encounters;
         String key = "water/" + level.dimension().location();
         long now = level.getGameTime();
+        if (inOcean && now % 100 == 0 && OceanGeneration.of(level).version() >= 8) tickHabitat(level, dayNumber, now);
         // 固定事件有自己的判定周期，不能被普通刷新次数或五分钟冷却阻塞。
         boolean event = inOcean && now % 200 == 0 && tickLeviathan(level, dayNumber, true);
         if (event) return;
@@ -261,7 +297,13 @@ public final class OceanCreatureSpawner {
                 }
                 if (fauna == null) {
                     BlockPos spot = findWaterSpot(level, player.blockPosition(), SPAWN_MIN_DIST, SPAWN_MAX_DIST, random);
-                    if (spot != null) fauna = spawnOceanFauna(level, spot, random, true, null);
+                    if (spot != null) {
+                        if (inOcean && isNearSeafloor(level, player.blockPosition())) {
+                            BlockPos floorSpot = findSeafloorSpot(level, player.blockPosition(), SPAWN_MIN_DIST, SPAWN_MAX_DIST, random);
+                            if (floorSpot != null) spot = floorSpot;
+                        }
+                        fauna = spawnOceanFauna(level, spot, random, true, null);
+                    }
                 }
                 if (fauna != null) {
                     spawnedFauna = true;
@@ -283,7 +325,7 @@ public final class OceanCreatureSpawner {
                         net.exmo.sixty_seconds.SixtySecondsBalance.BOSS_MAX_LEVEL);
                 var choice = vs[random.nextInt(vs.length)];
                 if (inOcean && random.nextBoolean()) {
-                    choice = switch (OceanSeabedTerrain.pick(level.getSeed(), spot.getX(), spot.getZ())) {
+                    choice = switch (OceanSeabedTerrain.pick(OceanGeneration.of(level), spot.getX(), spot.getZ())) {
                         case CORAL_FIELD, SPONGE_BED -> OceanTitanEntity.Variant.CORAL_COLOSSUS;
                         case WRECK_FIELD, TRENCH -> OceanTitanEntity.Variant.WRECK_WRAITH;
                         default -> choice;
@@ -494,10 +536,7 @@ public final class OceanCreatureSpawner {
 
     public static boolean isNearSeafloor(ServerLevel level, BlockPos center) {
         if (!level.hasChunkAt(center) || !level.getFluidState(center).is(FluidTags.WATER)) return false;
-        if (level.dimension() == SixtySeconds.OCEAN_DIMENSION) {
-            int depth = center.getY() - IslandEncounters.seabed(level, center.getX(), center.getZ());
-            return depth >= 1 && depth <= 18;
-        }
+        // Check the loaded floor, including rock groups and ruin decks, rather than only the noise prediction.
         for (int d = 1; d <= 18; d++) if (level.getBlockState(center.below(d)).isSolid()) return true;
         return false;
     }
@@ -512,7 +551,7 @@ public final class OceanCreatureSpawner {
                 OceanSeaMonsterEntity.Variant.ABYSS_KRAKEN,
                 OceanSeaMonsterEntity.Variant.TRENCH_SERPENT,
                 OceanSeaMonsterEntity.Variant.SUNKEN_LEVIATHAN };
-        var habitat = OceanSeabedTerrain.pick(level.getSeed(), spawn.getX(), spawn.getZ());
+        var habitat = OceanSeabedTerrain.pick(OceanGeneration.of(level), spawn.getX(), spawn.getZ());
         boolean trench = habitat == OceanSeabedTerrain.Type.TRENCH || habitat == OceanSeabedTerrain.Type.SINKHOLE;
         monster.applyVariant(seafloor[random.nextInt(trench && random.nextBoolean() ? 2 : 3)]);
         monster.moveTo(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5,
@@ -531,6 +570,8 @@ public final class OceanCreatureSpawner {
         OceanFloorMonsterEntity monster = ModEntities.OCEAN_FLOOR_MONSTER.create(level);
         if (monster == null) return null;
         OceanFloorMonsterEntity.Variant[] variants = OceanFloorMonsterEntity.Variant.values();
+        if (forced == null && natural && level.dimension() == SixtySeconds.OCEAN_DIMENSION)
+            forced = OceanHabitatSpawns.floor(OceanSeabedTerrain.pick(OceanGeneration.of(level), waterPos.getX(), waterPos.getZ()), random.nextBoolean());
         monster.applyVariant(forced != null ? forced : variants[random.nextInt(variants.length)]);
         monster.moveTo(waterPos.getX() + 0.5, waterPos.getY(), waterPos.getZ() + 0.5,
                 random.nextFloat() * 360.0F, 0.0F);
@@ -585,6 +626,8 @@ public final class OceanCreatureSpawner {
         OceanFaunaEntity mob = ModEntities.OCEAN_FAUNA.create(level);
         if (mob == null) return null;
         OceanFaunaEntity.Variant[] variants = OceanFaunaEntity.Variant.values();
+        if (forced == null && natural && level.dimension() == SixtySeconds.OCEAN_DIMENSION && isNearSeafloor(level, waterPos))
+            forced = OceanHabitatSpawns.fauna(OceanSeabedTerrain.pick(OceanGeneration.of(level), waterPos.getX(), waterPos.getZ()), random.nextBoolean());
         mob.applyVariant(forced != null ? forced : variants[random.nextInt(variants.length)]);
         mob.moveTo(waterPos.getX() + 0.5, waterPos.getY(), waterPos.getZ() + 0.5,
                 random.nextFloat() * 360.0F, 0.0F);
@@ -611,10 +654,11 @@ public final class OceanCreatureSpawner {
                 while (floor > anchor.getY() - 20 && !level.getBlockState(new BlockPos(x, floor, z)).isSolid()) floor--;
                 if (floor <= anchor.getY() - 20) continue;
             }
-            BlockPos pos = new BlockPos(x, floor + 2, z);
-            if (level.getFluidState(pos).is(FluidTags.WATER)
-                    && level.getFluidState(pos.above()).is(FluidTags.WATER)) {
-                return pos;
+            for (int y = floor + 14; y >= floor - 2; y--) {
+                var ground = new BlockPos(x, y, z);
+                if (!level.getBlockState(ground).isSolid()) continue;
+                BlockPos pos = ground.above(2);
+                if (level.getFluidState(pos).is(FluidTags.WATER) && level.getFluidState(pos.above()).is(FluidTags.WATER)) return pos;
             }
         }
         return null;

@@ -23,7 +23,7 @@ final class OceanRuinPlanner {
     // 只记录已通过邻格裁决的核心。测向器查询此索引不触发规划、区块访问或加载。
     private static final Cache<CellKey, BlockPos> CHARTED = CacheBuilder.newBuilder().maximumSize(1024).build();
 
-    static long cacheSize() { return LAND.size() + SEABED.size() + CHARTED.size() + ExpeditionRoutes.cacheSize(); }
+    static long cacheSize() { return LAND.size() + SEABED.size() + CHARTED.size() + ExpeditionRoutes.cacheSize() + OceanLandscapes.cacheSize(); }
 
     static BlockPos nearest(OceanGeneration world, BlockPos origin) {
         long best = 768L * 768L;
@@ -113,7 +113,7 @@ final class OceanRuinPlanner {
                         && other.distSqr(x + 0.5, z + 0.5) <= (double) other.radius * other.radius) return RuinPlan.UNSUITABLE;
             }
             if (island.shaped && !column.isLand()) {
-                return SixtySecondsIslandGenerator.foundationTop(column, OceanSeabedTerrain.topAt(world.seed(), x, z, world.seaY()));
+                return SixtySecondsIslandGenerator.foundationTop(column, OceanSeabedTerrain.topAt(world, x, z));
             }
             return column.surface();
         });
@@ -148,7 +148,7 @@ final class OceanRuinPlanner {
                 boolean earlier = x < gx || x == gx && z < gz;
                 if (!earlier) {
                     if (world.version() < 5 || paired || x == gx && z == gz) continue;
-                    var raw = OceanSeabedRuins.plan(x, z, world.seed());
+                    var raw = OceanSeabedRuins.plan(x, z, world);
                     if (raw == null || raw.kind != OceanSeabedRuins.Kind.CORE) continue;
                 }
                 RuinPlan other = candidate(x, z, world);
@@ -164,34 +164,44 @@ final class OceanRuinPlanner {
         if (plan == null || plan.template() < 49 || plan.template() > 55) return false;
         if (world.version() < 6) return true;
         var key = plan.siteKey();
-        return ExpeditionRoutes.candidate(OceanSeabedRuins.plan(key.gridX(), key.gridZ(), world.seed()), world) != null;
+        return ExpeditionRoutes.candidate(OceanSeabedRuins.plan(key.gridX(), key.gridZ(), world), world) != null;
     }
 
     static RuinPlan candidate(int gx, int gz, OceanGeneration world) {
         CellKey key = new CellKey(gx, gz, world);
         return SEABED.asMap().computeIfAbsent(key, cell -> {
-            var site = world.modern() ? OceanSeabedRuins.plan(gx, gz, world.seed())
+            var site = world.modern() ? OceanSeabedRuins.plan(gx, gz, world)
                     : OceanSeabedRuins.legacyPlan(gx, gz, world.seed());
             if (site == null) return Optional.empty();
             var paired = ExpeditionRoutes.candidate(site, world);
             if (paired != null) return Optional.of(paired);
             Rotation rotation = Rotation.getRandom(RandomSource.create(site.seed ^ 0xD1AEL));
+            if (world.version() >= 8 && site.kind == OceanSeabedRuins.Kind.WRECK) {
+                boolean common = (site.seed & 3) == 0;
+                int variant = (int) Long.remainderUnsigned(site.seed >>> 8, 3);
+                var layout = common ? WastelandSmallSites.common(variant, site.seed, true)
+                        : WastelandSmallSites.sea(site.habitat, site.seed);
+                var small = layout.fit(RuinPlan.SiteKey.seabed(site.centerX, site.centerZ),
+                        common ? 220 + variant : 140 + site.habitat.ordinal(), site.seed, rotation,
+                        site.centerX, site.centerZ, (u, v) -> OceanSeabedTerrain.topAt(world, u, v), world.seaY());
+                return small != null && clearSite(small.bounds(), world) ? Optional.of(small) : Optional.empty();
+            }
             if (world.version() >= 6 && (site.kind == OceanSeabedRuins.Kind.CORE && !CoastalSites.researchSite(site)
                     || site.kind == OceanSeabedRuins.Kind.WRECK && (site.seed & 4) != 0)) {
                 var theme = ExpeditionTheme.seabed(site.habitat);
                 boolean core = site.kind == OceanSeabedRuins.Kind.CORE;
                 int id = core ? theme.sea : 140 + site.habitat.ordinal();
-                var layout = core ? ExpeditionLayout.build(theme, true, site.seed, (site.seed & 8) != 0, 6)
+                var layout = core ? ExpeditionLayout.build(theme, true, site.seed, (site.seed & 8) != 0, world.version() >= 8 ? 8 : 6)
                         : ExpeditionLayout.remnant(theme, site.seed, true);
                 var local = layout.fit(RuinPlan.SiteKey.seabed(site.centerX, site.centerZ), id, site.seed, rotation,
-                        site.centerX, site.centerZ, (u, v) -> OceanSeabedTerrain.topAt(world.seed(), u, v, world.seaY()), world.seaY());
+                        site.centerX, site.centerZ, (u, v) -> OceanSeabedTerrain.topAt(world, u, v), world.seaY());
                 if (local != null && clearSite(local.bounds(), world))
                     return Optional.of(core ? CoastalSites.buoy(local, world, theme.buoy(local)) : local);
             }
             RuinPlan plan = world.landmarks() && CoastalSites.researchSite(site)
                     ? CoastalSites.station(site, rotation, world)
                     : OceanSeabedRuins.fit(site, rotation, world.seaY(),
-                    (x, z) -> OceanSeabedTerrain.topAt(world.seed(), x, z, world.seaY(), world.modern()));
+                    (x, z) -> OceanSeabedTerrain.topAt(world, x, z));
             return plan != null && clearSite(plan.bounds(), world) ? Optional.of(plan) : Optional.empty();
         }).orElse(null);
     }

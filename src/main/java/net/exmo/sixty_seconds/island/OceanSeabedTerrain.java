@@ -117,7 +117,64 @@ public final class OceanSeabedTerrain {
 
     private static final Type[] TYPES = Type.values();
     private static final Cell[] CELLS = java.util.Arrays.stream(TYPES).map(OceanSeabedTerrain::cell).toArray(Cell[]::new);
-    private record Sample(Type type, double level, double amp) {}
+    private record Sample(Type type, double level, double amp, Type material) {
+        Sample(Type type, double level, double amp) { this(type, level, amp, type); }
+    }
+
+    /** v8: warp larger irregular provinces; blend complete height profiles, including ridges and channels.
+     * Material patches use the same weights, so no straight palette seam remains at the habitat boundary. */
+    private static Sample landscape(long seed, int x, int z) {
+        double u = x / 208.0 + (SixtySecondsIslandGenerator.fbm(seed ^ TYPE_SEED, x / 270.0, z / 270.0, 3) - .5) * 1.7;
+        double v = z / 208.0 + (SixtySecondsIslandGenerator.fbm(seed ^ FINE_SEED, x / 270.0, z / 270.0, 3) - .5) * 1.7;
+        int gx = Mth.floor(u), gz = Mth.floor(v);
+        double best = Double.MAX_VALUE, total = 0, height = 0, paletteScore = Double.MAX_VALUE;
+        Type dominant = Type.ABYSSAL_PLAIN, material = dominant;
+        double broad = SixtySecondsIslandGenerator.fbm(seed ^ 0x8311L, x / 83.0, z / 83.0, 3) * 2 - 1;
+        double folded = SixtySecondsIslandGenerator.fbm(seed ^ 0xF01DL, x / 52.0, z / 52.0, 2);
+        double ridge = 1 - Math.abs(2 * folded - 1);
+        for (int i = gx - 1; i <= gx + 1; i++) for (int j = gz - 1; j <= gz + 1; j++) {
+            long h = OceanGeneration.mix(seed ^ TYPE_SEED ^ i * 0x9E3779B97F4A7C15L ^ j * 0xC2B2AE3D27D4EB4FL);
+            double dx = u - i - .20 - (h & 65535) * (.60 / 65536);
+            double dz = v - j - .20 - ((h >>> 16) & 65535) * (.60 / 65536);
+            double d = dx * dx + dz * dz;
+            if (d >= 1.44) continue;
+            Type type = TYPES[(int) ((h >>> 32) % TYPES.length)];
+            if (d < best) { best = d; dominant = type; }
+            double w = Math.pow(1.44 - d, 4);
+            double relief = switch (type) {
+                case TRENCH, SCULK_ABYSS -> -12 + broad * 18 - ridge * ridge * 9;
+                case SINKHOLE -> -7 + broad * 20 - Math.pow(ridge, 5) * 14;
+                case RIDGE, ROCKY_OUTCROP -> 4 + broad * 24 + ridge * ridge * 11;
+                case HYDRO_VENT, LAVA_SEEP -> 1 + broad * 22 + ridge * 8;
+                case CORAL_FIELD, PRISMARINE_FIELD -> 2 + broad * 20 + ridge * ridge * 6;
+                case ICEFLOOR, CRYSTAL_BED -> broad * 24 + Math.pow(ridge, 3) * 8;
+                case MUD_FLAT, GRAVEL_BASIN -> -3 + broad * 18 - ridge * 3;
+                case ANCIENT_PAVEMENT, WRECK_FIELD -> broad * 20 + ridge * 4;
+                default -> broad * 22 + ridge * 5;
+            };
+            height += relief * w;
+            total += w;
+            // Exponential race gives coherent, weighted material patches, with pure province interiors.
+            double patch = Math.max(.001, SixtySecondsIslandGenerator.fbm(h ^ 0xA1E77EL, x / 9.0, z / 9.0, 2));
+            double score = -Math.log(patch) / w;
+            if (score < paletteScore) { paletteScore = score; material = type; }
+        }
+        return new Sample(dominant, height / total, 0, material);
+    }
+
+    public static int topAt(OceanGeneration world, int x, int z) {
+        if (world.version() < 8) return topAt(world.seed(), x, z, world.seaY(), world.modern());
+        return landscapeTop(world, x, z, landscape(world.seed(), x, z));
+    }
+
+    public static Type pick(OceanGeneration world, int x, int z) {
+        return world.version() >= 8 ? landscape(world.seed(), x, z).type : select(world.seed(), x, z, world.modern()).type;
+    }
+
+    private static int landscapeTop(OceanGeneration world, int x, int z, Sample sample) {
+        double detail = SixtySecondsIslandGenerator.fbm(world.seed() ^ FINE_SEED, x / 17.0, z / 17.0, 2);
+        return Math.max(BEDROCK_Y + 1, Math.min(world.seaY() - 18, (int) Math.round(36 + sample.level + (detail - .5) * 4)));
+    }
 
     /** 低频扭曲的散点分区。每个中心等权选类型，主材取最近点，高度用紧支撑核跨边界平滑。 */
     private static Sample select(long seed, int x, int z, boolean modern) {
@@ -169,11 +226,24 @@ public final class OceanSeabedTerrain {
         for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++) {
             int index = (z - z0) * 16 + x - x0;
             var island = columns[index];
-            Sample sample = select(world.seed(), x, z, world.modern());
-            int top = columnTopY(world.seed(), x, z, world.seaY(), world.modern(), sample);
+            Sample sample = world.version() >= 8 ? landscape(world.seed(), x, z) : select(world.seed(), x, z, world.modern());
+            int top = world.version() >= 8 ? landscapeTop(world, x, z, sample)
+                    : columnTopY(world.seed(), x, z, world.seaY(), world.modern(), sample);
             boolean foundation = world.modern() && island != null;
-            applyColumn(bsa, world.seed(), x, z, world.seaY(), !reserved.get(index) && !foundation,
-                    CELLS[sample.type.ordinal()], top);
+            applyColumn(bsa, world.seed(), x, z, world.seaY(), world.version() < 8 && !reserved.get(index) && !foundation,
+                    CELLS[sample.material.ordinal()], top);
+            if (world.version() >= 8 && !reserved.get(index) && !foundation) {
+                // Low plants in patches; large landforms are planned separately and clipped per chunk.
+                long h = OceanGeneration.mix(world.seed() ^ x * 73428767L ^ z * 912931L);
+                double patch = SixtySecondsIslandGenerator.fbm(world.seed() ^ 0x6A55L, x / 24.0, z / 24.0, 2);
+                if ((h & 15) == 0 && patch > .46) {
+                    BlockState plant = sample.material == Type.KELP_FOREST ? Blocks.KELP.defaultBlockState() : Blocks.SEAGRASS.defaultBlockState();
+                    if (sample.material == Type.KELP_FOREST) for (int y = 1; y <= 3 + (int) ((h >>> 8) & 7) && top + y < world.seaY(); y++)
+                        setPrimer(bsa, x, top + y, z, (y < 3 + (int) ((h >>> 8) & 7) ? Blocks.KELP_PLANT.defaultBlockState() : plant));
+                    else if (sample.material != Type.LAVA_SEEP && sample.material != Type.ICEFLOOR)
+                        setPrimer(bsa, x, top + 1, z, plant);
+                }
+            }
             if (foundation) SixtySecondsIslandGenerator.buildFoundation(bsa, island, x, z, top);
         }
     }

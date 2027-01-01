@@ -177,7 +177,11 @@ public final class SixtySecondsRuins {
             if (world.version() >= 6 && theme != null && plans.isEmpty())
                 tryPlan(island, terrain, plans, CoastalSites.POST, false, true, false, world.version());
         }
-        for (int t : EXCLUSIVE.getOrDefault(island.type, new int[0])) tryPlan(island, terrain, plans, t);
+        for (int t : EXCLUSIVE.getOrDefault(island.type, new int[0])) {
+            if (world.version() >= 8) tryPlan(island, terrain, plans, t, false, false, false, world.version());
+            else tryPlan(island, terrain, plans, t);
+        }
+        if (world.version() >= 8) return sparseSettlement(island, terrain, world, plans);
         boolean small = island.size == SixtySecondsIsland.Size.SMALL;
         boolean large = island.size == SixtySecondsIsland.Size.LARGE;
         if (small && plans.isEmpty() && layout.nextInt(4) == 0) return List.of();
@@ -219,6 +223,27 @@ public final class SixtySecondsRuins {
         return List.copyOf(plans);
     }
 
+    /** A small island gets two small sites, a medium three, a large five, including any major landmark. */
+    private static List<RuinPlan> sparseSettlement(SixtySecondsIsland island, IntBinaryOperator terrain,
+                                                   OceanGeneration world, List<RuinPlan> plans) {
+        int limit = switch (island.size) { case SMALL -> 2; case MEDIUM -> 3; case LARGE -> 5; };
+        if (island.type != null && plans.size() < limit)
+            tryPlan(island, terrain, plans, 100 + island.type.ordinal(), false, false, false, world.version());
+        int first = (int) Math.floorMod(OceanGeneration.mix(island.seed ^ 0xC0110L), 3);
+        if (plans.size() < limit) tryPlan(island, terrain, plans, 200 + first, false, false, false, world.version());
+        int[] local = PREFERRED.getOrDefault(island.type, SMALL_SITES);
+        for (int n = 0; n < local.length && plans.size() < limit; n++) {
+            int t = local[Math.floorMod(first + n, local.length)];
+            if (plans.stream().anyMatch(p -> p.template() == t)) continue;
+            // Large templates retain their own independent eligibility roll.
+            if (t == 39) continue;
+            tryPlan(island, terrain, plans, t, false, false, false, world.version());
+        }
+        for (int n = 1; n < 3 && plans.size() < limit; n++)
+            tryPlan(island, terrain, plans, 200 + (first + n) % 3, false, false, false, world.version());
+        return List.copyOf(plans);
+    }
+
     private static void tryPlan(SixtySecondsIsland island, IntBinaryOperator terrain,
                                 List<RuinPlan> plans, int template) {
         tryPlan(island, terrain, plans, template, false);
@@ -249,7 +274,8 @@ public final class SixtySecondsRuins {
             if (island.shaped && !plans.isEmpty() && attempt < 48) {
                 // 优先围绕主点布置，支线目标稍远。失败再到全岛换点，保留原地形门槛。
                 BlockPos hub = plans.getFirst().origin();
-                double distance = (detour ? 56 : 18) + rng.nextDouble() * (detour ? 44 : 32);
+                double distance = version >= 8 ? Math.min(island.radius * .8, 34 + rng.nextDouble() * 74)
+                        : (detour ? 56 : 18) + rng.nextDouble() * (detour ? 44 : 32);
                 x = hub.getX() + (int) Math.round(Math.cos(angle) * distance);
                 z = hub.getZ() + (int) Math.round(Math.sin(angle) * distance);
             }
@@ -258,6 +284,7 @@ public final class SixtySecondsRuins {
             Rotation rotation = template == CoastalSites.POST ? outward(island.dockX - x, island.dockZ - z).getRotated(Rotation.COUNTERCLOCKWISE_90)
                     : hasPier(template) ? outward(x - island.centerX, z - island.centerZ) : initial;
             if (theme != null) {
+                if (version >= 8 && crowded(layout.bounds(x, z, initial), plans, 10)) continue;
                 // 陡坡上先试同一地点的四向入口。出口与主路都落地才接受，不放宽高差。
                 for (int turn = 0; turn < 4; turn++) {
                     Rotation facing = Rotation.values()[(initial.ordinal() + turn) % 4];
@@ -267,7 +294,8 @@ public final class SixtySecondsRuins {
                     int exitY = terrain.applyAsInt(x + escape.getX(), z + escape.getZ());
                     if (doorY < island.seaY || exitY < island.seaY || Math.abs(doorY - exitY) > 1
                             || Math.abs(y - doorY) > 5 || layout.bounds(x, z, facing).intersects(
-                            island.dockX - 12, island.dockZ - 12, island.dockX + 12, island.dockZ + 12)) continue;
+                            island.dockX - 12, island.dockZ - 12, island.dockX + 12, island.dockZ + 12)
+                            || version >= 8 && crowded(layout.bounds(x, z, facing), plans, 10)) continue;
                     var plan = layout.fit(site, template, seed, facing, x, z, terrain, island.seaY, attempt < 12 ? 3 : 8);
                     if (plan != null) {
                         plans.add(plan);
@@ -279,7 +307,7 @@ public final class SixtySecondsRuins {
             if (fortified && attempt >= 32) rotation = Rotation.values()[attempt % 4];
             RuinPlan.Bounds bounds = layout.bounds(x, z, rotation);
             if (bounds.intersects(island.dockX - 12, island.dockZ - 12, island.dockX + 12, island.dockZ + 12)
-                    || plans.stream().anyMatch(p -> bounds.intersects(p.bounds()))) continue;
+                    || crowded(bounds, plans, version >= 8 ? 10 : 0)) continue;
             // 新版哨站可用有限的挡土基座适应斜坡，先找平地，再尝试缓坡。
             if (fortified) {
                 var exit = new BlockPos(14, 0, -9).rotate(rotation);
@@ -301,6 +329,11 @@ public final class SixtySecondsRuins {
         return template == 4 || template == 18 || template == 29;
     }
 
+    private static boolean crowded(RuinPlan.Bounds bounds, List<RuinPlan> plans, int gap) {
+        return plans.stream().anyMatch(p -> p.bounds().intersects(bounds.x0() - gap, bounds.z0() - gap,
+                bounds.x1() + gap, bounds.z1() + gap));
+    }
+
     private static Rotation outward(int dx, int dz) {
         if (Math.abs(dx) >= Math.abs(dz)) return dx >= 0 ? Rotation.NONE : Rotation.CLOCKWISE_180;
         return dz >= 0 ? Rotation.CLOCKWISE_90 : Rotation.COUNTERCLOCKWISE_90;
@@ -311,7 +344,9 @@ public final class SixtySecondsRuins {
     }
 
     static RuinPlan.Layout layout(int template, long seed, int level, boolean objective, int version) {
+        if (version >= 8 && template >= 200 && template <= 202) return WastelandSmallSites.common(template - 200, seed, false);
         if (template >= 100) {
+            if (version >= 8) return WastelandSmallSites.land(SixtySecondsIsland.Type.values()[template - 100], seed);
             var theme = ExpeditionTheme.localTheme(SixtySecondsIsland.Type.values()[template - 100]);
             return ExpeditionLayout.remnant(theme == null ? ExpeditionTheme.RADAR : theme, seed, false);
         }
@@ -356,6 +391,7 @@ public final class SixtySecondsRuins {
                     layout.set(new BlockPos(0, y, z), Blocks.AIR.defaultBlockState());
             }
         }
+        if (version >= 8) WastelandSmallSites.weather(layout, seed);
         if (objective && level <= 2) {
             if (template == 13) {
                 // 烽火台下的红白救援标志。

@@ -196,7 +196,7 @@ public final class IslandEncounters {
     /** 实际海床与保留建筑的已加载锚点。只在自然抽签成功后查询，禁用生成线程刷怪。 */
     public static int seabed(ServerLevel level, int x, int z) {
         var world = OceanGeneration.of(level);
-        return OceanSeabedTerrain.topAt(world.seed(), x, z, world.seaY(), world.modern());
+        return OceanSeabedTerrain.topAt(world, x, z);
     }
 
     /** 只在选自然落点时查询。浮标下潜区、主入口和上浮井上方整列均不占用。 */
@@ -207,7 +207,7 @@ public final class IslandEncounters {
         int grid = OceanSeabedRuins.SPACING;
         int x = Math.floorDiv(pos.getX(), grid), z = Math.floorDiv(pos.getZ(), grid);
         for (int gx = x - 1; gx <= x + 1; gx++) for (int gz = z - 1; gz <= z + 1; gz++) {
-            var site = OceanSeabedRuins.plan(gx, gz, world.seed());
+            var site = OceanSeabedRuins.plan(gx, gz, world);
             if (site == null || site.kind != OceanSeabedRuins.Kind.CORE
                     || world.version() < 5 && !CoastalSites.researchSite(site)) continue;
             var station = OceanRuinPlanner.candidate(gx, gz, world);
@@ -282,7 +282,7 @@ public final class IslandEncounters {
         int grid = OceanSeabedRuins.SPACING;
         int cx = Math.floorDiv(near.getX(), grid), cz = Math.floorDiv(near.getZ(), grid);
         for (int gx = cx - 1; gx <= cx + 1; gx++) for (int gz = cz - 1; gz <= cz + 1; gz++) {
-            var candidate = world.modern() ? OceanSeabedRuins.plan(gx, gz, world.seed())
+            var candidate = world.modern() ? OceanSeabedRuins.plan(gx, gz, world)
                     : OceanSeabedRuins.legacyPlan(gx, gz, world.seed());
             if (candidate == null || !level.hasChunk(candidate.centerX >> 4, candidate.centerZ >> 4)) continue;
             var plan = OceanRuinPlanner.candidate(gx, gz, world);
@@ -292,7 +292,7 @@ public final class IslandEncounters {
             for (var p : plan.encounterPoints()) {
                 if (p.distSqr(near) > 36 * 36 || p.distSqr(near) < 14 * 14 || p.distSqr(plan.entrance()) < 36
                         || !level.hasChunkAt(p)) continue;
-                return new Dive(p, OceanSeabedTerrain.pick(world.seed(), p.getX(), p.getZ()), key, plan.template());
+                return new Dive(p, OceanSeabedTerrain.pick(world, p.getX(), p.getZ()), key, plan.template());
             }
         }
         return null;

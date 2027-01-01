@@ -53,7 +53,7 @@ final class ExpeditionRoutes {
         var cores = new ArrayList<OceanSeabedRuins.Placement>();
         for (int gx = Math.floorDiv(home.dockX - RANGE, GRID); gx <= Math.floorDiv(home.dockX + RANGE, GRID); gx++) {
             for (int gz = Math.floorDiv(home.dockZ - RANGE, GRID); gz <= Math.floorDiv(home.dockZ + RANGE, GRID); gz++) {
-                var site = OceanSeabedRuins.plan(gx, gz, world.seed());
+                var site = OceanSeabedRuins.plan(gx, gz, world);
                 if (site != null && site.kind == OceanSeabedRuins.Kind.CORE
                         && distance(home, site.centerX, site.centerZ) <= RANGE * RANGE) cores.add(site);
             }
@@ -67,7 +67,7 @@ final class ExpeditionRoutes {
             var layout = ExpeditionLayout.build(theme, true, site.seed, alternate, world.version());
             if (!OceanRuinPlanner.clearSite(layout.bounds(x, z, rotation), world)) continue;
             var plan = layout.fit(RuinPlan.SiteKey.seabed(x, z), theme.sea, site.seed, rotation, x, z,
-                    (u, v) -> OceanSeabedTerrain.topAt(world.seed(), u, v, world.seaY()), world.seaY());
+                    (u, v) -> OceanSeabedTerrain.topAt(world, u, v), world.seaY());
             if (plan != null) return CoastalSites.buoy(plan, world, theme.buoy(plan));
         }
         return null;

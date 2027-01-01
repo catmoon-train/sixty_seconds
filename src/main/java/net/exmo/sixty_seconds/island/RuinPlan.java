@@ -162,6 +162,11 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
 
         int front() { return maxZ; }
 
+        void waterlog() {
+            var property = net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
+            blocks.replaceAll((pos, state) -> state.hasProperty(property) ? state.setValue(property, true) : state);
+        }
+
         /** 仅局部 +X 方向从第三格起可伸入浅水，岸端、箱位和门外不允许悬空。 */
         void allowPier() { pier = true; }
 

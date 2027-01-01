@@ -596,6 +596,39 @@ public final class SixtySecondsIslandGenerator {
         };
         // 内陆高台与原坡面取低值，保持海滩连续。两种生态采用不同台面标高。
         if (island.terraced) h = Math.min(h, (type == SixtySecondsIsland.Type.ASHEN ? 23 : 17) + mountain * 3);
+        if (island.terrainVersion >= 8 && type != SixtySecondsIsland.Type.EVACUATION) {
+            double folds = fbm(island.seed ^ 0x8E11EFL, x / 54.0, z / 54.0, 3) * 2 - 1;
+            double channels = fbm(island.seed ^ 0xC4A11EL, x / 33.0, z / 33.0, 2);
+            double relief = switch (type) {
+                case TROPICAL -> folds * 3;
+                case MARSH -> -Math.pow(1 - Math.abs(channels * 2 - 1), 5) * 4;
+                case VOLCANIC -> folds * 7 - Math.max(0, normLand - .65) * 24;
+                case CORAL -> folds * 1.5;
+                case FROST -> Math.abs(folds) * 7;
+                case PLATEAU -> Math.floor(folds * 3) * 2;
+                case JUNGLE -> folds * 6;
+                case BARREN -> Math.abs(folds) * 4;
+                case RUINS -> Math.floor(channels * 4) - 2;
+                case QUARANTINE -> -Math.abs(folds) * 3;
+                case OIL -> -channels * channels * 4;
+                case MILITARY -> Math.floor(folds * 2) * 2;
+                case ABYSS -> -Math.pow(1 - Math.abs(folds), 6) * 6;
+                case INFERNO -> folds * 6 - channels * channels * 3;
+                case FORSAKEN -> folds * 4;
+                case CRYSTAL -> Math.abs(folds) * 9;
+                case SWAMP -> -Math.pow(channels, 3) * 4;
+                case MESA -> Math.floor(folds * 4) * 2;
+                case ASHEN -> folds * 3 - channels * 2;
+                case SCULK -> -Math.pow(1 - Math.abs(folds), 4) * 4;
+                case DIAMOND -> Math.abs(folds) * 5;
+                case SALT_DOCK -> channels * 1.5;
+                case RECLAIMED_FARM -> Math.floor(channels * 3);
+                case WIND_FARM -> folds * 5;
+                case QUARANTINE_SHIP -> -channels * 1.5;
+                case EVACUATION -> 0;
+            };
+            h = (float) Math.max(0, h + relief * Math.min(1, normLand * 4));
+        }
         return island.seaY + (int) h;
     }
 
@@ -773,6 +806,7 @@ public final class SixtySecondsIslandGenerator {
     // ── 装饰：树木 / 岩石 / 植被 ───────────────────────────────────────────
 
     static void decorate(Placer p, SixtySecondsIsland island) {
+        if (island.terrainVersion >= 8) return; // v8 uses complete, spaced landscape groups and patch vegetation.
         RandomSource rng = RandomSource.create(island.seed ^ 0xDEC0L);
         float dm = island.size.decoMult;
         SixtySecondsIsland.Type type = island.type;

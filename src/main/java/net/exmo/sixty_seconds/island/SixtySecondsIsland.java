@@ -122,8 +122,10 @@ public class SixtySecondsIsland {
     public transient boolean shaped;
     /** v5 的灰烬和幽匿岛保留内陆高台。仅改变标高，不改变海图轮廓。 */
     transient boolean terraced;
+    transient int terrainVersion;
 
     void applyTerrainVersion(int version) {
+        terrainVersion = version;
         shaped = version >= 1;
         terraced = version >= 5 && (type == Type.ASHEN || type == Type.SCULK);
     }

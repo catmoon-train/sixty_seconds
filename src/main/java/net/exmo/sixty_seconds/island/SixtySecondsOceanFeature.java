@@ -75,9 +75,13 @@ public final class SixtySecondsOceanFeature extends Feature<NoneFeatureConfigura
         var columns = SixtySecondsIslandGenerator.patch(islands, cx, cz);
         List<RuinPlan> seabed = OceanRuinPlanner.seabed(cx, cz, world);
         List<RuinPlan> land = OceanRuinPlanner.land(cx, cz, islands, world);
+        List<RuinPlan> nature = new java.util.ArrayList<>(OceanLandscapes.seabed(cx, cz, world));
+        for (var island : islands) for (var plan : OceanLandscapes.land(island, world))
+            if (plan.bounds().intersects(cx, cz, cx + 15, cz + 15)) nature.add(plan);
         BitSet seaMask = new BitSet(256), landMask = new BitSet(256);
         seabed.forEach(plan -> plan.bounds().reserve(seaMask, cx, cz));
         land.forEach(plan -> plan.bounds().reserve(landMask, cx, cz));
+        nature.forEach(plan -> plan.bounds().reserve(plan.siteKey().seabed() ? seaMask : landMask, cx, cz));
 
         try (BulkSectionAccess bsa = new BulkSectionAccess(level)) {
             OceanSeabedTerrain.applyChunk(bsa, cx, cz, world, seaMask, columns);
@@ -90,6 +94,7 @@ public final class SixtySecondsOceanFeature extends Feature<NoneFeatureConfigura
                 if (world.version() >= 6) for (var island : islands)
                     ShoreHabitats.decorate(bsa, island, cx, cz, columns, landMask, world.version());
                 OceanRuinPlanner.trails(bsa, cx, cz, islands, world, columns, landMask);
+                if (world.version() >= 8) OceanLandscapes.ground(bsa, cx, cz, columns, landMask);
                 landColumns.forEach((island, owned) -> SixtySecondsIslandGenerator.decorate(
                         new SixtySecondsIslandGenerator.PrimerPlacer(bsa, cx, cz, owned, landMask), island));
             }
@@ -97,6 +102,7 @@ public final class SixtySecondsOceanFeature extends Feature<NoneFeatureConfigura
         // 释放 BulkSectionAccess 的 section 锁后才走 ChunkAccess，不能按本块是否有陆地决定是否重放。
         seabed.forEach(plan -> plan.writeTo(chunk, world, serverLevel.registryAccess()));
         land.forEach(plan -> plan.writeTo(chunk, world, serverLevel.registryAccess()));
+        nature.forEach(plan -> plan.writeTo(chunk, world, serverLevel.registryAccess()));
         var stats = SixtySecondsIslands.get(serverLevel);
         stats.generationNanos.add(System.nanoTime() - start);
         net.exmo.sixty_seconds.logic.WorkTimings.elapsed(serverLevel.getServer(),

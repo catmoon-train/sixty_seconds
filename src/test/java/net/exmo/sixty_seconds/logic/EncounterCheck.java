@@ -30,6 +30,15 @@ public final class EncounterCheck {
         }
         var book = EncounterState.fresh();
         String key = "water/sixty_seconds:ocean";
+        String habitat = "habitat/sixty_seconds:ocean/-1/0/CORAL_FIELD";
+        require(OceanCreatureSpawner.habitatDue(book, habitat, 1, 0), "habitat first entry");
+        book.putLong(habitat + "/attempt", 100);
+        require(!OceanCreatureSpawner.habitatDue(book, habitat, 1, 299), "habitat failed retry cooldown");
+        require(OceanCreatureSpawner.habitatDue(book, habitat, 1, 300), "habitat retry");
+        book.putInt(habitat + "/day", 1);
+        require(!OceanCreatureSpawner.habitatDue(book, habitat, 1, 10000), "habitat multiplayer daily quota");
+        require(OceanCreatureSpawner.habitatDue(book, habitat, 2, 10000), "habitat next day");
+        require(OceanCreatureSpawner.habitatDue(book, habitat + "/other", 1, 10000), "habitat isolation");
         require(OceanCreatureSpawner.usedToday(book, key, 1, 0) == 0, "first roll");
         book.putLong(key + "/last", 100);
         book.putInt(key + "/day", 4);

@@ -54,6 +54,11 @@ public final class OceanSeabedRuins {
 
     /** 按网格确定性规划一座建筑；返回 null 表示该格留空。 */
     public static Placement plan(int gx, int gz, long worldSeed) {
+        return plan(gx, gz, new OceanGeneration(worldSeed, 80, 0, 7));
+    }
+
+    public static Placement plan(int gx, int gz, OceanGeneration world) {
+        long worldSeed = world.seed();
         long key = OceanGeneration.mix(worldSeed ^ gx * 0x9E3779B97F4A7C15L ^ gz * 0xBF58476D1CE4E5B9L);
         int roll = (int) Long.remainderUnsigned(key, 100);
         if (roll < 50) return null;
@@ -63,7 +68,7 @@ public final class OceanSeabedRuins {
         int x = gx * SPACING + 28 + layout.nextIntBetweenInclusive(-jitter, jitter);
         int z = gz * SPACING + 28 + layout.nextIntBetweenInclusive(-jitter, jitter);
         boolean small = kind == Kind.WRECK;
-        var habitat = OceanSeabedTerrain.pick(worldSeed, x, z);
+        var habitat = OceanSeabedTerrain.pick(world, x, z);
         int[] pool = switch (habitat) {
             case TRENCH, SINKHOLE -> new int[]{17, 18};
             case CORAL_FIELD, SPONGE_BED -> small ? new int[]{2, 13, 15} : new int[]{0, 15};
