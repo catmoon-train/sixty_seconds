@@ -27,6 +27,10 @@ public final class WeatherVisualConfig {
     public static final ModConfigSpec.IntValue REGIONAL_DISTANCE;
     public static final ModConfigSpec.IntValue FUNNEL_QUALITY;
     public static final ModConfigSpec.IntValue REGIONAL_PARTICLES;
+    public static final ModConfigSpec.BooleanValue REGIONAL_CLOUDS;
+    public static final ModConfigSpec.BooleanValue REGIONAL_RAIN_CURTAINS;
+    public static final ModConfigSpec.IntValue CLOUD_QUALITY;
+    public static final ModConfigSpec.IntValue CLOUD_DISTANCE;
 
     static {
         ENABLED = BUILDER.comment("启用天气粒子覆盖（封掉原版雨雪渲染并替换为主题化粒子）")
@@ -50,6 +54,14 @@ public final class WeatherVisualConfig {
         ECHO_MOTION=BUILDER.comment("启用回声雨动态波纹；关闭以降低视觉运动，不影响实体信号闪灯")
                 .define("echoMotion",true);
         REGIONAL_ENABLED=BUILDER.define("regionalEnabled",true);
+        REGIONAL_RAIN_CURTAINS=BUILDER.comment("显示云底至海面的区域降雨幕，远处自动降低细节。")
+                .define("regionalRainCurtainsEnabled",true);
+        REGIONAL_CLOUDS=BUILDER.comment("显示区域云层、飓风风眼和螺旋云带，可在远处辨认天气范围。")
+                .define("regionalCloudsEnabled",true);
+        CLOUD_QUALITY=BUILDER.comment("区域云层与雨幕的网格质量，0至3；远处自动降低细节。")
+                .defineInRange("regionalCloudQuality",2,0,3);
+        CLOUD_DISTANCE=BUILDER.comment("从区域边缘计算的云层与雨幕可见距离，不会加载地形区块。")
+                .defineInRange("regionalCloudDistance",768,128,2048);
         REGIONAL_DISTANCE=BUILDER.defineInRange("regionalMaxDistance",384,96,1024);
         FUNNEL_QUALITY=BUILDER.comment("漏斗质量：0=远景面片，1=低，2=中，3=高；不改变危险范围").defineInRange("funnelQuality",2,0,3);
         REGIONAL_PARTICLES=BUILDER.defineInRange("regionalParticleBudget",24,0,24);

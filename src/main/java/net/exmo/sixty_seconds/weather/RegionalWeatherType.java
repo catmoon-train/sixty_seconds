@@ -18,7 +18,8 @@ public enum RegionalWeatherType {
     REEF_BREAKERS(1,64,128,.25,.75,200),
     GEOTHERMAL_STEAM(1,48,96,.25,.75,200),
     ASHFALL(1,64,96,.25,.75,200),
-    BIOLUMINESCENCE(0,64,96,.5,2,120);
+    BIOLUMINESCENCE(0,64,96,.5,2,120),
+    CYCLONE(2,128,256,.5,1,240);
 
     public final int danger,minRadius,maxRadius,warning;
     public final double minDays,maxDays;
@@ -28,7 +29,8 @@ public enum RegionalWeatherType {
         this.minDays=minDays;this.maxDays=maxDays;this.warning=warning;
         this.key="regional_"+name().toLowerCase(Locale.ROOT);
     }
-    public boolean vortex() {return this==WATERSPOUT || this==WHIRLPOOL;}
+    public boolean vortex() {return this==WATERSPOUT || this==WHIRLPOOL || this==CYCLONE;}
+    public boolean hollow() {return anchored() || this==CYCLONE;}
     public boolean anchored() {return this==REEF_BREAKERS || this==GEOTHERMAL_STEAM;}
     public static RegionalWeatherType find(String key) {
         for(var t:values()) if(t.key.equals(key) || t.name().equalsIgnoreCase(key)) return t;

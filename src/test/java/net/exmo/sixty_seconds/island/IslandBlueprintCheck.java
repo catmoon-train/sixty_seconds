@@ -27,6 +27,7 @@ public final class IslandBlueprintCheck {
                         var wet=IslandBlueprints.load(key,true);
                         var p=wet.fit(new RuinPlan.SiteKey(true,0,0,73,count),count,73,Rotation.NONE,1000,1000,(x,z)->20,80);
                         if(p==null) throw new AssertionError("underwater access");
+                        OceanRuinCheck.check(p,true);
                     }
                     count++;
                 } catch(Throwable e) {failed++;System.out.println("FAIL "+key+" / "+e);}

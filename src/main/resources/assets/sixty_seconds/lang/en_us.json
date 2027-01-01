@@ -4604,5 +4604,8 @@
   "sea.coop.start": "Start work here",
   "sea.coop.cancel": "Stop my current work",
   "sea.coop.refresh": "Check latest progress",
-  "sea.coop.blocked": "Work here is unsafe; you can take only the outer supplies instead"
+  "sea.coop.blocked": "Work here is unsafe; you can take only the outer supplies instead",
+  "command.sixty_seconds.regional.visibility": "Visible intensity: %s%% | Physical cover: %s | Event weather override: %s",
+  "sea.weather.regional_cyclone": "Hurricane",
+  "sea.weather.regional_cyclone.advice": "Rotating eyewall and spiral rainbands are visible from afar. Avoid the eyewall, anchor your vessel and seek solid shelter. The calm eye continues moving."
 }

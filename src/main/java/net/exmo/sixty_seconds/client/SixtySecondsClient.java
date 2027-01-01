@@ -524,6 +524,7 @@ public final class SixtySecondsClient {
         net.exmo.sixty_seconds.weather.ClientWeatherState.reset();
         net.exmo.sixty_seconds.client.weather.RegionalWeatherEffects.reset();
         skyTintFade=0;lastSkyTheme=null;
+        net.exmo.sixty_seconds.client.weather.RegionalCloudMesh.clear();
         SixtySecBridgeClient.clearSpecialInventoryOverride();
         net.exmo.sixty_seconds.client.screen.SixtySecondsSearchZonesClient.setInSearchZone(false);
         for (ClientPlayConnectionEvents.Disconnect listener : ClientPlayConnectionEvents.DISCONNECT.invokers()) {
@@ -532,6 +533,10 @@ public final class SixtySecondsClient {
     }
 
     private static void onWorldRender(RenderLevelStageEvent event) {
+        if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_WEATHER) {
+            net.exmo.sixty_seconds.client.render.RegionalCloudRenderer.render(event);
+            net.exmo.sixty_seconds.client.render.RegionalFunnelRenderer.render(event);
+        }
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
             renderSkyTint(event);
             return;
@@ -539,7 +544,6 @@ public final class SixtySecondsClient {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             return;
         }
-        net.exmo.sixty_seconds.client.render.RegionalFunnelRenderer.render(event);
         WorldRenderContext context = new WorldRenderContext.Simple(event.getCamera(), event.getPoseStack(),
                 event.getLevelRenderer() != null ? Minecraft.getInstance().renderBuffers().bufferSource() : null);
         if (context.consumers() == null) {

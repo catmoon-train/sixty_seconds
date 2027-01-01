@@ -218,12 +218,12 @@ public class SeaChartFullScreen extends Screen {
             int x=sx(r.x()),y=sy(r.z()),screenRadius=(int)Math.ceil(r.radius()*radius/view.range);
             if(x+screenRadius<mapX || x-screenRadius>mapX+size || y+screenRadius<mapY || y-screenRadius>mapY+size) continue;
             double echo=animation?RadarView.echo(Math.atan2(y-cy,x-cx),sweep):1;int color=((int)(echo*220+35)<<24)|(weatherColor(r)&0xffffff);
-            if(!jammed && r.type()!=RegionalWeatherType.SQUALL_LINE && !r.type().anchored()) {
+            if(!jammed && r.type()!=RegionalWeatherType.SQUALL_LINE && !r.type().hollow()) {
                 int rows=Math.min(48,Math.max(1,screenRadius/2));
                 for(int n=0;n<rows;n++) {double dy=(n+.5)*2/rows-1;int span=(int)(screenRadius*Math.sqrt(1-dy*dy)),fy=y+(int)(screenRadius*dy);g.fill(x-span,fy,x+span+1,fy+1,0x204dbfb2);}
             }
             int segments=screenRadius<24?16:48;
-            for(int ring=0;ring<(r.type().anchored()?2:1);ring++) {
+            for(int ring=0;ring<(r.type().hollow()?2:1);ring++) {
                 var previous=r.boundary(0,ring==1);
                 for(int n=1;n<=segments;n++) {var next=r.boundary(n/(double)segments,ring==1);weatherLine(g,sx(previous.x),sy(previous.z),sx(next.x),sy(next.z),color);previous=next;}
             }

@@ -65,7 +65,7 @@ public final class RegionalFunnelRenderer {
             for(int i=0;i<10;i++) arc(out,matrix,radius-.45,radius,i*Math.PI*.2,(i+.95)*Math.PI*.2,.05F,.5F,.75F,1,.65F,.32F,a);
             poses.popPose();
         }
-        if(out!=null) buffers.endBatch(LAYER);
+        if(out!=null) RegionalWeatherRenderDistance.flush(buffers,LAYER,maxDistance*2);
     }
     private static void funnel(VertexConsumer out,Matrix4f m,RegionalWeatherRegion r,double time,int quality,float alpha) {
         int sides=quality==1?8:quality==2?10:12,bands=quality==1?3:quality==2?4:5;

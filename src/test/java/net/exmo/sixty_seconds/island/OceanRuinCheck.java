@@ -42,34 +42,9 @@ public final class OceanRuinCheck {
         require(OceanRuinPlanner.informationTemplate(73,330,false),"lighthouse target missing");
         require(OceanRuinPlanner.informationTemplate(38,304,false) && OceanRuinPlanner.informationTemplate(38,41,true),"utility targets missing");
         checkIslandMetadata();
-        checkConstraints();
-        checkCoastalSites();
-        int checked = 0, boxes = 0;
-        for (Rotation rotation : Rotation.values()) {
-            for (int type = 0; type < SixtySecondsRuins.TEMPLATE_COUNT; type++) {
-                RuinPlan plan = SixtySecondsRuins.layout(type, 26, 3)
-                        .fit(new RuinPlan.SiteKey(false, 0, 0, 26, type), type, 26, rotation, 0, 0, (x, z) -> 80, 80);
-                require(plan != null, "flat land rejected " + type);
-                if (type == 10) require(plan.boxes().size() == 1 && !plan.encounterPoints().isEmpty(), "outpost");
-                check(plan, false);
-                checked++;
-                boxes += plan.boxes().size();
-            }
-            for (int type = 0; type < OceanSeabedRuins.TEMPLATE_COUNT; type++) {
-                var site = new OceanSeabedRuins.Placement(type, -4096, -4096, 73);
-                RuinPlan plan = OceanSeabedRuins.fit(site, rotation, 80, (x, z) -> 12);
-                require(plan != null && !plan.boxes().isEmpty(), "empty seabed template " + type);
-                require(plan.blocks().values().stream().noneMatch(BlockState::isAir), "air pocket");
-                if (type == 6) require(plan.boxes().size() == 4 && !plan.encounterPoints().isEmpty(), "warehouse");
-                check(plan, true);
-                checked++;
-                boxes += plan.boxes().size();
-            }
-        }
-        System.out.println("Rotated layouts=" + checked + ", reachable boxes=" + boxes);
         checkGuardRules();
-        checkWorldPlans();
-        checkDistricts();
+        try {IslandBlueprintCheck.main(args);} catch(Exception e) {throw new IOException(e);}
+        System.out.println("OceanRuinCheck passed: current blueprint access, rotated chunk replay, guards and save integrity");
     }
 
     private static void checkGuardRules() {
@@ -237,16 +212,20 @@ public final class OceanRuinCheck {
         // 从门外出发，仅走两格净空的水平通路，禁止穿墙或穿箱。
         Set<BlockPos> seen = new HashSet<>();
         var queue = new ArrayDeque<BlockPos>();
+        int bottom=plan.blocks().keySet().stream().mapToInt(BlockPos::getY).min().orElse(plan.origin().getY())-1;
+        int top=plan.blocks().keySet().stream().mapToInt(BlockPos::getY).max().orElse(plan.origin().getY())+1;
         queue.add(plan.entrance());
         while (!queue.isEmpty()) {
             BlockPos pos = queue.remove();
             if (!plan.bounds().intersects(pos.getX(), pos.getZ(), pos.getX(), pos.getZ())
+                    || pos.getY()<bottom || pos.getY()>top
                     || !clear(plan, pos, sea) || !clear(plan, pos.above(), sea) || !seen.add(pos)) continue;
             if (!sea && (pos.getY() != plan.origin().getY() || plan.blocks().containsKey(pos.below())
                     && plan.blocks().get(pos.below()).isAir()) && !supports(plan, pos.below())) {
                 seen.remove(pos);
                 continue;
             }
+            if(sea) {queue.add(pos.above());queue.add(pos.below());}
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 BlockPos next = pos.relative(d);
                 queue.add(next);

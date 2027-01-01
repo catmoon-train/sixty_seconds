@@ -9,6 +9,7 @@ public final class RegionalWeatherVisuals {
     private static final Map<RegionalWeatherType,OceanWeatherVisuals.Profile> PROFILES=new EnumMap<>(RegionalWeatherType.class);
     static {
         put(RegionalWeatherType.WATERSPOUT,.52F,.68F,.73F,.48F,1.0F,16,.11F,.19F,.24F,.42F,16,96);
+        put(RegionalWeatherType.CYCLONE,.54F,.66F,.74F,.76F,.20F,24,.10F,.16F,.22F,.55F,12,88);
         put(RegionalWeatherType.GALE,.70F,.83F,.87F,.58F,.20F,20,.24F,.32F,.38F,.34F,24,112);
         put(RegionalWeatherType.RAINSTORM,.60F,.73F,.83F,.65F,.15F,24,.21F,.28F,.36F,.45F,24,96);
         put(RegionalWeatherType.HAIL,.80F,.92F,1F,.80F,.14F,18,.32F,.42F,.52F,.35F,24,96);

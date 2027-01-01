@@ -138,7 +138,7 @@ public final class RegionalWeatherDirector {
                                 && !SixtySecondsDayCycle.isNight(EncounterState.data(l),EncounterState.source(l).getGameTime())) {finish(l,key);continue;}
                         int remaining=(int)Math.clamp(n.getLong("endClock")-clock,0,r.life()-r.age());
                         var next=r.predict(r.life()-r.age()-remaining);n.merge(next.save());
-                        boolean nearby=l.players().stream().anyMatch(p->next.distanceSquared(p.getX(),p.getZ())<Math.pow(next.radius()+384,2));
+                        boolean nearby=l.players().stream().anyMatch(p->next.distanceSquared(p.getX(),p.getZ())<Math.pow(next.radius()+2048,2));
                         if(nearby) n.remove("absent");else if(!n.contains("absent")) n.putLong("absent",clock);
                         if(next.remaining()==0 || n.contains("absent") && clock-n.getLong("absent")>=400) finish(l,key);
                     } catch(IllegalArgumentException invalid) {finish(l,key);}

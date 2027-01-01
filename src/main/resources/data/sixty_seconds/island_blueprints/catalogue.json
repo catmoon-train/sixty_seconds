@@ -506,9 +506,9 @@
   {
     "key": "expedition/dockyard",
     "name": "dockyard",
-    "blocks": 2941,
+    "blocks": 2943,
     "supplies": 14,
-    "materials": 26
+    "materials": 28
   },
   {
     "key": "remnant/dockyard",
@@ -520,9 +520,9 @@
   {
     "key": "expedition/granary",
     "name": "granary",
-    "blocks": 2924,
+    "blocks": 2926,
     "supplies": 18,
-    "materials": 28
+    "materials": 30
   },
   {
     "key": "remnant/granary",
@@ -534,9 +534,9 @@
   {
     "key": "expedition/substation",
     "name": "substation",
-    "blocks": 3099,
+    "blocks": 3101,
     "supplies": 18,
-    "materials": 24
+    "materials": 26
   },
   {
     "key": "remnant/substation",
@@ -548,9 +548,9 @@
   {
     "key": "expedition/triage",
     "name": "triage",
-    "blocks": 3150,
+    "blocks": 3152,
     "supplies": 18,
-    "materials": 28
+    "materials": 30
   },
   {
     "key": "remnant/triage",
@@ -562,9 +562,9 @@
   {
     "key": "expedition/foundry",
     "name": "foundry",
-    "blocks": 3059,
+    "blocks": 3061,
     "supplies": 14,
-    "materials": 26
+    "materials": 28
   },
   {
     "key": "remnant/foundry",
@@ -576,9 +576,9 @@
   {
     "key": "expedition/hospital",
     "name": "hospital",
-    "blocks": 4066,
+    "blocks": 4068,
     "supplies": 22,
-    "materials": 27
+    "materials": 29
   },
   {
     "key": "remnant/hospital",
@@ -590,9 +590,9 @@
   {
     "key": "expedition/shelter",
     "name": "shelter",
-    "blocks": 3150,
+    "blocks": 3152,
     "supplies": 18,
-    "materials": 29
+    "materials": 31
   },
   {
     "key": "remnant/shelter",
@@ -604,9 +604,9 @@
   {
     "key": "expedition/hotel",
     "name": "hotel",
-    "blocks": 4066,
+    "blocks": 4068,
     "supplies": 22,
-    "materials": 29
+    "materials": 31
   },
   {
     "key": "remnant/hotel",
@@ -618,9 +618,9 @@
   {
     "key": "expedition/sluice",
     "name": "sluice",
-    "blocks": 2467,
+    "blocks": 2469,
     "supplies": 14,
-    "materials": 26
+    "materials": 28
   },
   {
     "key": "remnant/sluice",
@@ -632,9 +632,9 @@
   {
     "key": "expedition/desal",
     "name": "desal",
-    "blocks": 2467,
+    "blocks": 2469,
     "supplies": 14,
-    "materials": 26
+    "materials": 28
   },
   {
     "key": "remnant/desal",
@@ -646,9 +646,9 @@
   {
     "key": "expedition/radar",
     "name": "radar",
-    "blocks": 3099,
+    "blocks": 3101,
     "supplies": 18,
-    "materials": 24
+    "materials": 26
   },
   {
     "key": "remnant/radar",
@@ -660,9 +660,9 @@
   {
     "key": "expedition/nursery",
     "name": "nursery",
-    "blocks": 2924,
+    "blocks": 2926,
     "supplies": 18,
-    "materials": 28
+    "materials": 30
   },
   {
     "key": "remnant/nursery",
@@ -674,9 +674,9 @@
   {
     "key": "expedition/reservoir",
     "name": "reservoir",
-    "blocks": 2467,
+    "blocks": 2469,
     "supplies": 14,
-    "materials": 26
+    "materials": 28
   },
   {
     "key": "remnant/reservoir",
@@ -688,9 +688,9 @@
   {
     "key": "expedition/transit",
     "name": "transit",
-    "blocks": 2941,
+    "blocks": 2943,
     "supplies": 14,
-    "materials": 27
+    "materials": 29
   },
   {
     "key": "remnant/transit",
@@ -702,9 +702,9 @@
   {
     "key": "expedition/ward",
     "name": "ward",
-    "blocks": 4066,
+    "blocks": 4068,
     "supplies": 22,
-    "materials": 28
+    "materials": 30
   },
   {
     "key": "remnant/ward",
@@ -716,9 +716,9 @@
   {
     "key": "expedition/refinery",
     "name": "refinery",
-    "blocks": 3059,
+    "blocks": 3061,
     "supplies": 14,
-    "materials": 26
+    "materials": 28
   },
   {
     "key": "remnant/refinery",
@@ -730,9 +730,9 @@
   {
     "key": "expedition/geothermal",
     "name": "geothermal",
-    "blocks": 3059,
+    "blocks": 3061,
     "supplies": 14,
-    "materials": 25
+    "materials": 27
   },
   {
     "key": "remnant/geothermal",
@@ -744,9 +744,9 @@
   {
     "key": "expedition/radio_camp",
     "name": "radio_camp",
-    "blocks": 3150,
+    "blocks": 3152,
     "supplies": 18,
-    "materials": 29
+    "materials": 31
   },
   {
     "key": "remnant/radio_camp",
@@ -758,9 +758,9 @@
   {
     "key": "expedition/crystal_mine",
     "name": "crystal_mine",
-    "blocks": 2986,
+    "blocks": 2988,
     "supplies": 14,
-    "materials": 29
+    "materials": 31
   },
   {
     "key": "remnant/crystal_mine",
@@ -772,9 +772,9 @@
   {
     "key": "expedition/filter_works",
     "name": "filter_works",
-    "blocks": 2467,
+    "blocks": 2469,
     "supplies": 14,
-    "materials": 26
+    "materials": 28
   },
   {
     "key": "remnant/filter_works",
@@ -786,9 +786,9 @@
   {
     "key": "expedition/freight",
     "name": "freight",
-    "blocks": 2941,
+    "blocks": 2943,
     "supplies": 14,
-    "materials": 27
+    "materials": 29
   },
   {
     "key": "remnant/freight",
@@ -800,9 +800,9 @@
   {
     "key": "expedition/drill",
     "name": "drill",
-    "blocks": 2986,
+    "blocks": 2988,
     "supplies": 14,
-    "materials": 28
+    "materials": 30
   },
   {
     "key": "remnant/drill",
@@ -814,9 +814,9 @@
   {
     "key": "expedition/fire_station",
     "name": "fire_station",
-    "blocks": 2941,
+    "blocks": 2943,
     "supplies": 14,
-    "materials": 27
+    "materials": 29
   },
   {
     "key": "remnant/fire_station",
@@ -828,9 +828,9 @@
   {
     "key": "expedition/rift_monitor",
     "name": "rift_monitor",
-    "blocks": 3099,
+    "blocks": 3101,
     "supplies": 18,
-    "materials": 23
+    "materials": 25
   },
   {
     "key": "remnant/rift_monitor",
@@ -1479,15 +1479,15 @@
   {
     "key": "coastal/post",
     "name": "coastal_artillery_post",
-    "blocks": 3099,
+    "blocks": 3101,
     "supplies": 18,
-    "materials": 24
+    "materials": 26
   },
   {
     "key": "coastal/station",
     "name": "coastal_research_station",
-    "blocks": 3099,
+    "blocks": 3101,
     "supplies": 18,
-    "materials": 23
+    "materials": 25
   }
 ]

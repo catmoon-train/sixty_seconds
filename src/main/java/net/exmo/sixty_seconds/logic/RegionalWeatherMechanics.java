@@ -90,8 +90,8 @@ public final class RegionalWeatherMechanics {
                 // A closed cabin protects people; it cannot supply an empty boat with propulsion.
                 if(unpoweredWind(p.getRootVehicle(),r)) push(l,p.getRootVehicle(),r,moved);
                 if(protectedFrom(l,p,r)) continue;
-                if((r.type()==RegionalWeatherType.GALE || r.type()==RegionalWeatherType.SQUALL_LINE) && !p.isPassenger()
-                        && walking.dot(r.wind())<-.001) slow=Math.max(slow,.45*s);
+                if((r.type()==RegionalWeatherType.GALE || r.type()==RegionalWeatherType.SQUALL_LINE || r.type()==RegionalWeatherType.CYCLONE) && !p.isPassenger()
+                        && walking.dot(r.windAt(p.getX(),p.getZ()))<-.001) slow=Math.max(slow,.45*s);
                 if(p.isInWater() && !p.isPassenger()) swimSlow=Math.max(swimSlow,switch(r.type()) {case WHIRLPOOL->.25*s;case DRIFT_ICE->.35*s;default->0;});
                 if(r.type()==RegionalWeatherType.BIOLUMINESCENCE && l.isNight()) glow=true;
                 if(r.type()==RegionalWeatherType.DEAD_CALM) bonus=.05*s;
@@ -125,7 +125,7 @@ public final class RegionalWeatherMechanics {
         if(l.getGameTime()%200==0) SAMPLES.keySet().removeIf(id->l.getServer().getPlayerList().getPlayer(id)==null);
     }
     private static boolean unpoweredWind(Entity root,RegionalWeatherRegion r) {
-        return (r.type()==RegionalWeatherType.GALE || r.type()==RegionalWeatherType.SQUALL_LINE)
+        return (r.type()==RegionalWeatherType.GALE || r.type()==RegionalWeatherType.SQUALL_LINE || r.type()==RegionalWeatherType.CYCLONE)
                 && root instanceof SixtySecondsRvEntity rv && rv.isUnpoweredAfloat();
     }
     private static boolean push(ServerLevel l,Entity root,RegionalWeatherRegion r,Set<UUID> moved) {
@@ -150,7 +150,7 @@ public final class RegionalWeatherMechanics {
         if(!l.hasChunkAt(next) || RegionalWeatherDirector.safe(l,next)) force=Vec3.ZERO;
         float yaw=boat?(float)Math.sin(r.age()*.04+r.seed())*strength*(r.type()==RegionalWeatherType.WATERSPOUT?12:r.type()==RegionalWeatherType.REEF_BREAKERS?2:5):0;
         float ceiling=r.type()==RegionalWeatherType.WATERSPOUT?(float)r.y()+(boat?4:24):32767;
-        boolean windDriven=r.type()==RegionalWeatherType.GALE || r.type()==RegionalWeatherType.SQUALL_LINE;
+        boolean windDriven=r.type()==RegionalWeatherType.GALE || r.type()==RegionalWeatherType.SQUALL_LINE || r.type()==RegionalWeatherType.CYCLONE;
         if(root.getControllingPassenger() instanceof ServerPlayer driver) {
             ServerPlayNetworking.send(driver,new RegionalWeatherPushS2CPacket(root.getId(),(float)force.x,(float)force.y,(float)force.z,yaw,factor,ceiling,windDriven,12));
         } else if(root instanceof SixtySecondsSeaVehicleEntity || root instanceof SixtySecondsRvEntity) {
@@ -173,7 +173,7 @@ public final class RegionalWeatherMechanics {
         if(r.type()==RegionalWeatherType.WHIRLPOOL && p.isUnderWater() && !p.hasEffect(MobEffects.WATER_BREATHING) && !p.canBreatheUnderwater()) p.setAirSupply(Math.max(0,p.getAirSupply()-10));
         if(elapsed<=0 || elapsed%200!=0 || !EncounterState.playing(l)) return;
         switch(r.type()) {
-            case GALE,SQUALL_LINE->{if(r.strength()>=.75) OceanWeatherMechanics.drain(l,p,stats,budget,"thirst",1,OceanWeatherMechanics.cap(danger,"thirst"));}
+            case GALE,SQUALL_LINE,CYCLONE->{if(r.strength()>=.75) OceanWeatherMechanics.drain(l,p,stats,budget,"thirst",1,OceanWeatherMechanics.cap(danger,"thirst"));}
             case RAINSTORM->OceanWeatherMechanics.drain(l,p,stats,budget,"sanity",1,OceanWeatherMechanics.cap(danger,"sanity"));
             case DRIFT_ICE->{OceanWeatherMechanics.drain(l,p,stats,budget,"hunger",1,OceanWeatherMechanics.cap(danger,"hunger"));OceanWeatherMechanics.drain(l,p,stats,budget,"thirst",1,OceanWeatherMechanics.cap(danger,"thirst"));}
             case GEOTHERMAL_STEAM,ASHFALL->{

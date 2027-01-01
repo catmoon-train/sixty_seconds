@@ -22,7 +22,7 @@ final class IslandSupplies {
         return Math.max((int)Math.ceil(target*.45),target-indoor);
     }
     static List<RuinPlan> sites(SixtySecondsIsland island,OceanGeneration world) {
-        if(world.version()<10 || island.isEvacuation || island.type==SixtySecondsIsland.Type.EVACUATION) return List.of();
+        if(island.isEvacuation || island.type==SixtySecondsIsland.Type.EVACUATION) return List.of();
         return CACHE.asMap().computeIfAbsent(new Key(island,world),k->plan(island,world));
     }
     private static List<RuinPlan> plan(SixtySecondsIsland island,OceanGeneration world) {

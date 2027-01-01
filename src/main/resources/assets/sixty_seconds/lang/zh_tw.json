@@ -5442,5 +5442,8 @@
   "sea.coop.start": "開始這裏的工作",
   "sea.coop.cancel": "停止我正在做的工作",
   "sea.coop.refresh": "查看最新進展",
-  "sea.coop.blocked": "這裏已無法安全作業，可以選擇只帶走外圍物資"
+  "sea.coop.blocked": "這裏已無法安全作業，可以選擇只帶走外圍物資",
+  "command.sixty_seconds.regional.visibility": "可見強度：%s%% | 實體遮擋：%s | 事件天氣覆蓋：%s",
+  "sea.weather.regional_cyclone": "颶風",
+  "sea.weather.regional_cyclone.advice": "遠處可見旋轉雲牆與螺旋雨帶；避開眼牆，固定船隻並進入堅固掩體。風眼暫時平靜，颶風仍會移動。"
 }

@@ -18,7 +18,7 @@ public final class RegionalWeatherAmbience extends AbstractTickableSoundInstance
         var r=RegionalWeatherClient.current();
         if(r==null || !ClientWeatherState.usingRegional() || !WeatherVisualConfig.REGIONAL_ENABLED.get()) return;
         SoundEvent sound=switch(r.type()) {
-            case WATERSPOUT,GALE,SQUALL_LINE,WHIRLPOOL->SoundEvents.ELYTRA_FLYING;
+            case WATERSPOUT,GALE,SQUALL_LINE,WHIRLPOOL,CYCLONE->SoundEvents.ELYTRA_FLYING;
             case RAINSTORM,HAIL,THUNDERZONE,REEF_BREAKERS->SoundEvents.WEATHER_RAIN;
             default->null;
         };

@@ -47,6 +47,7 @@ public record RegionalWeatherRegion(int id,RegionalWeatherType type,double x,dou
             if(type==RegionalWeatherType.REEF_BREAKERS && gap(px,pz)) return -1;
             return Math.min(radius-dist,dist-(radius-24));
         }
+        if(type==RegionalWeatherType.CYCLONE) return Math.min(radius-dist,dist-CycloneWeatherField.eyeRadius(radius));
         return radius-dist;
     }
     public boolean gap(double px,double pz) {
@@ -61,20 +62,23 @@ public record RegionalWeatherRegion(int id,RegionalWeatherType type,double x,dou
             double c=Math.cos(angle()),s=Math.sin(angle());return new Vec3(x+along*c-across*s,y,z+along*s+across*c);
         }
         if(type==RegionalWeatherType.REEF_BREAKERS) a=angle()+.36+t*(Math.PI*2-.72);
-        double d=inner && type.anchored()?radius-24:radius;
+        double d=inner && type.hollow()?(type==RegionalWeatherType.CYCLONE?CycloneWeatherField.eyeRadius(radius):radius-24):radius;
         return new Vec3(x+Math.cos(a)*d,y,z+Math.sin(a)*d);
     }
     public float at(double px,double py,double pz) {
         if(!Double.isFinite(px+py+pz)) return 0;
-        return strength()*smooth(insideDistance(px,pz)/8)*smooth((48-Math.abs(py-y))/8);
+        return strength()*localIntensity(px,pz)*smooth(insideDistance(px,pz)/8)*smooth((48-Math.abs(py-y))/8);
     }
     /** Rain and atmosphere remain visible above island hills; hazard membership stays unchanged. */
     public float visualAt(double px,double py,double pz) {
         if(!Double.isFinite(px+py+pz)) return 0;
-        return strength()*smooth(insideDistance(px,pz)/8)*smooth((128-Math.abs(py-y))/16);
+        return strength()*localIntensity(px,pz)*smooth(insideDistance(px,pz)/8)*smooth((128-Math.abs(py-y))/16);
     }
+    public float localIntensity(double px,double pz) {return type==RegionalWeatherType.CYCLONE?CycloneWeatherField.intensity(this,px,pz):1;}
+    public Vec3 windAt(double px,double pz) {return type==RegionalWeatherType.CYCLONE?CycloneWeatherField.wind(this,px,pz):wind();}
     public Vec3 force(double px,double py,double pz,boolean boat) {
         float s=Math.min(1,at(px,py,pz));if(s<=0) return Vec3.ZERO;
+        if(type==RegionalWeatherType.CYCLONE) return windAt(px,pz).scale((boat?.18:.14)*s);
         if(type.vortex()) {
             double dx=px-x,dz=pz-z,d=Math.max(.01,Math.hypot(dx,dz)),core=radius/4.5;
             double rankine=d<core?d/core:Math.pow(core/d,.75);

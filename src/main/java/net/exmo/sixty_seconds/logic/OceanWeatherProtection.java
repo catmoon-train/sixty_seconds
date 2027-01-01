@@ -37,7 +37,7 @@ public final class OceanWeatherProtection {
     public static boolean protects(String profile,Exposure e) {
         return switch(profile) {
             case "regional_waterspout","regional_hail"->e.impact() || e.sealed() || e.refuge();
-            case "regional_gale","regional_squall_line"->e.impact() || e.anchored() || e.sealed() || e.refuge();
+            case "regional_gale","regional_squall_line","regional_cyclone"->e.impact() || e.anchored() || e.sealed() || e.refuge();
             case "regional_rainstorm"->e.rain() || e.sealed() || e.refuge();
             case "regional_thunderzone"->e.impact() || e.insulated() || e.sealed() || e.refuge();
             case "regional_whirlpool"->e.anchored() || e.sealed() || e.refuge();

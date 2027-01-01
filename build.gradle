@@ -218,6 +218,9 @@ def handoffChecks = [
         checkOceanEventArt: 'client.render.OceanEventArtCheck',
         checkOceanWeatherVisuals: 'client.weather.OceanWeatherVisualCheck',
         checkRegionalWeather: 'logic.RegionalWeatherCheck',
+        checkRegionalWeatherRendering: 'client.weather.RegionalWeatherRenderCheck',
+        checkRegionalClouds: 'client.weather.RegionalCloudCheck',
+        checkRegionalStorms: 'client.weather.RegionalStormCheck',
         checkIslandContent: 'island.IslandContentCheck',
         checkIslandBlueprints: 'island.IslandBlueprintCheck',
         checkIslandSupplies: 'island.IslandSuppliesCheck',
@@ -227,7 +230,7 @@ def handoffChecks = [
         checkOceanExpeditions: 'island.ExpeditionCheck',
         checkOceanRuins: 'island.OceanRuinCheck',
         checkEncounters: 'logic.EncounterCheck',
-        checkOceanGeneration: 'island.OceanGenerationCheck',
+        checkOceanGeneration: 'island.CurrentOceanGenerationCheck',
         checkIslandTypes: 'island.IslandTypeCheck',
         checkOceanTech: 'logic.OceanTechCheck'
 ]

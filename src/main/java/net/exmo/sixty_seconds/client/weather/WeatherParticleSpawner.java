@@ -116,23 +116,16 @@ public final class WeatherParticleSpawner {
         int count=Math.round(RegionalWeatherVisuals.get(r.type()).theme().density*Math.min(1,net.exmo.sixty_seconds.weather.RegionalWeatherClient.strength())*WeatherVisualConfig.DENSITY_MULTIPLIER.get().floatValue());
         count=Math.min(384-LIVE.size(),Math.min(count,Math.min(24,Math.min(WeatherVisualConfig.MAX_PER_TICK.get(),WeatherVisualConfig.REGIONAL_PARTICLES.get()))));
         if(client.options.particles().get()==net.minecraft.client.ParticleStatus.DECREASED) count=(count+1)/2;
-        var cam=client.gameRenderer.getMainCamera().getPosition();var random=client.level.random;var wind=r.wind();
-        for(int n=0;n<count;n++) {
-            boolean spray=n%3==0 && switch(r.type()) {case RAINSTORM,GALE,SQUALL_LINE,WATERSPOUT,REEF_BREAKERS,WHIRLPOOL->true;default->false;};
-            double x=cam.x+(random.nextDouble()-.5)*40,z=cam.z+(random.nextDouble()-.5)*40,y=r.y()+.15+random.nextDouble()*4;
-            double vx=wind.x*.09,vy=.008,vz=wind.z*.09;
-            if(!spray) switch(r.type()) {
-                case RAINSTORM,THUNDERZONE,HAIL,GALE,SQUALL_LINE->{y=cam.y+5+random.nextDouble()*12;vy=r.type()==net.exmo.sixty_seconds.weather.RegionalWeatherType.HAIL?-.65:-.85;vx=wind.x*.30;vz=wind.z*.30;}
-                case WATERSPOUT->{double a=random.nextDouble()*Math.PI*2,d=4+random.nextDouble()*12;x=r.x()+Math.cos(a)*d;z=r.z()+Math.sin(a)*d;y=r.y()+random.nextDouble()*52;}
-                case WHIRLPOOL,REEF_BREAKERS,BIOLUMINESCENCE->{y=r.y()+.1+random.nextDouble()*.6;vy=.002;}
-                case ASHFALL,DRIFT_ICE->{y=cam.y+2+random.nextDouble()*10;vy=-.065;vx*=.4;vz*=.4;}
-                case GEOTHERMAL_STEAM->{y=r.y()+.3+random.nextDouble()*4;vy=.03;}
-                default->{}
-            }
+        var cam=client.gameRenderer.getMainCamera().getPosition();var random=client.level.random;
+        int spawned=0;
+        for(int n=0;n<count*4 && spawned<count;n++) {
+            boolean spray=n%3==0 && switch(r.type()) {case RAINSTORM,GALE,SQUALL_LINE,WATERSPOUT,REEF_BREAKERS,WHIRLPOOL,CYCLONE->true;default->false;};
+            var sample=RegionalWeatherSpawnSampler.sample(r,cam,random,spray);
+            double x=sample.x(),y=sample.y(),z=sample.z();
             if(r.visualAt(x,y,z)<=0 || !client.level.hasChunkAt(BlockPos.containing(x,y,z)) || !client.level.canSeeSky(BlockPos.containing(x,y,z))) continue;
             var particle=client.particleEngine.createParticle(spray?net.exmo.sixty_seconds.registry.ModParticles.REGIONAL_SPRAY:
-                    net.exmo.sixty_seconds.registry.ModParticles.REGIONAL_WEATHER.get(r.type().key),x,y,z,vx,vy,vz);
-            if(particle!=null) LIVE.add(particle);
+                    net.exmo.sixty_seconds.registry.ModParticles.REGIONAL_WEATHER.get(r.type().key),x,y,z,sample.vx(),sample.vy(),sample.vz());
+            if(particle!=null) {LIVE.add(particle);spawned++;}
         }
     }
 }

@@ -28,7 +28,7 @@ public final class RegionalWeatherCheck {
     public static void main(String[] args) throws Exception {
         Path root=Path.of(".").toAbsolutePath().normalize();while(root!=null && !Files.isDirectory(root.resolve("src/main/resources"))) root=root.getParent();
         require(root!=null,"project root");Path assets=root.resolve("src/main/resources/assets/sixty_seconds");
-        require(RegionalWeatherType.values().length==14,"four base plus ten additional");
+        require(RegionalWeatherType.values().length==15,"regional catalogue includes a distinct cyclone");
         require(OceanEventWeather.EXCLUSIVE.size()==10 && ModParticles.OCEAN_WEATHER.size()==10,"exclusive profiles preserved");
         for(int difficulty=0;difficulty<=10;difficulty++) for(int day=1;day<=100;day++) {
             double p=RegionalWeatherType.dailyChance(day,difficulty,.30);
@@ -56,10 +56,10 @@ public final class RegionalWeatherCheck {
                     if(s==0) require(force.lengthSqr()==0,"no force outside shape");}
             }
             require(r.at(0,200,0)==0 && r.at(Double.NaN,81,0)==0,"altitude and nonfinite isolation");
-            double visualX=t.anchored()?-52:0;
+            double visualX=t==RegionalWeatherType.CYCLONE?20:t.anchored()?-52:0;
             require(r.visualAt(visualX,145,0)>0 && r.at(visualX,145,0)==0,"hilltop visuals must not widen the hazard band");
             for(int n=1;n<48;n++) {var edge=r.boundary(n/48.0,false);require(Math.abs(r.insideDistance(edge.x,edge.z))<1e-5,"radar outline matches mechanics");}
-            if(t.anchored()) {var edge=r.boundary(.5,true);require(Math.abs(r.insideDistance(edge.x,edge.z))<1e-5,"inner shore ring");}
+            if(t.hollow()) {var edge=r.boundary(.5,true);require(Math.abs(r.insideDistance(edge.x,edge.z))<1e-5,"inner calm boundary");}
             var visual=RegionalWeatherVisuals.get(t);require(visual!=null && visual.theme().particle==ModParticles.REGIONAL_WEATHER.get(t.key),"complete visual provider chain");
             var description=JsonParser.parseString(Files.readString(assets.resolve("particles/"+t.key+".json"))).getAsJsonObject();
             require(description.getAsJsonArray("textures").size()==4,"four sprite frames");
@@ -130,6 +130,6 @@ public final class RegionalWeatherCheck {
         require(command.getChild("summon").getChild("type").getCommand()!=null,"summon command has default duration");
         require(command.getChild("summon").getChild("type").getChild("seconds").getChild("radius").getCommand()!=null,"summon duration and radius arguments");
         require(command.getChild("clear")!=null && command.getChild("status")!=null && command.getChild("list")!=null,"test command administration");
-        ClientWeatherState.reset();System.out.println("PASS regional weather: 14 types, shared force/shape/prediction, wire validation, loss ceilings, original assets, radar/priority/cleanup and test command; "+assertions+" assertions.");
+        ClientWeatherState.reset();System.out.println("PASS regional weather: 15 types, shared force/shape/prediction, wire validation, loss ceilings, original assets, radar/priority/cleanup and test command; "+assertions+" assertions.");
     }
 }

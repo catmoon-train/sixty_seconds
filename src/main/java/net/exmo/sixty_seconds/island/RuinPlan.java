@@ -135,7 +135,7 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
         }
 
         void guard(int x, int z) { guardPosts.add(new BlockPos(x, 0, z)); }
-        private int minX, minZ, maxX, maxZ, maxY;
+        private int minX, minZ, maxX, maxZ, minY, maxY;
 
         Layout() { super(new LinkedHashMap<>()); }
 
@@ -145,6 +145,7 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
             minZ = Math.min(minZ, pos.getZ());
             maxX = Math.max(maxX, pos.getX());
             maxZ = Math.max(maxZ, pos.getZ());
+            minY = Math.min(minY, pos.getY());
             maxY = Math.max(maxY, pos.getY());
         }
 
@@ -197,12 +198,14 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
             while (!queue.isEmpty()) {
                 BlockPos pos = queue.removeFirst();
                 if (pos.getX() < minX - 1 || pos.getX() > maxX + 1 || pos.getZ() < minZ - 1
-                        || pos.getZ() > maxZ + 1 || (pier && pos.getX() >= 3) || seen.contains(pos)) continue;
+                        || pos.getZ() > maxZ + 1 || pos.getY()<minY-1 || pos.getY()>maxY+1
+                        || (pier && pos.getX() >= 3) || seen.contains(pos)) continue;
                 if (!passable(pos, submerged) || !passable(pos.above(), submerged)) continue;
                 BlockPos below = pos.below();
                 if (!submerged && !steps.contains(below) && (pos.getY() != 0 || blocks.containsKey(below))
                         && !getBlockState(below).isSolidRender(null, below)) continue;
                 seen.add(pos);
+                if(submerged) {queue.addLast(pos.above());queue.addLast(pos.below());}
                 for (Direction dir : Direction.Plane.HORIZONTAL) {
                     BlockPos next = pos.relative(dir);
                     queue.addLast(next);

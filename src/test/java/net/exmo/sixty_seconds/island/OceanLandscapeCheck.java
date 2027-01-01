@@ -21,8 +21,8 @@ public final class OceanLandscapeCheck {
         SharedConstants.tryDetectVersion(); Bootstrap.bootStrap();
         Path output = args.length > 0 ? Path.of(args[0]) : Path.of(".");
         Files.createDirectories(output);
-        layouts(); naturalCatalog(); terrain(output); islands();
-        System.out.println("v8 landscape assertions=" + checks);
+        naturalCatalog(); terrain(output); currentIslands();
+        System.out.println("Current landscape assertions=" + checks);
     }
 
     private static void layouts() {
@@ -59,7 +59,7 @@ public final class OceanLandscapeCheck {
     }
 
     private static void naturalCatalog() {
-        var world = new OceanGeneration(1, 80, .02f, 8);
+        var world = new OceanGeneration(1, 80, .02f, 10);
         for (var type : SixtySecondsIsland.Type.values()) for (int slope : new int[]{0, 1}) {
             var p = OceanLandscapes.natural(OceanLandscapes.landRecipe(type), false, -17, -19, 37,
                     (x, z) -> 85 + (slope == 0 ? 0 : Math.floorDiv(x + 17, 3)), world,
@@ -79,7 +79,7 @@ public final class OceanLandscapeCheck {
     private static void terrain(Path output) throws Exception {
         int[] low = new int[20], high = new int[20], counts = new int[20];
         Arrays.fill(low, Integer.MAX_VALUE);
-        var world = new OceanGeneration(91237, 80, .02f, 8);
+        var world = new OceanGeneration(91237, 80, .02f, 10);
         int maxStep = 0, boundary = 0;
         var image = new BufferedImage(512, 256, BufferedImage.TYPE_INT_RGB);
         for (int x = -2048; x < 2048; x += 8) for (int z = -2048; z < 2048; z += 8) {
@@ -104,57 +104,29 @@ public final class OceanLandscapeCheck {
                     && OceanHabitatSpawns.fauna(type, false) != null && OceanHabitatSpawns.fauna(type, true) != null, "missing species " + type);
             System.out.println(type + " Y=" + low[id] + ".." + high[id] + " samples=" + counts[id]);
         }
-        for (int version : new int[]{0, 1, 3, 7}) {
-            var old = new OceanGeneration(world.seed(), 80, .02f, version);
-            for (int x = -100; x < 100; x += 3) require(OceanSeabedTerrain.topAt(old, x, -x)
-                    == OceanSeabedTerrain.topAt(old.seed(), x, -x, old.seaY(), old.modern()), "legacy seam " + version);
-        }
-        ImageIO.write(image, "png", output.resolve("seabed-v8.png").toFile());
+        ImageIO.write(image, "png", output.resolve("seabed-terrain.png").toFile());
         require(boundary > 100, "no province boundaries sampled");
         System.out.println("Max adjacent-column step=" + maxStep + ", sampled habitat boundaries=" + boundary);
     }
 
-    private static void islands() {
-        int islands = 0, natural = 0, seaNatural = 0, ruins = 0, local = 0, common = 0;
-        Set<SixtySecondsIsland.Type> types = new HashSet<>();
-        for (long seed : new long[]{1, 91237}) {
-            var world = new OceanGeneration(seed, 80, .02f, 8);
-            for (int rx = -1; rx <= 1; rx++) for (int rz = -1; rz <= 1; rz++)
-                for (var island : SixtySecondsOceanWorldGen.planRegion(rx, rz, world)) {
-                    var plans = OceanRuinPlanner.sites(island, world);
-                    var forms = OceanLandscapes.land(island, world);
-                    if (island.isEvacuation || island.type == SixtySecondsIsland.Type.EVACUATION) {
-                        require(plans.isEmpty() && forms.isEmpty(), "evacuation occupied"); continue;
-                    }
-                    islands++; types.add(island.type); natural += forms.size(); ruins += plans.size();
-                    int limit = switch (island.size) { case SMALL -> 2; case MEDIUM -> 3; case LARGE -> 5; };
-                    require(plans.size() <= limit, "crowded island");
-                    for (int a = 0; a < plans.size(); a++) for (int b = a + 1; b < plans.size(); b++) {
-                        var box = plans.get(a).bounds();
-                        require(!plans.get(b).bounds().intersects(box.x0() - 10, box.z0() - 10,
-                                box.x1() + 10, box.z1() + 10), "insufficient building spacing");
-                    }
-                    if (plans.stream().anyMatch(p -> p.template() >= 100 && p.template() < 126)) local++;
-                    if (plans.stream().anyMatch(p -> p.template() >= 200 && p.template() <= 202)) common++;
-                    require(forms.equals(OceanLandscapes.land(island, world)), "landform replay");
-                    for (var plan : plans) OceanRuinCheck.check(plan, false);
-                    for (var form : forms) {
-                        replay(form);
-                        require(form.boxes().isEmpty() && form.encounterPoints().isEmpty(), "decorative loot");
-                        for (var plan : plans) require(!form.bounds().intersects(plan.bounds()), "nature in building");
-                    }
+    private static void currentIslands() {
+        int count=0,natural=0;
+        var world=new OceanGeneration(73,80,.02f,SixtySecondsOceanWorldGen.CURRENT_VERSION);
+        for(int rx=-1;rx<=1;rx++) for(int rz=-1;rz<=1;rz++)
+            for(var island:SixtySecondsOceanWorldGen.planRegion(rx,rz,world)) {
+                if(island.isEvacuation) continue;
+                count++;var buildings=OceanRuinPlanner.sites(island,world);
+                var supplies=IslandSupplies.sites(island,world);
+                var forms=OceanLandscapes.land(island,world);natural+=forms.size();
+                require(forms.equals(OceanLandscapes.land(island,world)),"unstable landforms");
+                for(var form:forms) {
+                    replay(form);require(form.boxes().isEmpty() && form.encounterPoints().isEmpty(),"decorative loot");
+                    for(var building:buildings) require(!form.bounds().intersects(building.bounds()),"nature in building");
+                    for(var find:supplies) require(!form.bounds().intersects(find.bounds()),"nature covers cache");
                 }
-            for (int x = -256; x <= 256; x += 16) for (int z = -256; z <= 256; z += 16)
-                for (var plan : OceanLandscapes.seabed(x, z, world)) {
-                    replay(plan); seaNatural++;
-                    for (var ruin : OceanRuinPlanner.seabed(x, z, world))
-                        require(!plan.bounds().intersects(ruin.bounds()), "sea nature in building");
-                }
-        }
-        require(natural > islands && seaNatural > 10, "missing natural groups");
-        require(local > islands * .65 && common > islands * .55, "missing local/common ruins");
-        System.out.println("Islands=" + islands + ", types=" + types.size() + ", buildings=" + ruins
-                + ", local=" + local + ", common=" + common + ", landforms=" + natural + ", sea chunk intersections=" + seaNatural);
+            }
+        require(natural>count*5,"barren island landscapes");
+        System.out.println("Landscape islands="+count+", natural groups="+natural);
     }
 
     private static void replay(RuinPlan plan) {

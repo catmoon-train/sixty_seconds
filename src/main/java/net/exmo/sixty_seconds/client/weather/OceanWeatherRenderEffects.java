@@ -82,7 +82,8 @@ public final class OceanWeatherRenderEffects {
         var lines=client.font.split(advice,width-16);int count=Math.min(3,lines.size());
         g.fill(x,y,x+width,y+37+count*11,0xc010202b);
         g.drawString(client.font,Component.translatable("sea.regional.hud",Component.translatable("sea.weather."+r.type().key),(r.remaining()+19)/20),x+8,y+6,0xffd4e7e8);
-        g.drawString(client.font,Component.translatable("sea.regional.wind",Math.floorMod((int)Math.toDegrees(r.angle())+90,360)),x+8,y+19,0xff91bcc5);
+        var wind=r.windAt(client.player.getX(),client.player.getZ());
+        g.drawString(client.font,Component.translatable("sea.regional.wind",Math.floorMod((int)Math.toDegrees(Math.atan2(wind.z,wind.x))+90,360)),x+8,y+19,0xff91bcc5);
         for(int i=0;i<count;i++) g.drawString(client.font,lines.get(i),x+8,y+33+i*11,0xffbdcdd0);
     }
 }

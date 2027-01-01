@@ -21,7 +21,7 @@ public final class RegionalWeatherParticle extends TextureSheetParticle {
         super(l,x,y,z);this.source=RegionalWeatherClient.current();this.spray=spray;this.sprites=sprites;
         var profile=source==null?null:RegionalWeatherVisuals.get(source.type());var t=profile==null?WeatherThemes.FALLBACK:profile.theme();
         this.opacity=spray?.25F:t.alpha;phase=l.random.nextFloat()*6.283F;
-        this.streak=!spray && source!=null && switch(source.type()) {case RAINSTORM,GALE,SQUALL_LINE,THUNDERZONE->true;default->false;};
+        this.streak=!spray && source!=null && switch(source.type()) {case RAINSTORM,GALE,SQUALL_LINE,THUNDERZONE,CYCLONE->true;default->false;};
         quadSize=(spray?1.4F:t.size)*WeatherVisualConfig.SIZE_MULTIPLIER.get().floatValue();
         lifetime=spray?28+l.random.nextInt(20):streak?24:28+l.random.nextInt(37);
         hasPhysics=false;friction=1;gravity=0;xd=vx;yd=vy;zd=vz;
@@ -32,7 +32,9 @@ public final class RegionalWeatherParticle extends TextureSheetParticle {
         xo=x;yo=y;zo=z;oRoll=roll;
         if(source==null || !ClientWeatherState.usingRegional() || RegionalWeatherClient.current()==null || RegionalWeatherClient.current().id()!=source.id() || ++age>=lifetime) {remove();return;}
         var r=RegionalWeatherClient.current();
-        if(!spray && r.type().vortex()) {
+        if(r.type()==RegionalWeatherType.CYCLONE) {
+            var wind=r.windAt(x,z);xd=wind.x*.4;zd=wind.z*.4;move(xd,yd,zd);
+        } else if(!spray && r.type().vortex()) {
             double a=spinStart+age*(r.type()==RegionalWeatherType.WATERSPOUT?.17:.095);
             double radius=spinRadius*(r.type()==RegionalWeatherType.WATERSPOUT?1+age*.005:1-age*.006);
             setPos(r.x()+Math.cos(a)*radius,y+(r.type()==RegionalWeatherType.WATERSPOUT?.13:-.015),r.z()+Math.sin(a)*radius);
