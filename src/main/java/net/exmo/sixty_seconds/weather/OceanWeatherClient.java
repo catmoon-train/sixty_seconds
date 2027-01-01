@@ -37,6 +37,7 @@ public final class OceanWeatherClient {
     }
     public static float strength() {return strength;}
     public static int remaining() {return current==null?0:Math.max(0,current.remaining()-age);}
+    public static long signalClock() {return current==null?0:current.signalClock()+age;}
     public static SixtySecondsEventSystem.EventType theme() {
         if(current==null || strength<=0 || current.theme()<0 || current.theme()>=SixtySecondsEventSystem.EventType.values().length) return null;
         return SixtySecondsEventSystem.EventType.values()[current.theme()];

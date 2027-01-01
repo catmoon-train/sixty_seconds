@@ -21,9 +21,13 @@ public final class OceanWeatherRenderEffects {
     @SubscribeEvent public static void echoSound(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
         var mc=Minecraft.getInstance();var weather=OceanWeatherClient.current();
         if(mc.level==null || mc.player==null || weather==null || !weather.profile().equals("echo_rain") || OceanWeatherClient.strength()<=0) {lastEcho=-1;return;}
-        long now=mc.level.getGameTime();if(now==lastEcho || now%40!=0) return;lastEcho=now;
+        long now=OceanWeatherClient.signalClock();if(now==lastEcho) return;lastEcho=now;
         float volume=WeatherVisualConfig.ECHO_VOLUME.get().floatValue();
-        if(volume>0) mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(),.85F,volume));
+        if(volume<=0 || weather.realSource()<0 || weather.realSource()>2) return;
+        for(int n=0;n<3;n++) if(net.exmo.sixty_seconds.logic.OceanSignalPattern.starts(now,n==weather.realSource())) {
+            double x=weather.x()+(n==0?0:n==1?14:-18),z=weather.z()+(n==0?0:n==1?12:20);
+            mc.level.playLocalSound(x,weather.y()+2,z,net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(),net.minecraft.sounds.SoundSource.AMBIENT,volume,n==weather.realSource()?1F:.8F,false);
+        }
     }
     private static float strength(Camera camera) {
         var client=Minecraft.getInstance();

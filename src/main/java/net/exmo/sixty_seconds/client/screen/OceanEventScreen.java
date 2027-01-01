@@ -24,6 +24,20 @@ public final class OceanEventScreen extends Screen {
         if(data.completed()>=data.total()) {
             addRenderableWidget(Button.builder(Component.translatable(data.claimed()?"sea.ui.finished":"sea.ui.claim"),b->send(2,0))
                     .bounds(x+12,bottom,w-24,20).build());
+        } else if((data.event()==71 && data.operation()==OceanEventDefinition.Operation.CHOOSE.ordinal())
+                || (data.event()==80 && data.operation()==OceanEventDefinition.Operation.NEGOTIATE.ordinal())
+                || (data.event()==48 && data.operation()==OceanEventDefinition.Operation.NAVIGATE.ordinal())
+                || (data.event()==47 && data.operation()==OceanEventDefinition.Operation.NEGOTIATE.ordinal())) {
+            String prefix="sea.branch."+(data.event()==71?"route_choice.":data.event()==80?"trial_choice.":data.event()==48?"blockade_choice.":"rivalry_choice.");
+            for(int i=0;i<2;i++) {int choice=i;addRenderableWidget(Button.builder(Component.translatable(prefix+i),b->send(0,choice))
+                    .bounds(x+12+i*(w-24)/2,bottom,(w-30)/2,20).build());}
+        } else if((data.event()==78 || data.event()==79 || data.event()==20) && data.operation()==OceanEventDefinition.Operation.DECODE.ordinal()
+                || data.event()==99 && data.operation()==OceanEventDefinition.Operation.VALVE.ordinal()) {
+            String key=data.event()==78?"sonar_ping":data.event()==79?"calibrate":data.event()==20?"deliver":"rescue_source";
+            addRenderableWidget(Button.builder(Component.translatable("sea.branch."+key),b->send(0,0)).bounds(x+12,bottom,w-24,20).build());
+        } else if(data.event()==99 && data.operation()==OceanEventDefinition.Operation.DECODE.ordinal()) {
+            for(int i=0;i<3;i++) {int choice=i;addRenderableWidget(Button.builder(Component.translatable("sea.branch.source."+i),b->send(0,choice))
+                    .bounds(x+12+i*(w-24)/3,bottom,(w-30)/3,20).build());}
         } else if(data.event()==25 && data.operation()==OceanEventDefinition.Operation.TRADE.ordinal()) {
             addRenderableWidget(Button.builder(Component.translatable("sea.ui.proceed"),b->send(0,0)).bounds(x+12,bottom,w-24,20).build());
         } else if(data.event()==32 && data.operation()==OceanEventDefinition.Operation.CHOOSE.ordinal()

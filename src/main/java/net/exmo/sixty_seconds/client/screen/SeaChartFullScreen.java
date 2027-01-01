@@ -42,7 +42,7 @@ public class SeaChartFullScreen extends Screen {
     private static Component text(String key,Object...args) {return Component.translatable("radar.sixty_seconds."+key,args);}
     public SeaChartFullScreen(SixtySecondsSeaChartS2CPacket data) {super(text("title"));this.data=data;rebuildIndex();}
     public void refresh(SixtySecondsSeaChartS2CPacket next) {
-        if(!data.dimension().equals(next.dimension())) {onClose();return;}
+        if(!next.enabled() || !data.dimension().equals(next.dimension())) {onClose();return;}
         data=next;rebuildIndex();updateVisible();
     }
     private void rebuildIndex() {
@@ -98,6 +98,17 @@ public class SeaChartFullScreen extends Screen {
     private int sx(double x) {return (int)view.screenX(x,cx,radius);}
     private int sy(double z) {return (int)view.screenZ(z,cy,radius);}
     private boolean inside(double x,double y) {return RadarView.inside(x,y,cx,cy,radius);}
+    private Target pick(double mx,double my) {
+        if(!inside(mx,my)) return null;
+        Target result=null;double best=Double.MAX_VALUE;
+        for(var t:visible) {
+            var e=t.entry;int x=sx(e.centerX()),y=sy(e.centerZ());
+            if(!inside(x,y) || !inRange(e.centerX(),e.centerZ())) continue;
+            double hit=Math.clamp(t.extent*radius/view.range,9,32),d=(mx-x)*(mx-x)+(my-y)*(my-y);
+            if(d<=hit*hit && d<best) {result=t;best=d;}
+        }
+        return result;
+    }
     private boolean inRange(double x,double z) {
         var p=Minecraft.getInstance().player;if(p==null) return true;double dx=x-p.getX(),dz=z-p.getZ();return dx*dx+dz*dz<=(double)maximumRange()*maximumRange();
     }
@@ -118,7 +129,7 @@ public class SeaChartFullScreen extends Screen {
         g.fill(0,0,width,height,0xff101a19);g.fill(5,5,width-5,height-5,0xff182925);g.renderOutline(5,5,width-10,height-10,0xff56664e);
         g.drawString(font,title,14,14,0xffb9d6ac);g.drawString(font,text(following?"tracking":"manual"),Math.max(140,width-154),14,0xff74ac90);
         g.blit(BACK,mapX,mapY,size,size,0,0,256,256,256,256);
-        uploads=0;hovered=null;
+        uploads=0;hovered=pick(mouseX,mouseY);
         double sweep=RadarView.sweep((System.nanoTime()-opened)/1e9);
         g.enableScissor(mapX,mapY,mapX+size,mapY+size);
         if(selected!=null) texture(selected); // Selected contact has first access to the upload budget.
@@ -133,7 +144,6 @@ public class SeaChartFullScreen extends Screen {
                 double angle=Math.atan2(y-cy,x-cx);double echo=animation?RadarView.echo(angle,sweep):1;
                 int color=!e.unlocked()?0xff496454:e.evacuation()?0xffe7cd77:DANGER[Math.clamp(e.level(),1,5)-1];
                 color=((int)(echo*255)<<24)|(color&0xffffff);g.fill(x-2,y-2,x+3,y+3,color);
-                int hit=Math.clamp(r,9,32);if(inside(mouseX,mouseY) && Math.abs(mouseX-x)<=hit && Math.abs(mouseY-y)<=hit) hovered=t;
                 if(t==selected) g.renderOutline(x-6,y-6,13,13,0xffeddfaa);
             }
         }
@@ -211,7 +221,7 @@ public class SeaChartFullScreen extends Screen {
         }return super.mouseDragged(x,y,button,dx,dy);
     }
     @Override public boolean mouseReleased(double x,double y,int button) {
-        if(dragging && button==0) {dragging=false;if(!moved) selected=hovered;return true;}return super.mouseReleased(x,y,button);
+        if(dragging && button==0) {dragging=false;if(!moved) selected=pick(x,y);return true;}return super.mouseReleased(x,y,button);
     }
     @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical) {
         if(!inside(x,y)) return super.mouseScrolled(x,y,horizontal,vertical);

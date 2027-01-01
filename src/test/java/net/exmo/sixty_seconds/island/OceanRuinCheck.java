@@ -32,6 +32,15 @@ public final class OceanRuinCheck {
     public static void main(String[] args) throws IOException {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        for(int template=0;template<340;template++) {
+            require(!OceanRuinPlanner.informationTemplate(67,template,false),"seabed information selected land");
+            require(!OceanRuinPlanner.informationTemplate(73,template,true),"lighthouse information selected seabed");
+            require(!OceanRuinPlanner.informationTemplate(74,template,true),"survivor information selected seabed");
+            if(OceanRuinPlanner.informationTemplate(74,template,false))
+                require(ApocalypseSites.friendly(template),"survivor information selected hostile site");
+        }
+        require(OceanRuinPlanner.informationTemplate(73,330,false),"lighthouse target missing");
+        require(OceanRuinPlanner.informationTemplate(38,304,false) && OceanRuinPlanner.informationTemplate(38,41,true),"utility targets missing");
         checkIslandMetadata();
         checkConstraints();
         checkCoastalSites();

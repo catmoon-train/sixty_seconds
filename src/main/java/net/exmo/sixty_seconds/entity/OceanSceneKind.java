@@ -8,7 +8,8 @@ public enum OceanSceneKind {
     PIRATE_SKIFF(true,2.5F,1.6F), RAIDER(true,3,2.2F), FLAGSHIP(true,4,3),
     TRANSPORT(true,4,2.7F), MINE(false,1.2F,1.3F), DRONE(false,1.6F,.8F),
     CAGE(false,3,2.2F), FAUNA(false,2,1), BEACON(false,1.2F,3),
-    THERMAL(false,3,2.6F), SIGNAL(false,2,2.6F);
+    THERMAL(false,3,2.6F), SIGNAL(false,2,2.6F),
+    ARROW(false,1.4F,2.8F), CARCASS(false,4,2.2F);
     public final boolean ship; public final float width,height;
     OceanSceneKind(boolean ship,float width,float height) {this.ship=ship;this.width=width;this.height=height;}
     public String key() {return name().toLowerCase(java.util.Locale.ROOT);}

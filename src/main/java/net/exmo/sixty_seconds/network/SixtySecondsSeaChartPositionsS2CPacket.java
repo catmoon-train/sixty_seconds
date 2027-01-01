@@ -30,6 +30,10 @@ import java.util.UUID;
  */
 public record SixtySecondsSeaChartPositionsS2CPacket(boolean hasShelter, int shelterX, int shelterZ,
         List<Mate> mates) implements CustomPacketPayload {
+    public SixtySecondsSeaChartPositionsS2CPacket {
+        if(mates.size()>64) throw new IllegalArgumentException("Radar teammate count");
+        mates=List.copyOf(mates);
+    }
 
     private record Snapshot(SixtySecondsSeaChartPositionsS2CPacket packet,long tick,String dimension) {}
     private static final java.util.Map<ServerPlayer,Snapshot> LAST=new java.util.WeakHashMap<>();

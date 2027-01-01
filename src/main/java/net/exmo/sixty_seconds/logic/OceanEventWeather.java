@@ -93,7 +93,7 @@ public final class OceanEventWeather {
             LAST.put(p.getUUID(),signature);
             var pos=selected==null?BlockPos.ZERO:BlockPos.of(selected.getLong("center"));
             ServerPlayNetworking.send(p,new OceanWeatherS2CPacket(profile,profile.isEmpty()?-1:theme(profile).ordinal(),pos.getX()+.5,pos.getY()+1.05,pos.getZ()+.5,
-                    selected==null?0:selected.getInt("weatherRadius"),selected==null?0:(int)Math.max(0,selected.getLong("weatherEnd")-now),shelter,l.dimension().location().toString()));
+                    selected==null?0:selected.getInt("weatherRadius"),selected==null?0:(int)Math.max(0,selected.getLong("weatherEnd")-now),shelter,l.dimension().location().toString(),now,selected!=null && selected.getInt("type")==99?selected.getInt("realDistress"):-1));
         }
         if(LAST.size()>512) LAST.keySet().removeIf(id->l.getServer().getPlayerList().getPlayer(id)==null);
     }

@@ -266,6 +266,15 @@ public final class NeoForgeEvents {
         }
     }
 
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void oceanObjectiveDeath(LivingDeathEvent event) {
+        if(!event.isCanceled() && event.getEntity().level() instanceof net.minecraft.server.level.ServerLevel level) {
+            if(event.getSource().getEntity() instanceof ServerPlayer player)
+                net.exmo.sixty_seconds.logic.OceanEventDirector.combatContribution(level,event.getEntity(),player);
+            net.exmo.sixty_seconds.logic.OceanEventDirector.removed(level,event.getEntity());
+        }
+    }
+
     @SubscribeEvent
     public static void onChat(ServerChatEvent event) {
         for (ServerMessageEvents.AllowChatMessage listener : ServerMessageEvents.ALLOW_CHAT_MESSAGE.invokers()) {

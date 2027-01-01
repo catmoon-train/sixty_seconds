@@ -48,7 +48,10 @@ public final class OceanEventGameplay {
     }
     public static Entity primary(ServerLevel l, CompoundTag r) { return r.hasUUID("primary") ? l.getEntity(r.getUUID("primary")) : null; }
     public static BlockPos center(CompoundTag r) { return BlockPos.of(r.getLong("center")); }
-    public static BlockPos node(CompoundTag r,int n) { return center(r).offset(n==1?14:-18,0,n==1?12:20); }
+    public static BlockPos node(CompoundTag r,int n) {
+        if(r.getInt("type")==48) return center(r).offset(n==1?-10:10,0,24);
+        return center(r).offset(n==1?14:-18,0,n==1?12:20);
+    }
     public static Vec3 destination(CompoundTag r) { return Vec3.atCenterOf(node(r,2)); }
 
     public static void initialize(ServerLevel l, CompoundTag r, OceanEventDefinition d) {
@@ -101,6 +104,7 @@ public final class OceanEventGameplay {
 
     private static boolean spawnActor(ServerLevel l,UUID event,CompoundTag r,int index,String kind) {
         var at=Vec3.atCenterOf(center(r)).add(5+index*3,kind.equals("bird")?4:kind.equals("hostage")?1:-1.5,-3);
+        if(r.getInt("type")==70) at=Vec3.atCenterOf(OceanEventObjectives.cargoPosition(r)).add(index==0?-7:7,1,index*3);
         Entity e=switch(kind) {
             case "fish" -> EntityType.COD.create(l);
             case "bird" -> EntityType.PARROT.create(l);
@@ -196,16 +200,8 @@ public final class OceanEventGameplay {
             l.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE,main.getX(),main.getY()+1,main.getZ(),4,.5,.2,.5,.02);
         if(event==39 && main instanceof OceanEventVesselEntity vessel)
             vessel.setMechanismOffset((float)Math.max(0,5-(now-r.getLong("start"))*.005));
-        if((event==54 || event==48) && !r.getBoolean("deviceStopped")) {
-            for(var p:people) if(p.distanceToSqr(main)<5*5) {
-                String key="mineWarning/"+p.getUUID();
-                if(!r.contains(key)) {r.putLong(key,now+100);p.displayClientMessage(Component.translatable("sea.play.mine_warning"),true);}
-                else if(now>=r.getLong(key) && !r.getBoolean("mineSpent")) {
-                    r.putBoolean("mineSpent",true);
-                    if(p.distanceToSqr(main)<3*3) SixtySecondsHealthSystem.applyEnvironmentalInjury(p,8,8);
-                }
-            }
-        }
+        if((event==54 || event==48) && !r.getBoolean("deviceStopped") && !r.getBoolean("peace") && !r.getBoolean("mineSpent"))
+            mineHazards(l,r,people,now,main);
         if(event==55 && !r.getBoolean("deviceStopped")) for(var p:people) if(p.distanceToSqr(main)<16*16) {
             String key="droneWarn/"+p.getUUID();
             if(!r.contains(key)) {r.putLong(key,now+160);p.displayClientMessage(Component.translatable("sea.play.drone_warning"),true);}
@@ -229,11 +225,35 @@ public final class OceanEventGameplay {
         if(event==7 && r.getInt("temperature")>=7) r.putBoolean("partial",true);
         if(event==4 && !r.getBoolean("fixed") && now-r.getLong("start")>1200) r.putBoolean("partial",true);
     }
+    private static void mineHazards(ServerLevel l,CompoundTag r,List<ServerPlayer> people,long now,Entity main) {
+        var mines=new ArrayList<Entity>();
+        if(r.getInt("type")==54) mines.add(main);
+        else for(String key:r.getCompound("entities").getAllKeys()) {
+            var e=l.getEntity(r.getCompound("entities").getUUID(key));
+            if(e instanceof OceanEventVesselEntity vessel && vessel.sceneKind()==OceanSceneKind.MINE) mines.add(vessel);
+        }
+        for(var mine:mines) {
+            String spent="mineSpent/"+mine.getUUID();if(r.getBoolean(spent)) continue;
+            for(var player:people) if(player.distanceToSqr(mine)<25) {
+                String warning="mineWarning/"+mine.getUUID()+"/"+player.getUUID();
+                if(!r.contains(warning)) {r.putLong(warning,now+100);player.displayClientMessage(Component.translatable("sea.play.mine_warning"),true);}
+                else if(now>=r.getLong(warning) && player.distanceToSqr(mine)<9) {
+                    r.putBoolean(spent,true);
+                    for(var nearby:people) if(nearby.distanceToSqr(mine)<9) {
+                        String damage="mineDamage/"+nearby.getUUID();int left=Math.max(0,8-r.getInt(damage));
+                        if(left>0) r.putInt(damage,r.getInt(damage)+SixtySecondsHealthSystem.applyEnvironmentalInjury(nearby,8,left));
+                    }
+                    if(AiWorkBudget.take(l,TickWorkBudget.Work.PARTICLE_PACKET)) l.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH,mine.getX(),mine.getY()+1,mine.getZ(),8,.5,.4,.5,.1);
+                    mine.getPersistentData().putBoolean("60sDeviceStopped",true);break;
+                }
+            }
+        }
+    }
 
     private static void moveActor(ServerLevel l,CompoundTag r,Entity e,int event,long now) {
         String kind=e.getPersistentData().getString("60sActorKind");
         double phase=now*.009+e.getId()*1.7;
-        Vec3 base=Vec3.atCenterOf(center(r));
+        Vec3 base=Vec3.atCenterOf(event==70?OceanEventObjectives.cargoPosition(r):center(r));
         Vec3 target=base.add(Math.cos(phase)*8,kind.equals("bird")?4:kind.equals("crab")||kind.equals("clam")?-.6:-1.5,Math.sin(phase)*8);
         if(kind.equals("hostage")) target=r.getBoolean("rescueReleased")?destination(r).add(0,.8,0):base.add(0,.8,0);
         if(kind.equals("animal") && r.getBoolean("baitPlaced")) target=destination(r);
@@ -253,7 +273,7 @@ public final class OceanEventGameplay {
                     var other=l.getEntity(r.getCompound("entities").getUUID(key));
                     if(other instanceof LivingEntity living && living!=e && e.distanceToSqr(other)<25) {living.hurt(e.damageSources().generic(),2);break;}
                 }
-            } else for(var p:l.players()) if(p.isInWater() && p.distanceToSqr(e)<4 && SixtySecondsMonsterEntity.isValidPrey(p)) SixtySecondsHealthSystem.applyInjury(p,null,4);
+            } else if(event!=68) for(var p:l.players()) if(p.isInWater() && p.distanceToSqr(e)<4 && SixtySecondsMonsterEntity.isValidPrey(p)) SixtySecondsHealthSystem.applyInjury(p,null,4);
         }
         Vec3 delta=target.subtract(e.position());
         double speed=kind.equals("bird")?.20:kind.equals("clam")?.01:.07;
@@ -367,7 +387,7 @@ public final class OceanEventGameplay {
                 p.displayClientMessage(Component.translatable("sea.play.escort_started"),false);return Result.REJECT;
             }
         }
-        if(op==OceanEventDefinition.Operation.VALVE && SEQUENCED.contains(d.id())) {
+        if(op==OceanEventDefinition.Operation.VALVE && SEQUENCED.contains(d.id()) && d.id()!=99) {
             if(choice!=Math.floorMod(r.getInt("seed")+r.getInt("step")*7,3)) {p.displayClientMessage(Component.translatable("sea.ui.wrong_code"),true);return Result.REJECT;}
         }
         if(op==OceanEventDefinition.Operation.POWER && r.getInt("energy")<=0) {r.putBoolean("partial",true);return Result.REJECT;}

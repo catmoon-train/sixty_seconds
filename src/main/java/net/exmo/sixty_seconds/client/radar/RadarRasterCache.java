@@ -10,7 +10,12 @@ import net.exmo.sixty_seconds.network.SixtySecondsSeaChartS2CPacket;
 /** One bounded CPU worker; no GL, world access, blocking joins or synchronous fallback. */
 public final class RadarRasterCache implements AutoCloseable {
     public static final int RESOLUTION=128,MAX_CACHED=48,MAX_QUEUED=8;
-    public record Key(SixtySecondsSeaChartS2CPacket.Entry island,int version,int seaY) {}
+    public record Key(SixtySecondsSeaChartS2CPacket.Entry island,int version,int seaY) {
+        public Key {
+            Objects.requireNonNull(island);
+            if(version<0 || version>net.exmo.sixty_seconds.island.SixtySecondsOceanWorldGen.CURRENT_VERSION) throw new IllegalArgumentException("Terrain version");
+        }
+    }
     private final ThreadPoolExecutor executor=new ThreadPoolExecutor(1,1,0,TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(MAX_QUEUED),r->{var t=new Thread(r,"60s-radar-raster");t.setDaemon(true);t.setPriority(Thread.MIN_PRIORITY);return t;},new ThreadPoolExecutor.AbortPolicy());
     private final LinkedHashMap<Key,Future<int[]>> jobs=new LinkedHashMap<>(64,.75f,true);
@@ -20,11 +25,13 @@ public final class RadarRasterCache implements AutoCloseable {
         if(closed) return null;
         Future<int[]> job=jobs.get(key);
         if(job==null) {
+            if(executor.getQueue().remainingCapacity()==0) return null;
             try {job=executor.submit(()->raster(key,samples));jobs.put(key,job);}
             catch(RejectedExecutionException full) {return null;}
             while(jobs.size()>MAX_CACHED) {var it=jobs.entrySet().iterator();it.next().getValue().cancel(true);it.remove();executor.purge();}
         }
-        if(!job.isDone() || job.isCancelled()) return null;
+        if(job.isCancelled()) {jobs.remove(key);return null;}
+        if(!job.isDone()) return null;
         try {return job.get();} catch(InterruptedException e) {Thread.currentThread().interrupt();return null;}
         catch(ExecutionException e) {jobs.remove(key);return null;}
     }
@@ -34,7 +41,7 @@ public final class RadarRasterCache implements AutoCloseable {
         var e=key.island();var i=new SixtySecondsIsland();
         i.id=e.id();i.level=e.level();i.seed=e.seed();i.type=e.type();i.shaped=key.version()>0;
         i.setClientTerrainVersion(key.version());i.centerX=e.centerX();i.centerZ=e.centerZ();
-        i.radius=e.radius();i.seaY=key.seaY();return i;
+        i.radius=e.radius();i.seaY=key.seaY();i.evacNameIndex=e.evacNameIndex();return i;
     }
     public static int[] raster(Key key,AtomicLong counter) {
         var island=metadata(key);var e=key.island();int extent=SixtySecondsIslandGenerator.terrainRadius(island);

@@ -35,7 +35,8 @@ public final class OceanEventObjectives {
             case 71,80 -> op==OceanEventDefinition.Operation.NAVIGATE?-1:normal;
             case 78 -> op==OceanEventDefinition.Operation.DECODE?-1:op==OceanEventDefinition.Operation.TRACE?4:normal;
             case 79 -> op==OceanEventDefinition.Operation.TRACE || op==OceanEventDefinition.Operation.DECODE?-1:op==OceanEventDefinition.Operation.SALVAGE?4:normal;
-            case 48 -> op==OceanEventDefinition.Operation.NAVIGATE?-1:normal;
+            case 48 -> op==OceanEventDefinition.Operation.NAVIGATE?4:normal;
+            case 50 -> op==OceanEventDefinition.Operation.TRACE?4:normal;
             case 53 -> op==OceanEventDefinition.Operation.SALVAGE?4:normal;
             case 70 -> op==OceanEventDefinition.Operation.SALVAGE?4:normal;
             case 93 -> op==OceanEventDefinition.Operation.VALVE?1:normal;
@@ -149,6 +150,14 @@ public final class OceanEventObjectives {
         Vec3 d=b.subtract(a).multiply(1,0,1),v=p.subtract(a).multiply(1,0,1);
         double t=d.lengthSqr()<.001?0:Math.clamp(v.dot(d)/d.lengthSqr(),0,1);return v.subtract(d.scale(t)).length();
     }
+    static boolean crossesGap(Vec3 gap,Vec3 from,Vec3 to) {
+        return from.distanceToSqr(to)<=32*32 && from.z<gap.z && to.z>=gap.z && segmentDistance(gap,from,to)<=4;
+    }
+    private static boolean pilot(ServerPlayer player) {
+        var boat=player.getRootVehicle();
+        return boat!=player && boat.getControllingPassenger()==player && (boat instanceof net.minecraft.world.entity.vehicle.Boat
+                || boat instanceof net.exmo.sixty_seconds.content.entity.SixtySecondsVehicleEntity);
+    }
     static boolean courseProgress(CompoundTag r,Vec3 from,Vec3 to,boolean aboard,double speed,long now) {
         if(!r.getBoolean("courseArmed") || r.getBoolean("courseDone") || !aboard || from.distanceToSqr(to)>32*32) return false;
         int index=r.getInt("courseIndex"),count=r.getInt("courseCount");if(index>=count) return false;
@@ -170,40 +179,67 @@ public final class OceanEventObjectives {
         for(var point:points) {var to=Vec3.atCenterOf(point);if(!reachableWater(l,from,to)) {r.putBoolean("courseUnavailable",true);return;}from=to;}
         course(r,points,narrow);r.putBoolean("courseClean",true);r.putBoolean("shortRoute",shortRoute);
     }
+    public static BlockPos cargoPosition(CompoundTag r) {return center(r).offset(36,-5,-28);}
     private static BlockPos extraPosition(CompoundTag r,int node) {
         if(r.getBoolean("courseArmed")) return point(r,node-4);
-        return center(r).offset(36,-5,-28);
+        if(r.getInt("type")==50) return center(r).offset(-26,0,-24);
+        if(r.getInt("type")==48) return switch(node) {
+            case 4 -> center(r).offset(0,0,24);
+            case 5 -> center(r).offset(-22,0,24);
+            case 6 -> center(r).offset(22,0,24);
+            case 7 -> center(r).offset(-34,0,24);
+            default -> center(r).offset(34,0,24);
+        };
+        return cargoPosition(r);
     }
     private static void spawnObjective(ServerLevel l,UUID id,CompoundTag r) {
         int type=r.getInt("type"),cursor=r.getInt("courseMarkerCursor");
-        int count=r.getBoolean("courseArmed")?r.getInt("courseCount"):Set.of(53,70,78,79).contains(type)?1:0;
+        int count=r.getBoolean("courseArmed")?r.getInt("courseCount"):type==48?5:Set.of(50,53,70,78,79).contains(type)?1:0;
         if(cursor>=count || !AiWorkBudget.take(l,TickWorkBudget.Work.SUMMON)) return;
         int n=4+cursor;var at=extraPosition(r,n);if(!l.hasChunkAt(at)) return;
-        var kind=r.getBoolean("courseArmed")?OceanSceneKind.BUOY:OceanSceneKind.WRECK;
+        var kind=r.getBoolean("courseArmed") || type==48 && cursor==0?OceanSceneKind.BUOY:
+                type==48?OceanSceneKind.MINE:type==50?OceanSceneKind.FLOTSAM:type==70?OceanSceneKind.CARCASS:OceanSceneKind.WRECK;
         var scene=OceanEventDirector.spawnScene(l,id,r,kind,at,n,false);
-        if(scene!=null) {scene.setCustomName(text("marker",cursor+1));scene.setCustomNameVisible(true);r.putInt("courseMarkerCursor",cursor+1);}
+        if(scene!=null) {scene.setCustomName(text(type==48 && cursor==0?"blockade_marker":type==50?"stash_marker":type==70?"carcass_marker":"marker",cursor+1));scene.setCustomNameVisible(true);r.putInt("courseMarkerCursor",cursor+1);}
         else {int tries=r.getInt("objectiveSpawnTries")+1;r.putInt("objectiveSpawnTries",tries);if(tries>=5) {r.putBoolean("partial",true);r.putInt("courseMarkerCursor",cursor+1);r.putInt("objectiveSpawnTries",0);}}
     }
     public static void tick(ServerLevel l,UUID id,CompoundTag r,List<ServerPlayer> people,long now) {
         initialize(l,r,now);int type=r.getInt("type");
         if(type==13) spawnPaddle(l,id,r);
         spawnObjective(l,id,r);
+        if(type==48 && r.getInt("step")==1 && !r.getBoolean("combat")) for(var player:people) {
+            String key="gapPrevious/"+player.getUUID();
+            var previous=r.getCompound(key);
+            if(pilot(player) && previous.getBoolean("aboard") && now-previous.getLong("time")<=20
+                    && crossesGap(Vec3.atCenterOf(center(r).offset(0,0,24)),new Vec3(previous.getDouble("x"),player.getY(),previous.getDouble("z")),player.position())) {
+                r.putBoolean("gapPassed/"+OceanEventDirector.teamKey(player),true);
+                OceanEventDirector.contribute(r,OceanEventDirector.teamKey(player),"blockadeGap",3);
+            }
+            previous.putDouble("x",player.getX());previous.putDouble("z",player.getZ());previous.putLong("time",now);previous.putBoolean("aboard",pilot(player));r.put(key,previous);
+        }
+        if(type==79) for(int n=0;n<3;n++) {
+            var arrow=node(l,r,n);if(arrow==null) continue;
+            var at=n==0?center(r):OceanEventGameplay.node(r,n);
+            var next=n==2?cargoPosition(r):OceanEventGameplay.node(r,n+1);
+            arrow.setYRot(heading(at,next)+180);
+        }
         if(type==75 && r.getBoolean("hasInformation") && people.stream().anyMatch(p->p.blockPosition().closerThan(BlockPos.of(r.getLong("informationTarget")),8))) r.putBoolean("harborVerified",true);
         for(String key:r.getCompound("entities").getAllKeys()) if(key.startsWith("enemy/") && l.getEntity(r.getCompound("entities").getUUID(key)) instanceof LivingEntity enemy && enemy.getLastHurtByMob() instanceof ServerPlayer attacker)
             OceanEventDirector.combatContribution(l,enemy,attacker);
         if(r.getBoolean("courseArmed") && !r.getBoolean("courseDone")) {
             var candidatePlayer=r.hasUUID("courseDriver")?l.getPlayerByUUID(r.getUUID("courseDriver")):null;
             ServerPlayer driver=candidatePlayer instanceof ServerPlayer serverPlayer && people.contains(serverPlayer)?serverPlayer:null;
+            if(driver!=null && !pilot(driver)) {if(now-r.getLong("courseDriverSeen")>100) r.remove("courseDriver");driver=null;}
             if(driver==null) {
                 if(now-r.getLong("courseDriverSeen")>100) r.remove("courseDriver");
                 int i=r.getInt("courseIndex");var start=i==0?center(r):point(r,i-1);
-                for(var candidate:people) if(!r.hasUUID("courseDriver") && candidate.getRootVehicle()!=candidate && candidate.blockPosition().closerThan(start,10)) {
+                for(var candidate:people) if(!r.hasUUID("courseDriver") && pilot(candidate) && candidate.blockPosition().closerThan(start,10)) {
                     driver=candidate;r.putUUID("courseDriver",candidate.getUUID());r.putDouble("coursePrevX",candidate.getX());r.putDouble("coursePrevZ",candidate.getZ());break;
                 }
             }
             if(driver!=null && r.hasUUID("courseDriver")) {
                 Vec3 previous=new Vec3(r.getDouble("coursePrevX"),driver.getY(),r.getDouble("coursePrevZ"));
-                boolean passed=courseProgress(r,previous,driver.position(),driver.getRootVehicle()!=driver,driver.getRootVehicle().getDeltaMovement().horizontalDistanceSqr(),now);
+                boolean passed=courseProgress(r,previous,driver.position(),pilot(driver),driver.getRootVehicle().getDeltaMovement().horizontalDistanceSqr(),now);
                 r.putDouble("coursePrevX",driver.getX());r.putDouble("coursePrevZ",driver.getZ());r.putLong("courseDriverSeen",now);
                 if(passed) {OceanEventDirector.contribute(r,OceanEventDirector.teamKey(driver),"gate/"+r.getInt("courseIndex"),2);driver.displayClientMessage(text("course_progress",r.getInt("courseIndex"),r.getInt("courseCount")),true);}
                 if(type==71 && r.getBoolean("shortRoute") && now%100==0 && r.getInt("courseIndex")==1) {
@@ -215,6 +251,7 @@ public final class OceanEventObjectives {
         if(type==99) {
             for(int n=0;n<3;n++) {
                 var source=node(l,r,n);if(source==null) continue;
+                source.setSignal(n==r.getInt("realDistress"),now-l.getGameTime());
                 boolean on=distressFlash(now,n==r.getInt("realDistress"));source.setMechanismOffset(on?1:0);
                 if(on && AiWorkBudget.take(l,TickWorkBudget.Work.PARTICLE_PACKET)) l.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,source.getX(),source.getY()+3,source.getZ(),1,0,.05,0,0);
             }
@@ -225,7 +262,7 @@ public final class OceanEventObjectives {
         }
         if(type==60 && r.hasUUID("contractTarget")) {
             var target=l.getEntity(r.getUUID("contractTarget"));
-            if(target instanceof LivingEntity living && !living.isAlive()) r.putBoolean("contractDefeated",true);
+            if(target instanceof LivingEntity living && !living.isAlive()) contractKilled(l,target,r);
         }
         if(type==68 && !recoveryWindow(now-r.getLong("start")) && now%100==0) for(var player:people)
             if(player.isInWater() && player.distanceToSqr(Vec3.atCenterOf(center(r)))<6*6) {
@@ -241,11 +278,11 @@ public final class OceanEventObjectives {
         if(type==93 && !r.getBoolean("fireSuppressed") && now%40==0 && AiWorkBudget.take(l,TickWorkBudget.Work.PARTICLE_PACKET)) {
             var p=OceanEventGameplay.node(r,1);l.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME,p.getX(),p.getY()+1,p.getZ(),3,.4,.2,.4,.01);
         }
+        if(type==98 && OceanEventGameplay.primary(l,r) instanceof OceanEventVesselEntity platform)
+            platform.setWorkLight(r.getBoolean("lightsOnline") && now<r.getLong("workLightsUntil") && !r.getBoolean("deviceStopped"));
     }
     static boolean distressFlash(long now,boolean real) {
-        int t=Math.floorMod(now,320);
-        if(!real) return t%40<12;
-        return t<60?t%20<8:t<180?(t-60)%40<26:t<240?(t-180)%20<8:false;
+        return OceanSignalPattern.flash(now,real);
     }
     static boolean recoveryWindow(long elapsed) {return Math.floorMod(elapsed,400)>=240;}
     public static OceanEventGameplay.Result begin(ServerLevel l,ServerPlayer p,CompoundTag r,OceanEventDefinition d,OceanEventDefinition.Step step,int choice,long now) {
@@ -258,7 +295,7 @@ public final class OceanEventObjectives {
                 r.putBoolean("combat",true);r.putBoolean("blockadeSuppression",true);r.putLong("nextWave",now+160);return OceanEventGameplay.Result.HANDLED;
             }
             var gap=center(r).offset(0,0,24);
-            if(p.getRootVehicle()==p || !p.blockPosition().closerThan(gap,5)) {p.displayClientMessage(text("blockade_gap",gap.getX(),gap.getZ()),false);return OceanEventGameplay.Result.REJECT;}
+            if(!r.getBoolean("gapPassed/"+OceanEventDirector.teamKey(p)) || !p.blockPosition().closerThan(gap,10)) {p.displayClientMessage(text("blockade_gap",gap.getX(),gap.getZ()),false);return OceanEventGameplay.Result.REJECT;}
             r.putBoolean("peace",true);r.putBoolean("blockadePassed",true);r.putInt("step",d.steps().size());return OceanEventGameplay.Result.HANDLED;
         }
         if(type==50 && op==OceanEventDefinition.Operation.TRACE) {
@@ -266,7 +303,6 @@ public final class OceanEventObjectives {
             r.putBoolean("deceptionFound",true);r.putBoolean("deviceStopped",true);
             var stash=center(r).offset(-26,0,-24);
             if(!p.blockPosition().closerThan(stash,8)) {p.displayClientMessage(text("reverse_route",stash.getX(),stash.getZ()),false);return OceanEventGameplay.Result.REJECT;}
-            r.putBoolean("stashFound",true);
         }
         if(type==53 && op==OceanEventDefinition.Operation.SALVAGE && !p.isInWater()) {p.displayClientMessage(text("dive_target"),true);return OceanEventGameplay.Result.REJECT;}
         if(type==60 && op==OceanEventDefinition.Operation.NEGOTIATE && choice==0) {
@@ -278,7 +314,6 @@ public final class OceanEventObjectives {
         }
         if(type==70 && op==OceanEventDefinition.Operation.SALVAGE) {
             if(!p.isInWater()) {p.displayClientMessage(text("dive_target"),true);return OceanEventGameplay.Result.REJECT;}
-            r.putBoolean("innerCargo",true);
         }
         if(type==13 && op==OceanEventDefinition.Operation.TRACE) {
             if(findPaddle(p,r).isEmpty() && r.hasUUID("paddleEntity") && l.getEntity(r.getUUID("paddleEntity")) instanceof ItemEntity entity && p.distanceToSqr(entity)<8*8) {
@@ -287,13 +322,13 @@ public final class OceanEventObjectives {
         }
         if(type==13 && op==OceanEventDefinition.Operation.REPAIR) {
             var item=findPaddle(p,r);if(item.isEmpty()) {p.displayClientMessage(text("need_paddle"),true);return OceanEventGameplay.Result.REJECT;}
-            item.shrink(1);r.putBoolean("paddleInstalled",true);r.putBoolean("fixed",true);advance(r);return OceanEventGameplay.Result.HANDLED;
         }
         if(type==20 && op==OceanEventDefinition.Operation.DECODE) {
             var recipient=r.hasUUID("mailRecipient")?l.getEntity(r.getUUID("mailRecipient")):null;
             if(recipient==null || !recipient.isAlive()) {r.putBoolean("partial",true);advance(r);return OceanEventGameplay.Result.HANDLED;}
             if(p.distanceToSqr(recipient)>6*6) {p.displayClientMessage(text("deliver_mail",recipient.blockPosition().getX(),recipient.blockPosition().getZ()),false);return OceanEventGameplay.Result.REJECT;}
-            r.putBoolean("mailDelivered",true);advance(r);return OceanEventGameplay.Result.HANDLED;
+            if(recipient instanceof SixtySecondsNpcEntity npc && deliverLetter(p,npc)) return OceanEventGameplay.Result.HANDLED;
+            p.displayClientMessage(text("need_letter"),true);return OceanEventGameplay.Result.REJECT;
         }
         if(type==27) {
             String team=OceanEventDirector.teamKey(p);int points=1;
@@ -303,7 +338,7 @@ public final class OceanEventObjectives {
                 points=4;
                 if(p.getMainHandItem().is(net.minecraft.tags.ItemTags.PICKAXES) || p.getOffhandItem().is(net.minecraft.tags.ItemTags.PICKAXES)) points+=2;
             }
-            OceanEventDirector.contribute(r,team,"salvage/"+op,points);
+            r.putInt("jobContribution",points);
         }
         if((type==71 && op==OceanEventDefinition.Operation.CHOOSE) || (type==80 && op==OceanEventDefinition.Operation.NEGOTIATE)) startRoute(l,r,type==80 && choice==1,type==71 && choice==0);
         if((type==71 || type==80) && op==OceanEventDefinition.Operation.NAVIGATE) {
@@ -323,6 +358,7 @@ public final class OceanEventObjectives {
             var source=emitter==0?center(r):OceanEventGameplay.node(r,emitter);var target=extraPosition(r,4);
             double dx=target.getX()-source.getX(),dz=target.getZ()-source.getZ();int bearing=(int)((Math.toDegrees(Math.atan2(dx,-dz))+360)%360);
             r.putBoolean("sonar/"+emitter,true);r.putInt("sonarCount",r.getInt("sonarCount")+1);
+            OceanEventDirector.contribute(r,OceanEventDirector.teamKey(p),"sonar/"+emitter,2);
             p.displayClientMessage(text("sonar_echo",emitter+1,bearing,(int)Math.hypot(dx,dz)),false);
             if(r.getInt("sonarCount")>=3) {r.putLong("informationTarget",target.asLong());r.putBoolean("hasInformation",true);advance(r);}
             return OceanEventGameplay.Result.HANDLED;
@@ -331,7 +367,7 @@ public final class OceanEventObjectives {
         if(type==79 && op==OceanEventDefinition.Operation.TRACE) {
             int arrow=r.getInt("arrows");var at=arrow==0?center(r):OceanEventGameplay.node(r,arrow);var next=arrow==2?extraPosition(r,4):OceanEventGameplay.node(r,arrow+1);
             if(!p.blockPosition().closerThan(at,8) || !aligned(p.getYRot(),at,next)) {p.displayClientMessage(text("align_arrow",at.getX(),at.getZ(),heading(at,next)),true);return OceanEventGameplay.Result.REJECT;}
-            r.putInt("arrows",arrow+1);if(arrow>=2) advance(r);return OceanEventGameplay.Result.HANDLED;
+            r.putInt("arrows",arrow+1);OceanEventDirector.contribute(r,OceanEventDirector.teamKey(p),"arrow/"+arrow,2);if(arrow>=2) advance(r);return OceanEventGameplay.Result.HANDLED;
         }
         if(type==79 && op==OceanEventDefinition.Operation.DECODE) {
             if(!p.blockPosition().closerThan(center(r),8) || !aligned(p.getYRot(),center(r),OceanEventGameplay.node(r,1))) {p.displayClientMessage(text("align_start"),true);return OceanEventGameplay.Result.REJECT;}
@@ -347,13 +383,22 @@ public final class OceanEventObjectives {
     static boolean aligned(float yaw,BlockPos from,BlockPos to) {
         double bearing=(yaw+180+360)%360,delta=Math.abs(bearing-heading(from,to));return Math.min(delta,360-delta)<=25;
     }
+    public static boolean validJob(ServerPlayer p,CompoundTag r,OceanEventDefinition.Operation op) {
+        int type=r.getInt("type");
+        if(type==13 && op==OceanEventDefinition.Operation.REPAIR) return !findPaddle(p,r).isEmpty();
+        return !Set.of(27,53,70).contains(type) || op!=OceanEventDefinition.Operation.SALVAGE || p.isInWater();
+    }
     public static boolean ready(ServerLevel l,ServerPlayer p,CompoundTag r,OceanEventDefinition.Operation op,long now) {
         if(r.getInt("type")==15 && op==OceanEventDefinition.Operation.REPAIR && !r.getBoolean("partial") && !r.getBoolean("escortDone")) {
+            if(!r.getBoolean("routeAvailable")) {r.putBoolean("partial",true);return true;}
             r.putBoolean("fixed",true);r.putLong("jobEnd",now+20);return false;
         }
         return true;
     }
     public static void complete(ServerLevel l,ServerPlayer p,CompoundTag r,OceanEventDefinition d,OceanEventDefinition.Step step,long now) {
+        if(d.id()==13 && step.operation()==OceanEventDefinition.Operation.REPAIR) {findPaddle(p,r).shrink(1);r.putBoolean("paddleInstalled",true);r.putBoolean("fixed",true);}
+        if(d.id()==50 && step.operation()==OceanEventDefinition.Operation.TRACE) r.putBoolean("stashFound",true);
+        if(d.id()==70 && step.operation()==OceanEventDefinition.Operation.SALVAGE) r.putBoolean("innerCargo",true);
         if(d.id()==70 && step.operation()==OceanEventDefinition.Operation.NAVIGATE && !r.getBoolean("outerGathered")) {
             OceanEventGameplay.give(p,new ItemStack(Items.COD,2));r.putBoolean("outerGathered",true);
         }
@@ -383,7 +428,7 @@ public final class OceanEventObjectives {
         if(type==99) text.append(text("distress_hint"));
         if(type==47) text.append(text("rivalry_hint"));
         if(type==48) text.append(text("blockade_hint"));
-        if(type==50) text.append(text("guide_hint"));
+        if(type==50) {var stash=extraPosition(r,4);text.append(text("guide_hint"));if(r.getBoolean("guideOffCourse")) text.append(text("reverse_route",stash.getX(),stash.getZ()));}
         if(type==53) text.append(text("ambush_hint"));
         if(type==60) text.append(text("contract_hint",r.getInt("targetIdentity")));
         if(type==68) text.append(text("predator_hint"));

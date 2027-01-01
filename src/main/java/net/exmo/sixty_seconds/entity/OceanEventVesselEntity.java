@@ -20,15 +20,22 @@ public final class OceanEventVesselEntity extends Boat {
     private static final EntityDataAccessor<Integer> STEP=SynchedEntityData.defineId(OceanEventVesselEntity.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> PRESSURE=SynchedEntityData.defineId(OceanEventVesselEntity.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> MECHANISM=SynchedEntityData.defineId(OceanEventVesselEntity.class,EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> NODE=SynchedEntityData.defineId(OceanEventVesselEntity.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> SIGNAL=SynchedEntityData.defineId(OceanEventVesselEntity.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> SIGNAL_CLOCK=SynchedEntityData.defineId(OceanEventVesselEntity.class,EntityDataSerializers.LONG);
     private UUID event; private int node; private double waterY;
     public OceanEventVesselEntity(EntityType<? extends Boat> type,Level level) {super(type,level);}
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder); builder.define(KIND,0);builder.define(HEALTH,80);builder.define(ACTIVE,false);
         builder.define(STEP,0);builder.define(PRESSURE,3);builder.define(MECHANISM,0F);
+        builder.define(NODE,0);builder.define(SIGNAL,-1);builder.define(SIGNAL_CLOCK,0L);
     }
     public OceanSceneKind sceneKind() {return OceanSceneKind.values()[Math.floorMod(entityData.get(KIND),OceanSceneKind.values().length)];}
     public UUID eventId() {return event;}
-    public int node() {return node;}
+    public int node() {return entityData.get(NODE);}
+    public void setSignal(boolean real,long clockOffset) {entityData.set(SIGNAL,real?1:0);entityData.set(SIGNAL_CLOCK,clockOffset);}
+    public void setWorkLight(boolean on) {entityData.set(SIGNAL,on?2:-1);}
+    public boolean signalOn() {return entityData.get(SIGNAL)==2 || entityData.get(SIGNAL)>=0 && OceanSignalPattern.flash(level().getGameTime()+entityData.get(SIGNAL_CLOCK),entityData.get(SIGNAL)==1);}
     public int engineHealth() {return entityData.get(HEALTH);}
     public boolean raider() {return entityData.get(ACTIVE);}
     public void setRaider(boolean value) {entityData.set(ACTIVE,value);}
@@ -67,6 +74,7 @@ public final class OceanEventVesselEntity extends Boat {
     }
     public void configure(UUID event,int node,OceanSceneKind kind,double waterY) {
         this.event=event;this.node=node;this.waterY=waterY; entityData.set(KIND,kind.ordinal());refreshDimensions();
+        entityData.set(NODE,node);
         getPersistentData().putUUID(OceanEventDirector.EVENT,event);
         setNoGravity(true);
     }
@@ -142,6 +150,7 @@ public final class OceanEventVesselEntity extends Boat {
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);event=tag.hasUUID("60sSeaEvent")?tag.getUUID("60sSeaEvent"):null;
         node=tag.getInt("60sSeaNode");waterY=tag.getDouble("60sSeaY");
+        entityData.set(NODE,node);
         entityData.set(STEP,tag.getInt("60sObjectiveStep"));entityData.set(PRESSURE,tag.getInt("60sPressure"));entityData.set(MECHANISM,tag.getFloat("60sMechanism"));
         entityData.set(KIND,OceanSceneKind.from(tag.getString("60sSeaScene")).ordinal());
         entityData.set(HEALTH,tag.contains("60sSeaHealth")?tag.getInt("60sSeaHealth"):80);setRaider(tag.getBoolean("60sSeaRaider"));

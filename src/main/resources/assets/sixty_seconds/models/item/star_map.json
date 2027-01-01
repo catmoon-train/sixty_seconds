@@ -2,5 +2,13 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "sixty_seconds:item/star_map"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "sixty_seconds:ocean_radar": 1
+      },
+      "model": "sixty_seconds:item/sea_chart"
+    }
+  ]
 }

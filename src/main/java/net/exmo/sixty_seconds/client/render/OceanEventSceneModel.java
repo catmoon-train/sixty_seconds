@@ -8,7 +8,7 @@ import com.mojang.blaze3d.vertex.*;
 
 /** 连续截面船壳与分件上层结构；二十种场景共用有限材质图集。 */
 public final class OceanEventSceneModel extends EntityModel<OceanEventVesselEntity> {
-    private final ModelPart root,detail; private final boolean ship;
+    private final ModelPart root,detail; private final boolean ship;private boolean signalOn;
     private static final RescueBoatHull HULL=new RescueBoatHull();
     public OceanEventSceneModel(ModelPart root,boolean ship) {this.root=root;this.ship=ship;detail=root.getChild("detail");}
     public ModelPart root() {return root;}
@@ -175,6 +175,23 @@ public final class OceanEventSceneModel extends EntityModel<OceanEventVesselEnti
                 }
             }
         } else switch(kind) {
+            case ARROW -> {
+                b.buoy(true);
+                b.beam(14,0,36,8,0,36,-13,1.6F);
+                b.beam(14,0,36,-13,-6,36,-6,1.6F);
+                b.beam(14,0,36,-13,6,36,-6,1.6F);
+                b.fine(true);b.box(4,0,35,0,2,.5F,16);b.fine(false);
+            }
+            case CARCASS -> {
+                b.beam(0,0,3,-28,0,3,28,2);
+                for(int z=-20;z<=20;z+=8) for(int s:new int[]{-1,1}) {
+                    b.beam(0,0,3,z,s*14,10,z,1.5F);
+                    b.beam(0,s*14,10,z,s*10,23,z,1.3F);
+                    b.fine(true);b.beam(0,s*10,23,z,s*6,27,z,1);b.fine(false);
+                }
+                b.box(1,0,5,-29,11,7,9);b.crate(0,0);
+                b.fine(true);for(int z=-16;z<=16;z+=8) b.box(2,7,2,z,5,1,4);b.fine(false);
+            }
             case BUOY,BEACON -> b.buoy(kind==OceanSceneKind.BEACON);
             case LIFERAFT -> {
                 b.platform();for(int s:new int[]{-1,1}) {b.box(8,s*13,3,0,4,5,27);b.box(8,0,3,s*13,27,5,4);}
@@ -241,6 +258,7 @@ public final class OceanEventSceneModel extends EntityModel<OceanEventVesselEnti
             }
         }
         var mechanism=b.root.addOrReplaceChild("mechanism",CubeListBuilder.create(),PartPose.offset(0,24,0));
+        b.root.addOrReplaceChild("signal",CubeListBuilder.create().texOffs(392,136).addBox(-2,-50,-2,4,4,4),PartPose.offset(0,24,0));
         mechanism.addOrReplaceChild("cargo",CubeListBuilder.create().texOffs(8,8).addBox(-3,-12,-3,6,5,6),PartPose.ZERO);
         mechanism.addOrReplaceChild("valve",CubeListBuilder.create().texOffs(8+4*0,8+128).addBox(-2,-1,-.3F,4,2,.6F),PartPose.offset(0,-8,-5));
         mechanism.addOrReplaceChild("seals",CubeListBuilder.create().texOffs(8+128,8+256)
@@ -248,6 +266,7 @@ public final class OceanEventSceneModel extends EntityModel<OceanEventVesselEnti
         return LayerDefinition.create(b.mesh,512,512);
     }
     public void objectives(OceanEventVesselEntity e) {
+        signalOn=e.signalOn();
         var mechanism=root.getChild("mechanism");
         mechanism.getChild("cargo").y=-e.mechanismOffset()*8;
         mechanism.getChild("valve").zRot=(3-e.pressure())*1.2F;
@@ -261,6 +280,8 @@ public final class OceanEventSceneModel extends EntityModel<OceanEventVesselEnti
     }
     @Override public void setupAnim(OceanEventVesselEntity e,float swing,float amount,float age,float yaw,float pitch) {animate(e.sceneKind(),age);}
     @Override public void renderToBuffer(PoseStack pose,VertexConsumer out,int light,int overlay,int color) {
+        var signal=root.getChild("signal");signal.visible=false;
         root.render(pose,out,light,overlay,color);if(ship) HULL.render(pose,out,light,overlay,color);
+        if(signalOn) {signal.visible=true;signal.render(pose,out,net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,overlay,color);signal.visible=false;}
     }
 }

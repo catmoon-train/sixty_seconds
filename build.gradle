@@ -208,6 +208,8 @@ def handoffChecks = [
         checkApocalypse: 'island.ApocalypseCheck',
         checkOceanEvents: 'logic.OceanEventCheck',
         checkOceanGameplay: 'logic.OceanGameplayCheck',
+        checkOceanObjectives: 'logic.OceanObjectivesCheck',
+        checkMaritimeRadar: 'client.radar.RadarCheck',
         checkOceanEventArt: 'client.render.OceanEventArtCheck',
         checkOceanWeatherVisuals: 'client.weather.OceanWeatherVisualCheck',
         checkVehicles: 'client.render.VehicleModelCheck',

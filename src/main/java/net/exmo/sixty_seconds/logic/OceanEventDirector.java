@@ -123,6 +123,8 @@ public final class OceanEventDirector {
     public static void combatContribution(ServerLevel l,Entity target,ServerPlayer p) {
         if(!target.getPersistentData().hasUUID(EVENT)) return;
         var r=record(l,target.getPersistentData().getUUID(EVENT));
+        if(r.getInt("type")==47 && r.getBoolean("rivalryAccepted") && target instanceof SixtySecondsNpcEntity npc
+                && npc.getPersistentData().getInt("60sFaction")==r.getInt("alliedFaction")) return;
         if(r.getBoolean("combat") && (r.getCompound("entities").hasUUID("enemy/"+target.getUUID()) || target instanceof OceanEventVesselEntity vessel && vessel.raider()))
             contribute(r,teamKey(p),"combat/"+target.getUUID(),3);
     }
@@ -222,7 +224,7 @@ public final class OceanEventDirector {
         r.put("teams",new CompoundTag());r.put("entities",new CompoundTag());
         table(level,"active").put(id.toString(),r);
         // 先生成场景，再消耗额度；失败只退避。
-        var scene=spawnScene(level,id,r,OceanSceneKind.from(def.scene()),Set.of(18,34).contains(def.id())?spot.below(3):spot,0,false);
+        var scene=spawnScene(level,id,r,def.id()==79?OceanSceneKind.ARROW:OceanSceneKind.from(def.scene()),Set.of(18,34).contains(def.id())?spot.below(3):spot,0,false);
         if(scene==null) {table(level,"active").remove(id.toString());return null;}
         r.putUUID("primary",scene.getUUID());
         r.putInt("sceneCursor",1);
@@ -281,6 +283,8 @@ public final class OceanEventDirector {
         int n=r.getInt("sceneCursor");if(n<1 || n>2 || !AiWorkBudget.take(l,TickWorkBudget.Work.SUMMON)) return;
         var pos=OceanEventGameplay.node(r,n);int type=r.getInt("type");
         var kind=type==23?OceanSceneKind.MERCHANT:type==48?OceanSceneKind.MINE:OceanSceneKind.BEACON;
+        if(type==79) kind=OceanSceneKind.ARROW;
+        if(type==15 && n==1) kind=OceanSceneKind.FLOTSAM;
         if(type==33 && n==1) kind=OceanSceneKind.WORKBOAT;
         if(type==2 && n==2) {pos=pos.below(5);kind=OceanSceneKind.WRECK;}
         var scene=l.hasChunkAt(pos) && l.getFluidState(pos).is(FluidTags.WATER) ? spawnScene(l,id,r,kind,pos,n,false):null;
@@ -397,8 +401,11 @@ public final class OceanEventDirector {
             cancelEscrow(table(l,"refunds"),r);return;
         }
         var d=OceanEventDefinition.get(r.getInt("type"));var op=d.steps().get(r.getInt("step")).operation();
+        if(!OceanEventObjectives.validJob(p,r,op)) {
+            cancelEscrow(table(l,"refunds"),r);return;
+        }
         if(!OceanEventObjectives.ready(l,p,r,op,now)) return;
-        contribute(r,teamKey(p),"step/"+r.getInt("step"),1);
+        contribute(r,teamKey(p),"step/"+r.getInt("step"),d.id()==27?r.getInt("jobContribution"):1);
         OceanEventGameplay.complete(l,p,r,d,d.steps().get(r.getInt("step")),now);
         if(op==OceanEventDefinition.Operation.SHUTDOWN) r.putBoolean("weatherStopped",true);
         if(op==OceanEventDefinition.Operation.RESCUE) {
@@ -414,8 +421,9 @@ public final class OceanEventDirector {
         if(r.getBoolean("bossRequested")) {OceanEventGameplay.tickBoss(l,id,r);return;}
         if(r.getInt("arrivals")>0) {arrivals(l,id,r);return;}
         var d=OceanEventDefinition.get(r.getInt("type"));int alive=0;var entities=r.getCompound("entities");
-        for(String key:entities.getAllKeys()) if(key.startsWith("enemy/")) {
+        for(String key:List.copyOf(entities.getAllKeys())) if(key.startsWith("enemy/")) {
             var e=l.getEntity(entities.getUUID(key));if(e instanceof net.minecraft.world.entity.LivingEntity living && living.isAlive()) alive++;
+            else if(e instanceof LivingEntity) {OceanEventObjectives.contractKilled(l,e,r);entities.remove(key);}
             else if(e==null) alive++; // 未加载不当作被击败，防止跨区块反复补刷。
         }
         if(r.getBoolean("rivalryEnded") || r.getBoolean("escaped")) {
@@ -433,7 +441,7 @@ public final class OceanEventDirector {
         if(!r.getBoolean("waveWarned")) {
             r.putBoolean("waveWarned",true);r.putLong("nextWave",now+160);
             for(var p:l.players()) if(participating(r,p)) p.displayClientMessage(Component.translatable(
-                    d.id()==58 || d.id()==59?"sea.ui.infected_warning":"sea.ui.wave_warning",r.getInt("wave")+1),false);
+                    d.id()==53?"sea.branch.ambush_warning":d.id()==58 || d.id()==59?"sea.ui.infected_warning":"sea.ui.wave_warning",r.getInt("wave")+1),false);
             return;
         }
         if(!AiWorkBudget.take(l,TickWorkBudget.Work.SUMMON)) return;

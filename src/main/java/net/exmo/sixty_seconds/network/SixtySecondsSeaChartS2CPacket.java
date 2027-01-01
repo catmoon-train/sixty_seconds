@@ -10,6 +10,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.resources.ResourceLocation;
 import net.exmo.sixty_seconds.SixtySeconds;
 
 import java.util.ArrayList;
@@ -35,13 +36,23 @@ public record SixtySecondsSeaChartS2CPacket(boolean enabled, boolean openScreen,
     public SixtySecondsSeaChartS2CPacket {
         if(islands.size()>MAX_ISLANDS || terrainVersion<0 || terrainVersion>net.exmo.sixty_seconds.island.SixtySecondsOceanWorldGen.CURRENT_VERSION)
             throw new IllegalArgumentException("Invalid radar metadata");
+        if(seaY < -2048 || seaY > 2048 || seaChartRadius<0 || seaChartRadius>30_000_000
+                || dimension==null || dimension.length()>128 || ResourceLocation.tryParse(dimension)==null)
+            throw new IllegalArgumentException("Invalid radar bounds");
         islands=List.copyOf(islands);
     }
 
     /** 单岛条目：locked（未解锁）条目在客户端画成迷雾「未知海域」。typeOrd -1=旧存档无类型。 */
     public record Entry(int id, int level, int namePrefix, int nameSuffix, int centerX, int centerZ,
             int radius, long seed, boolean unlocked, boolean visited, int typeOrd, boolean evacuation,
-            boolean hardcore) {
+            boolean hardcore,int evacNameIndex) {
+        public Entry(int id,int level,int namePrefix,int nameSuffix,int centerX,int centerZ,int radius,long seed,boolean unlocked,boolean visited,int typeOrd,boolean evacuation,boolean hardcore) {
+            this(id,level,namePrefix,nameSuffix,centerX,centerZ,radius,seed,unlocked,visited,typeOrd,evacuation,hardcore,0);
+        }
+        public Entry {
+            if(radius<1 || radius>4096 || level<1 || level>5 || Math.abs((long)centerX)>30_000_000
+                    || Math.abs((long)centerZ)>30_000_000 || evacNameIndex<0 || evacNameIndex>=SixtySecondsIsland.EVAC_NAME_COUNT) throw new IllegalArgumentException("Invalid radar island");
+        }
         public SixtySecondsIsland.Type type() {
             SixtySecondsIsland.Type[] values = SixtySecondsIsland.Type.values();
             return typeOrd >= 0 && typeOrd < values.length ? values[typeOrd] : null;
@@ -73,6 +84,7 @@ public record SixtySecondsSeaChartS2CPacket(boolean enabled, boolean openScreen,
                     buf.writeVarInt(entry.typeOrd());
                     buf.writeBoolean(entry.evacuation());
                     buf.writeBoolean(entry.hardcore());
+                    buf.writeVarInt(entry.evacNameIndex());
                 }
                 buf.writeBoolean(packet.shaped());
                 buf.writeVarInt(packet.terrainVersion());buf.writeUtf(packet.dimension(),128);
@@ -89,7 +101,7 @@ public record SixtySecondsSeaChartS2CPacket(boolean enabled, boolean openScreen,
                     islands.add(new Entry(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                             buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                             buf.readLong(), buf.readBoolean(),                             buf.readBoolean(), buf.readVarInt(),
-                            buf.readBoolean(), buf.readBoolean()));
+                            buf.readBoolean(), buf.readBoolean(),buf.readVarInt()));
                 }
                 return new SixtySecondsSeaChartS2CPacket(enabled, openScreen, teleportAllowed, seaY,
                         seaChartRadius, islands, buf.readBoolean(),buf.readVarInt(),buf.readUtf(128));
@@ -121,7 +133,7 @@ public record SixtySecondsSeaChartS2CPacket(boolean enabled, boolean openScreen,
                     visited != null && visited.contains(island.id),
                     island.type == null ? -1 : island.type.ordinal(),
                     island.isEvacuation || island.type == SixtySecondsIsland.Type.EVACUATION,
-                    island.hardcore));
+                    island.hardcore,Math.floorMod(island.evacNameIndex,SixtySecondsIsland.EVAC_NAME_COUNT)));
         }
         // 创造/旁观不受 sea_teleport 开关限制；海洋维度内扬帆/返航总是可用
         boolean teleportAllowed = seeAll || ocean || SixtySecondsIslands.teleportAllowed(level);

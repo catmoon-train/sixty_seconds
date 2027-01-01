@@ -55,21 +55,26 @@ final class OceanRuinPlanner {
             if(!entry.getKey().world.equals(world)) continue;
             for(var plan:entry.getValue()) {
                 int t=plan.template();
-                boolean match=switch(event) {
-                    case 73 -> t>=330 && t<=332 || t==5;
-                    case 74 -> ApocalypseSites.friendly(t);
-                    case 38 -> t==304 || t==315;
-                    default -> true;
-                };
+                boolean match=informationTemplate(event,t,false);
                 double d=plan.origin().distSqr(from);if(match && d<distance) {best=plan.entrance();distance=d;}
             }
         }
         for(var entry:SEABED.asMap().entrySet()) if(entry.getKey().world.equals(world) && entry.getValue().isPresent()) {
             var plan=entry.getValue().get();
-            boolean match=switch(event) {case 67 -> true;case 38 -> plan.template()==CoastalSites.STATION;default -> false;};
+            boolean match=informationTemplate(event,plan.template(),true);
             double d=plan.origin().distSqr(from);if(match && d<distance) {best=plan.entrance();distance=d;}
         }
         return best;
+    }
+    static boolean informationTemplate(int event,int template,boolean seabed) {
+        return switch(event) {
+            case 73 -> !seabed && (template>=330 && template<=332 || template==5);
+            case 74 -> !seabed && ApocalypseSites.friendly(template);
+            case 38 -> seabed?template==CoastalSites.STATION:template==304 || template==315;
+            case 67 -> seabed;
+            case 24,30,35,72 -> true;
+            default -> false;
+        };
     }
 
     static List<RuinPlan> sites(SixtySecondsIsland island, OceanGeneration world) {

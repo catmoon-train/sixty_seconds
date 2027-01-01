@@ -63,6 +63,7 @@ public final class OceanPirateTactics {
             }
             if(r.getBoolean("rivalryAccepted") && t.getInt("60sFaction")==r.getInt("alliedFaction")) {npc.setTarget(null);return true;}
         }
+        if(r.getInt("type")==47 && r.getBoolean("rivalryAccepted") && t.getInt("60sFaction")==r.getInt("alliedFaction")) {npc.setTarget(null);return true;}
         if(npc.getHealth()<npc.getMaxHealth()*.25 && npc.pirateRole()==PirateRole.SCAVENGER) {
             if(npc.getTarget()!=null) {
                 Vec3 away=npc.position().subtract(npc.getTarget().position()).normalize().scale(8).add(npc.position());

@@ -23,6 +23,7 @@ public final class SixtySecondsClientSeaChart {
 
     /** 网络接收（主线程）。 */
     public static void accept(SixtySecondsSeaChartS2CPacket packet) {
+        if(data!=null && !data.dimension().equals(packet.dimension())) {positions=null;SeaChartFullScreen.cachedArrivalPos=null;}
         data = packet;
         if(Minecraft.getInstance().screen instanceof SeaChartFullScreen radar) {radar.refresh(packet);return;}
         if (packet.openScreen()) {
