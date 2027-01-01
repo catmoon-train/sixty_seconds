@@ -1338,13 +1338,13 @@ public final class SixtySecondsIslands {
             if (loaded.terrainVersion > SixtySecondsOceanWorldGen.CURRENT_VERSION || loaded.terrainVersion < 0)
                 throw new AtomicFileStore.UnsupportedFormatException("Unsupported terrain version " + loaded.terrainVersion);
             if (loaded != null) {
-                data.save.terrainVersion = loaded.terrainVersion;
+                data.save.terrainVersion = SixtySecondsOceanWorldGen.CURRENT_VERSION;
                 data.save.oceanSeaY = loaded.oceanSeaY;
                 data.save.evacuationChance = loaded.evacuationChance;
                 data.save.enabled = loaded.enabled;
                 data.save.islands = loaded.islands != null ? loaded.islands : new ArrayList<>();
                 data.save.knownSites=loaded.knownSites;data.save.surveyedChunks=loaded.surveyedChunks;
-                for (var island : data.save.islands) island.applyTerrainVersion(loaded.terrainVersion);
+                for (var island : data.save.islands) island.applyTerrainVersion(SixtySecondsOceanWorldGen.CURRENT_VERSION);
                 data.migrateAfterLoad = legacy;
             }
         } catch (IOException | RuntimeException e) {

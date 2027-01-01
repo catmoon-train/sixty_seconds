@@ -265,7 +265,7 @@ public final class SixtySecondsRuins {
     /** Area-based districts and scattered salvage share the ordinary placement and access validation. */
     private static List<RuinPlan> populatedSettlement(SixtySecondsIsland island,IntBinaryOperator terrain,
                                                       OceanGeneration world,List<RuinPlan> plans) {
-        int target=Math.clamp((int)(Math.PI*island.radius*island.radius/9000)+island.level*2,5,36);
+        int target=Math.max(5,(int)(Math.PI*island.radius*island.radius/16000)+island.level*2);
         if(island.type!=null && !ApocalypseSites.special(island))
             tryPlan(island,terrain,plans,100+island.type.ordinal(),false,false,false,world.version());
         int[] preferred=PREFERRED.getOrDefault(island.type,SMALL_SITES);
@@ -274,7 +274,7 @@ public final class SixtySecondsRuins {
             if(t==39 || plans.stream().anyMatch(p->p.template()==t)) continue;
             tryPlan(island,terrain,plans,t,false,false,false,world.version());
         }
-        for(int n=0;n<48 && plans.size()<target;n++)
+        for(int n=0;n<Math.max(48,target*3) && plans.size()<target;n++)
             tryPlan(island,terrain,plans,400+n,false,false,false,world.version());
         return List.copyOf(plans);
     }
@@ -379,97 +379,14 @@ public final class SixtySecondsRuins {
     }
 
     static RuinPlan.Layout layout(int template, long seed, int level, boolean objective, int version) {
-        if(version>=10 && template>=400 && template<448) return IslandOutposts.layout(template-400,seed,level);
-        if (version >= 9 && template >= 300) return ApocalypseSites.layout(template, seed,version>=10);
-        if (version >= 8 && template >= 200 && template <= 202) return WastelandSmallSites.common(template - 200, seed, false);
-        if (template >= 100) {
-            if (version >= 8) return WastelandSmallSites.land(SixtySecondsIsland.Type.values()[template - 100], seed);
-            var theme = ExpeditionTheme.localTheme(SixtySecondsIsland.Type.values()[template - 100]);
-            return ExpeditionLayout.remnant(theme == null ? ExpeditionTheme.RADAR : theme, seed, false);
-        }
-        if (template == CoastalSites.POST) return CoastalSites.post(seed, level);
-        RuinPlan.Layout layout = new RuinPlan.Layout();
-        if (hasPier(template)) layout.allowPier();
-        if (version >= 6 && (template == 19 || template == 27)) {
-            // 旧式风暴避难所是竖坑，木刺坑底也无法爬出。v6 均改成有台阶的封底空间。
-            int depth = template == 19 ? 5 : 3;
-            int rear = -depth - 4;
-            for (int x = -3; x <= 3; x++) for (int z = rear; z <= 1; z++) {
-                boolean edge = Math.abs(x) == 3 || z == rear || z == 1;
-                for (int y = -depth - 1; y <= -1; y++) {
-                    boolean solid = edge || y == -depth - 1 || (template == 19 && y == -1);
-                    layout.set(new BlockPos(x, y, z), (solid ? Blocks.STONE_BRICKS : Blocks.AIR).defaultBlockState());
-                }
-            }
-            for (int n = 0; n < depth; n++) for (int x = -1; x <= 1; x++) {
-                for (int y = -n; y <= 1; y++) layout.set(new BlockPos(x, y, -n), Blocks.AIR.defaultBlockState());
-                layout.step(new BlockPos(x, -n - 1, -n), net.minecraft.core.Direction.SOUTH);
-            }
-            for (int side : new int[]{-2, 2}) {
-                layout.set(new BlockPos(side, -depth, rear + 1), Blocks.SHROOMLIGHT.defaultBlockState());
-                for (int y = 0; y <= (template == 19 ? 3 : 0); y++) layout.set(new BlockPos(side, y, 0),
-                        (template == 19 ? Blocks.IRON_BLOCK : Blocks.OAK_FENCE).defaultBlockState());
-            }
-            if (template == 19) {
-                for (int x = -2; x <= 2; x++) layout.set(new BlockPos(x, 3, 0), Blocks.IRON_BLOCK.defaultBlockState());
-                layout.stock(1, -depth, rear + 1, new RuinPlan.Supply(false, false, false, "tool"));
-                return layout;
-            }
-        } else {
-            build(layout, template, BlockPos.ZERO, RandomSource.create(seed ^ 0xB01DL), level);
-            if (version >= 6 && template == 6) {
-                for (int x = -1; x <= 1; x++) {
-                    layout.set(new BlockPos(x, 0, 7), Blocks.AIR.defaultBlockState());
-                    layout.step(new BlockPos(x, -1, 5), net.minecraft.core.Direction.SOUTH);
-                }
-            }
-            if (version >= 6 && template == 28) {
-                for (int y = 0; y < 3; y++) for (int z : new int[]{-2, 2})
-                    layout.set(new BlockPos(0, y, z), Blocks.AIR.defaultBlockState());
-            }
-        }
-        if (version >= 8) WastelandSmallSites.weather(layout, seed);
-        if (objective && level <= 2) {
-            if (template == 13) {
-                // 烽火台下的红白救援标志。
-                for (int x = -1; x <= 1; x++) for (int y = 0; y <= 2; y++) {
-                    layout.set(new BlockPos(x, y, -1), (x == 0 || y == 1 ? Blocks.RED_CONCRETE : Blocks.WHITE_CONCRETE).defaultBlockState());
-                }
-            } else if (template == 7 || template == 16) {
-                // 留在交易点的遮阳棚和柜台，正中留出两格通道。
-                int z = layout.front();
-                for (int x : new int[]{-2, 2}) for (int y = 0; y < 3; y++) {
-                    layout.set(new BlockPos(x, y, z), Blocks.OAK_LOG.defaultBlockState());
-                }
-                for (int x = -2; x <= 2; x++) {
-                    layout.set(new BlockPos(x, 3, z), (x % 2 == 0 ? Blocks.YELLOW_WOOL : Blocks.WHITE_WOOL).defaultBlockState());
-                }
-                layout.set(new BlockPos(-1, 0, z), Blocks.BARREL.defaultBlockState());
-            }
-        }
-        RandomSource loot = RandomSource.create(seed ^ 0xB0A5L);
-        if (template == 10) {
-            layout.stock(-2, -2, new RuinPlan.Supply(false, false, false, "tool"));
-        } else if (objective || loot.nextFloat() < SixtySecondsBalance.SUPPLY_BOX_DENSITY) {
-            int z = layout.front() + 1;
-            layout.set(new BlockPos(2, -1, z), Blocks.OAK_PLANKS.defaultBlockState());
-            if (objective && level <= 2) {
-                String category = switch (template) {
-                    case 13, 15 -> "medicine";
-                    case 7, 12, 16 -> "food";
-                    case 3 -> "material";
-                    default -> "tool";
-                };
-                layout.stock(2, z, new RuinPlan.Supply(false, false, false, category));
-                return layout;
-            }
-            boolean advanced = loot.nextFloat() < SixtySecondsBalance.SUPPLY_BOX_ADVANCED_PER_LEVEL * level;
-            boolean random = loot.nextFloat() < SixtySecondsBalance.SUPPLY_BOX_RANDOM_RATE;
-            boolean locked = !random && loot.nextFloat() < SixtySecondsBalance.SUPPLY_BOX_LOCK_RATE;
-            layout.stock(2, z, new RuinPlan.Supply(advanced, !advanced && random, locked,
-                    loot.nextBoolean() ? "material" : "tool"));
-        }
-        return layout;
+        if(template>=0 && template<40) return IslandBlueprints.template("ruin",template,false);
+        if(template==CoastalSites.POST) return IslandBlueprints.load("coastal/post",false);
+        if(template>=100 && template<100+SixtySecondsIsland.Type.values().length)
+            return IslandBlueprints.load("small/"+SixtySecondsIsland.Type.values()[template-100].name().toLowerCase(java.util.Locale.ROOT),false);
+        if(template>=200 && template<=202) return IslandBlueprints.template("common",template-200,false);
+        if(template>=400 && template<10_000) return IslandOutposts.layout(template-400,seed,level);
+        if(template>=300) return ApocalypseSites.layout(template,seed);
+        throw new IllegalArgumentException("Unknown island structure "+template);
     }
 
     /** 从 allowed 模板池随机取一个尚未使用的模板；用尽返回 -1。 */

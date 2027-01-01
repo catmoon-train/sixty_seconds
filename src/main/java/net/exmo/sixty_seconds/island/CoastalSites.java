@@ -159,8 +159,9 @@ final class CoastalSites {
     static RuinPlan station(OceanSeabedRuins.Placement site, Rotation rotation, OceanGeneration world,
                             java.util.function.IntBinaryOperator height) {
         var build = new CoastalSites();
-        build.buildStation(site.seed);
-        var plan = build.layout.fit(RuinPlan.SiteKey.seabed(site.centerX, site.centerZ), STATION, site.seed,
+        if(world.version()<10) build.buildStation(site.seed);
+        var architecture=world.version()>=10?IslandBlueprints.load("coastal/station",true):build.layout;
+        var plan = architecture.fit(RuinPlan.SiteKey.seabed(site.centerX, site.centerZ), STATION, site.seed,
                 rotation, site.centerX, site.centerZ, height, world.seaY());
         if (plan == null) return null;
         return buoy(plan, world, plan.origin().offset(new BlockPos(-4, 0, 17).rotate(rotation)));

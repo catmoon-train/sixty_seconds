@@ -75,12 +75,16 @@ public final class SixtySecondsOceanFeature extends Feature<NoneFeatureConfigura
         var columns = SixtySecondsIslandGenerator.patch(islands, cx, cz);
         List<RuinPlan> seabed = OceanRuinPlanner.seabed(cx, cz, world);
         List<RuinPlan> land = OceanRuinPlanner.land(cx, cz, islands, world);
+        List<RuinPlan> scattered=new java.util.ArrayList<>();
+        for(var island:islands) for(var find:IslandSupplies.sites(island,world))
+            if(find.bounds().intersects(cx,cz,cx+15,cz+15)) scattered.add(find);
         List<RuinPlan> nature = new java.util.ArrayList<>(OceanLandscapes.seabed(cx, cz, world));
         for (var island : islands) for (var plan : OceanLandscapes.land(island, world))
             if (plan.bounds().intersects(cx, cz, cx + 15, cz + 15)) nature.add(plan);
         BitSet seaMask = new BitSet(256), landMask = new BitSet(256);
         seabed.forEach(plan -> plan.bounds().reserve(seaMask, cx, cz));
         land.forEach(plan -> plan.bounds().reserve(landMask, cx, cz));
+        scattered.forEach(plan -> plan.bounds().reserve(landMask,cx,cz));
         nature.forEach(plan -> plan.bounds().reserve(plan.siteKey().seabed() ? seaMask : landMask, cx, cz));
 
         try (BulkSectionAccess bsa = new BulkSectionAccess(level)) {
@@ -103,6 +107,7 @@ public final class SixtySecondsOceanFeature extends Feature<NoneFeatureConfigura
         seabed.forEach(plan -> plan.writeTo(chunk, world, serverLevel.registryAccess()));
         land.forEach(plan -> plan.writeTo(chunk, world, serverLevel.registryAccess()));
         nature.forEach(plan -> plan.writeTo(chunk, world, serverLevel.registryAccess()));
+        scattered.forEach(plan -> plan.writeTo(chunk,world,serverLevel.registryAccess()));
         SixtySecondsIslands.recordSites(serverLevel,chunk.getPos().toLong(),seabed,land,world);
         OceanWaterQuality.generate(serverLevel, chunk, world);
         var stats = SixtySecondsIslands.get(serverLevel);

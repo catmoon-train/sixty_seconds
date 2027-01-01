@@ -1,0 +1,1493 @@
+[
+  {
+    "key": "ruin/cottage",
+    "name": "cottage",
+    "blocks": 475,
+    "supplies": 2,
+    "materials": 20
+  },
+  {
+    "key": "ruin/watchtower",
+    "name": "watchtower",
+    "blocks": 514,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "ruin/stone_circle",
+    "name": "stone_circle",
+    "blocks": 216,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "ruin/shipwreck",
+    "name": "shipwreck",
+    "blocks": 203,
+    "supplies": 2,
+    "materials": 12
+  },
+  {
+    "key": "ruin/dock",
+    "name": "dock",
+    "blocks": 203,
+    "supplies": 2,
+    "materials": 12
+  },
+  {
+    "key": "ruin/lighthouse",
+    "name": "lighthouse",
+    "blocks": 677,
+    "supplies": 2,
+    "materials": 15
+  },
+  {
+    "key": "ruin/temple",
+    "name": "temple",
+    "blocks": 420,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "ruin/warehouse",
+    "name": "warehouse",
+    "blocks": 258,
+    "supplies": 2,
+    "materials": 15
+  },
+  {
+    "key": "ruin/well_camp",
+    "name": "well_camp",
+    "blocks": 243,
+    "supplies": 2,
+    "materials": 20
+  },
+  {
+    "key": "ruin/graveyard",
+    "name": "graveyard",
+    "blocks": 253,
+    "supplies": 2,
+    "materials": 12
+  },
+  {
+    "key": "ruin/outpost",
+    "name": "outpost",
+    "blocks": 198,
+    "supplies": 2,
+    "materials": 9
+  },
+  {
+    "key": "ruin/chapel",
+    "name": "chapel",
+    "blocks": 420,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "ruin/fisherman_hut",
+    "name": "fisherman_hut",
+    "blocks": 203,
+    "supplies": 2,
+    "materials": 12
+  },
+  {
+    "key": "ruin/signal_beacon",
+    "name": "signal_beacon",
+    "blocks": 242,
+    "supplies": 2,
+    "materials": 16
+  },
+  {
+    "key": "ruin/mine_entrance",
+    "name": "mine_entrance",
+    "blocks": 231,
+    "supplies": 2,
+    "materials": 15
+  },
+  {
+    "key": "ruin/lifeboat",
+    "name": "lifeboat",
+    "blocks": 203,
+    "supplies": 2,
+    "materials": 12
+  },
+  {
+    "key": "ruin/drying_camp",
+    "name": "drying_camp",
+    "blocks": 223,
+    "supplies": 2,
+    "materials": 17
+  },
+  {
+    "key": "ruin/overgrown_statue",
+    "name": "overgrown_statue",
+    "blocks": 247,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "ruin/collapsed_bridge",
+    "name": "collapsed_bridge",
+    "blocks": 338,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "ruin/storm_shelter",
+    "name": "storm_shelter",
+    "blocks": 539,
+    "supplies": 2,
+    "materials": 24
+  },
+  {
+    "key": "ruin/greenhouse",
+    "name": "greenhouse",
+    "blocks": 420,
+    "supplies": 2,
+    "materials": 17
+  },
+  {
+    "key": "ruin/pirate_cache",
+    "name": "pirate_cache",
+    "blocks": 215,
+    "supplies": 3,
+    "materials": 13
+  },
+  {
+    "key": "ruin/totem",
+    "name": "totem",
+    "blocks": 199,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "ruin/campfire",
+    "name": "campfire",
+    "blocks": 189,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "ruin/windmill",
+    "name": "windmill",
+    "blocks": 765,
+    "supplies": 2,
+    "materials": 24
+  },
+  {
+    "key": "ruin/stone_arch",
+    "name": "stone_arch",
+    "blocks": 199,
+    "supplies": 2,
+    "materials": 11
+  },
+  {
+    "key": "ruin/bone_pile",
+    "name": "bone_pile",
+    "blocks": 219,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "ruin/pit_trap",
+    "name": "pit_trap",
+    "blocks": 282,
+    "supplies": 2,
+    "materials": 11
+  },
+  {
+    "key": "ruin/sunken_bell",
+    "name": "sunken_bell",
+    "blocks": 674,
+    "supplies": 2,
+    "materials": 17
+  },
+  {
+    "key": "ruin/oil_rig",
+    "name": "oil_rig",
+    "blocks": 351,
+    "supplies": 2,
+    "materials": 17
+  },
+  {
+    "key": "ruin/gallows",
+    "name": "gallows",
+    "blocks": 209,
+    "supplies": 2,
+    "materials": 16
+  },
+  {
+    "key": "ruin/ice_altar",
+    "name": "ice_altar",
+    "blocks": 268,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "ruin/obsidian_forge",
+    "name": "obsidian_forge",
+    "blocks": 202,
+    "supplies": 2,
+    "materials": 12
+  },
+  {
+    "key": "ruin/coral_arch",
+    "name": "coral_arch",
+    "blocks": 199,
+    "supplies": 2,
+    "materials": 12
+  },
+  {
+    "key": "ruin/crystal_spires",
+    "name": "crystal_spires",
+    "blocks": 360,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "ruin/sacrificial_altar",
+    "name": "sacrificial_altar",
+    "blocks": 245,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "ruin/catapult",
+    "name": "catapult",
+    "blocks": 239,
+    "supplies": 2,
+    "materials": 17
+  },
+  {
+    "key": "ruin/sailmaker",
+    "name": "sailmaker",
+    "blocks": 224,
+    "supplies": 2,
+    "materials": 15
+  },
+  {
+    "key": "ruin/fungus_grove",
+    "name": "fungus_grove",
+    "blocks": 485,
+    "supplies": 2,
+    "materials": 19
+  },
+  {
+    "key": "ruin/sculk_shrine",
+    "name": "sculk_shrine",
+    "blocks": 221,
+    "supplies": 2,
+    "materials": 15
+  },
+  {
+    "key": "small/tropical",
+    "name": "tropical",
+    "blocks": 367,
+    "supplies": 2,
+    "materials": 18
+  },
+  {
+    "key": "small/marsh",
+    "name": "marsh",
+    "blocks": 399,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "small/volcanic",
+    "name": "volcanic",
+    "blocks": 202,
+    "supplies": 2,
+    "materials": 11
+  },
+  {
+    "key": "small/coral",
+    "name": "coral",
+    "blocks": 204,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "small/frost",
+    "name": "frost",
+    "blocks": 189,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "small/plateau",
+    "name": "plateau",
+    "blocks": 223,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "small/jungle",
+    "name": "jungle",
+    "blocks": 421,
+    "supplies": 2,
+    "materials": 17
+  },
+  {
+    "key": "small/barren",
+    "name": "barren",
+    "blocks": 399,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "small/ruins",
+    "name": "ruins",
+    "blocks": 421,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "small/quarantine",
+    "name": "quarantine",
+    "blocks": 468,
+    "supplies": 2,
+    "materials": 21
+  },
+  {
+    "key": "small/oil",
+    "name": "oil",
+    "blocks": 399,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "small/military",
+    "name": "military",
+    "blocks": 200,
+    "supplies": 2,
+    "materials": 10
+  },
+  {
+    "key": "small/abyss",
+    "name": "abyss",
+    "blocks": 223,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "small/inferno",
+    "name": "inferno",
+    "blocks": 202,
+    "supplies": 2,
+    "materials": 11
+  },
+  {
+    "key": "small/forsaken",
+    "name": "forsaken",
+    "blocks": 189,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "small/crystal",
+    "name": "crystal",
+    "blocks": 223,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "small/swamp",
+    "name": "swamp",
+    "blocks": 399,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "small/mesa",
+    "name": "mesa",
+    "blocks": 192,
+    "supplies": 2,
+    "materials": 16
+  },
+  {
+    "key": "small/ashen",
+    "name": "ashen",
+    "blocks": 202,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "small/sculk",
+    "name": "sculk",
+    "blocks": 180,
+    "supplies": 2,
+    "materials": 12
+  },
+  {
+    "key": "small/diamond",
+    "name": "diamond",
+    "blocks": 192,
+    "supplies": 2,
+    "materials": 17
+  },
+  {
+    "key": "small/salt_dock",
+    "name": "salt_dock",
+    "blocks": 204,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "small/reclaimed_farm",
+    "name": "reclaimed_farm",
+    "blocks": 421,
+    "supplies": 2,
+    "materials": 18
+  },
+  {
+    "key": "small/wind_farm",
+    "name": "wind_farm",
+    "blocks": 223,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "small/quarantine_ship",
+    "name": "quarantine_ship",
+    "blocks": 204,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "small/evacuation",
+    "name": "evacuation",
+    "blocks": 189,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "small/nuclear",
+    "name": "nuclear",
+    "blocks": 223,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "small/sunken_city",
+    "name": "sunken_city",
+    "blocks": 367,
+    "supplies": 2,
+    "materials": 17
+  },
+  {
+    "key": "small/flesh_mountain",
+    "name": "flesh_mountain",
+    "blocks": 180,
+    "supplies": 2,
+    "materials": 12
+  },
+  {
+    "key": "common/filter_stop",
+    "name": "filter_stop",
+    "blocks": 398,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "common/bivouac",
+    "name": "bivouac",
+    "blocks": 189,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "common/salvage_workshop",
+    "name": "salvage_workshop",
+    "blocks": 191,
+    "supplies": 2,
+    "materials": 15
+  },
+  {
+    "key": "expedition/dockyard",
+    "name": "dockyard",
+    "blocks": 2941,
+    "supplies": 14,
+    "materials": 26
+  },
+  {
+    "key": "remnant/dockyard",
+    "name": "dockyard_remnant",
+    "blocks": 398,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "expedition/granary",
+    "name": "granary",
+    "blocks": 2924,
+    "supplies": 18,
+    "materials": 28
+  },
+  {
+    "key": "remnant/granary",
+    "name": "granary_remnant",
+    "blocks": 203,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "expedition/substation",
+    "name": "substation",
+    "blocks": 3099,
+    "supplies": 18,
+    "materials": 24
+  },
+  {
+    "key": "remnant/substation",
+    "name": "substation_remnant",
+    "blocks": 222,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "expedition/triage",
+    "name": "triage",
+    "blocks": 3150,
+    "supplies": 18,
+    "materials": 28
+  },
+  {
+    "key": "remnant/triage",
+    "name": "triage_remnant",
+    "blocks": 193,
+    "supplies": 2,
+    "materials": 16
+  },
+  {
+    "key": "expedition/foundry",
+    "name": "foundry",
+    "blocks": 3059,
+    "supplies": 14,
+    "materials": 26
+  },
+  {
+    "key": "remnant/foundry",
+    "name": "foundry_remnant",
+    "blocks": 366,
+    "supplies": 2,
+    "materials": 17
+  },
+  {
+    "key": "expedition/hospital",
+    "name": "hospital",
+    "blocks": 4066,
+    "supplies": 22,
+    "materials": 27
+  },
+  {
+    "key": "remnant/hospital",
+    "name": "hospital_remnant",
+    "blocks": 189,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "expedition/shelter",
+    "name": "shelter",
+    "blocks": 3150,
+    "supplies": 18,
+    "materials": 29
+  },
+  {
+    "key": "remnant/shelter",
+    "name": "shelter_remnant",
+    "blocks": 423,
+    "supplies": 2,
+    "materials": 17
+  },
+  {
+    "key": "expedition/hotel",
+    "name": "hotel",
+    "blocks": 4066,
+    "supplies": 22,
+    "materials": 29
+  },
+  {
+    "key": "remnant/hotel",
+    "name": "hotel_remnant",
+    "blocks": 467,
+    "supplies": 2,
+    "materials": 20
+  },
+  {
+    "key": "expedition/sluice",
+    "name": "sluice",
+    "blocks": 2467,
+    "supplies": 14,
+    "materials": 26
+  },
+  {
+    "key": "remnant/sluice",
+    "name": "sluice_remnant",
+    "blocks": 179,
+    "supplies": 2,
+    "materials": 11
+  },
+  {
+    "key": "expedition/desal",
+    "name": "desal",
+    "blocks": 2467,
+    "supplies": 14,
+    "materials": 26
+  },
+  {
+    "key": "remnant/desal",
+    "name": "desal_remnant",
+    "blocks": 420,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "expedition/radar",
+    "name": "radar",
+    "blocks": 3099,
+    "supplies": 18,
+    "materials": 24
+  },
+  {
+    "key": "remnant/radar",
+    "name": "radar_remnant",
+    "blocks": 198,
+    "supplies": 2,
+    "materials": 9
+  },
+  {
+    "key": "expedition/nursery",
+    "name": "nursery",
+    "blocks": 2924,
+    "supplies": 18,
+    "materials": 28
+  },
+  {
+    "key": "remnant/nursery",
+    "name": "nursery_remnant",
+    "blocks": 202,
+    "supplies": 2,
+    "materials": 12
+  },
+  {
+    "key": "expedition/reservoir",
+    "name": "reservoir",
+    "blocks": 2467,
+    "supplies": 14,
+    "materials": 26
+  },
+  {
+    "key": "remnant/reservoir",
+    "name": "reservoir_remnant",
+    "blocks": 398,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "expedition/transit",
+    "name": "transit",
+    "blocks": 2941,
+    "supplies": 14,
+    "materials": 27
+  },
+  {
+    "key": "remnant/transit",
+    "name": "transit_remnant",
+    "blocks": 203,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "expedition/ward",
+    "name": "ward",
+    "blocks": 4066,
+    "supplies": 22,
+    "materials": 28
+  },
+  {
+    "key": "remnant/ward",
+    "name": "ward_remnant",
+    "blocks": 224,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "expedition/refinery",
+    "name": "refinery",
+    "blocks": 3059,
+    "supplies": 14,
+    "materials": 26
+  },
+  {
+    "key": "remnant/refinery",
+    "name": "refinery_remnant",
+    "blocks": 191,
+    "supplies": 2,
+    "materials": 16
+  },
+  {
+    "key": "expedition/geothermal",
+    "name": "geothermal",
+    "blocks": 3059,
+    "supplies": 14,
+    "materials": 25
+  },
+  {
+    "key": "remnant/geothermal",
+    "name": "geothermal_remnant",
+    "blocks": 366,
+    "supplies": 2,
+    "materials": 17
+  },
+  {
+    "key": "expedition/radio_camp",
+    "name": "radio_camp",
+    "blocks": 3150,
+    "supplies": 18,
+    "materials": 29
+  },
+  {
+    "key": "remnant/radio_camp",
+    "name": "radio_camp_remnant",
+    "blocks": 189,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "expedition/crystal_mine",
+    "name": "crystal_mine",
+    "blocks": 2986,
+    "supplies": 14,
+    "materials": 29
+  },
+  {
+    "key": "remnant/crystal_mine",
+    "name": "crystal_mine_remnant",
+    "blocks": 420,
+    "supplies": 2,
+    "materials": 17
+  },
+  {
+    "key": "expedition/filter_works",
+    "name": "filter_works",
+    "blocks": 2467,
+    "supplies": 14,
+    "materials": 26
+  },
+  {
+    "key": "remnant/filter_works",
+    "name": "filter_works_remnant",
+    "blocks": 464,
+    "supplies": 2,
+    "materials": 20
+  },
+  {
+    "key": "expedition/freight",
+    "name": "freight",
+    "blocks": 2941,
+    "supplies": 14,
+    "materials": 27
+  },
+  {
+    "key": "remnant/freight",
+    "name": "freight_remnant",
+    "blocks": 179,
+    "supplies": 2,
+    "materials": 11
+  },
+  {
+    "key": "expedition/drill",
+    "name": "drill",
+    "blocks": 2986,
+    "supplies": 14,
+    "materials": 28
+  },
+  {
+    "key": "remnant/drill",
+    "name": "drill_remnant",
+    "blocks": 420,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "expedition/fire_station",
+    "name": "fire_station",
+    "blocks": 2941,
+    "supplies": 14,
+    "materials": 27
+  },
+  {
+    "key": "remnant/fire_station",
+    "name": "fire_station_remnant",
+    "blocks": 198,
+    "supplies": 2,
+    "materials": 9
+  },
+  {
+    "key": "expedition/rift_monitor",
+    "name": "rift_monitor",
+    "blocks": 3099,
+    "supplies": 18,
+    "materials": 23
+  },
+  {
+    "key": "remnant/rift_monitor",
+    "name": "rift_monitor_remnant",
+    "blocks": 202,
+    "supplies": 2,
+    "materials": 12
+  },
+  {
+    "key": "apocalypse/reactor_complex",
+    "name": "reactor_complex",
+    "blocks": 22986,
+    "supplies": 44,
+    "materials": 24
+  },
+  {
+    "key": "apocalypse/cooling_towers",
+    "name": "cooling_towers",
+    "blocks": 1784,
+    "supplies": 1,
+    "materials": 5
+  },
+  {
+    "key": "apocalypse/isotope_laboratory",
+    "name": "isotope_laboratory",
+    "blocks": 2300,
+    "supplies": 12,
+    "materials": 23
+  },
+  {
+    "key": "apocalypse/waste_processing_yard",
+    "name": "waste_processing_yard",
+    "blocks": 567,
+    "supplies": 4,
+    "materials": 16
+  },
+  {
+    "key": "apocalypse/transformer_switchyard",
+    "name": "transformer_switchyard",
+    "blocks": 710,
+    "supplies": 4,
+    "materials": 13
+  },
+  {
+    "key": "apocalypse/civic_hall",
+    "name": "civic_hall",
+    "blocks": 12604,
+    "supplies": 32,
+    "materials": 24
+  },
+  {
+    "key": "apocalypse/hospital_campus",
+    "name": "hospital_campus",
+    "blocks": 11971,
+    "supplies": 32,
+    "materials": 24
+  },
+  {
+    "key": "apocalypse/terraced_apartments",
+    "name": "terraced_apartments",
+    "blocks": 18763,
+    "supplies": 44,
+    "materials": 22
+  },
+  {
+    "key": "apocalypse/tram_depot",
+    "name": "tram_depot",
+    "blocks": 4069,
+    "supplies": 16,
+    "materials": 29
+  },
+  {
+    "key": "apocalypse/courtyard_market",
+    "name": "courtyard_market",
+    "blocks": 10697,
+    "supplies": 28,
+    "materials": 26
+  },
+  {
+    "key": "apocalypse/municipal_waterworks",
+    "name": "waterworks",
+    "blocks": 6738,
+    "supplies": 20,
+    "materials": 23
+  },
+  {
+    "key": "apocalypse/flesh_sanctuary",
+    "name": "flesh_sanctuary",
+    "blocks": 223,
+    "supplies": 2,
+    "materials": 6
+  },
+  {
+    "key": "apocalypse/survivor_settlement",
+    "name": "survivor_settlement",
+    "blocks": 3613,
+    "supplies": 16,
+    "materials": 28
+  },
+  {
+    "key": "apocalypse/survivor_camp",
+    "name": "survivor_camp",
+    "blocks": 190,
+    "supplies": 2,
+    "materials": 15
+  },
+  {
+    "key": "apocalypse/military_compound",
+    "name": "military_compound",
+    "blocks": 3613,
+    "supplies": 16,
+    "materials": 27
+  },
+  {
+    "key": "apocalypse/military_checkpoint",
+    "name": "military_checkpoint",
+    "blocks": 220,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "apocalypse/abandoned_settlement",
+    "name": "abandoned_settlement",
+    "blocks": 3696,
+    "supplies": 16,
+    "materials": 29
+  },
+  {
+    "key": "apocalypse/abandoned_camp",
+    "name": "abandoned_camp",
+    "blocks": 327,
+    "supplies": 2,
+    "materials": 15
+  },
+  {
+    "key": "apocalypse/evacuation_lighthouse",
+    "name": "evacuation_lighthouse",
+    "blocks": 1029,
+    "supplies": 0,
+    "materials": 10
+  },
+  {
+    "key": "apocalypse/stone_signal_tower",
+    "name": "stone_signal_tower",
+    "blocks": 1207,
+    "supplies": 0,
+    "materials": 10
+  },
+  {
+    "key": "apocalypse/coastal_beacon",
+    "name": "coastal_beacon",
+    "blocks": 1385,
+    "supplies": 0,
+    "materials": 10
+  },
+  {
+    "key": "apocalypse/evacuation_station",
+    "name": "evacuation_station",
+    "blocks": 1623,
+    "supplies": 0,
+    "materials": 21
+  },
+  {
+    "key": "apocalypse/frost_rescue_station",
+    "name": "frost_rescue_station",
+    "blocks": 564,
+    "supplies": 2,
+    "materials": 20
+  },
+  {
+    "key": "outpost/tropical_trading_kiosk",
+    "name": "tropical_trading_kiosk",
+    "blocks": 367,
+    "supplies": 2,
+    "materials": 18
+  },
+  {
+    "key": "outpost/marsh_pump_house",
+    "name": "marsh_pump_house",
+    "blocks": 399,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "outpost/volcanic_kiln_yard",
+    "name": "volcanic_kiln_yard",
+    "blocks": 202,
+    "supplies": 2,
+    "materials": 11
+  },
+  {
+    "key": "outpost/coral_wrecked_boathouse",
+    "name": "coral_wrecked_boathouse",
+    "blocks": 204,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "outpost/frost_tent_camp",
+    "name": "frost_tent_camp",
+    "blocks": 189,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "outpost/plateau_instrument_platform",
+    "name": "plateau_instrument_platform",
+    "blocks": 223,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "outpost/jungle_plant_nursery",
+    "name": "jungle_plant_nursery",
+    "blocks": 421,
+    "supplies": 2,
+    "materials": 17
+  },
+  {
+    "key": "outpost/barren_pump_house",
+    "name": "barren_pump_house",
+    "blocks": 399,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "outpost/ruins_ruined_chapel",
+    "name": "ruins_ruined_chapel",
+    "blocks": 421,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "outpost/quarantine_salvage_workshop",
+    "name": "quarantine_salvage_workshop",
+    "blocks": 468,
+    "supplies": 2,
+    "materials": 21
+  },
+  {
+    "key": "outpost/oil_pump_house",
+    "name": "oil_pump_house",
+    "blocks": 399,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "outpost/military_broken_lookout",
+    "name": "military_broken_lookout",
+    "blocks": 200,
+    "supplies": 2,
+    "materials": 10
+  },
+  {
+    "key": "outpost/abyss_salvage_workshop",
+    "name": "abyss_salvage_workshop",
+    "blocks": 465,
+    "supplies": 2,
+    "materials": 21
+  },
+  {
+    "key": "outpost/inferno_trading_kiosk",
+    "name": "inferno_trading_kiosk",
+    "blocks": 367,
+    "supplies": 2,
+    "materials": 18
+  },
+  {
+    "key": "outpost/forsaken_broken_lookout",
+    "name": "forsaken_broken_lookout",
+    "blocks": 200,
+    "supplies": 2,
+    "materials": 10
+  },
+  {
+    "key": "outpost/crystal_salvage_workshop",
+    "name": "crystal_salvage_workshop",
+    "blocks": 465,
+    "supplies": 2,
+    "materials": 21
+  },
+  {
+    "key": "outpost/swamp_tent_camp",
+    "name": "swamp_tent_camp",
+    "blocks": 189,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "outpost/mesa_wayside_shrine",
+    "name": "mesa_wayside_shrine",
+    "blocks": 180,
+    "supplies": 2,
+    "materials": 12
+  },
+  {
+    "key": "outpost/ashen_trading_kiosk",
+    "name": "ashen_trading_kiosk",
+    "blocks": 367,
+    "supplies": 2,
+    "materials": 18
+  },
+  {
+    "key": "outpost/sculk_wrecked_boathouse",
+    "name": "sculk_wrecked_boathouse",
+    "blocks": 204,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "outpost/diamond_wayside_shrine",
+    "name": "diamond_wayside_shrine",
+    "blocks": 180,
+    "supplies": 2,
+    "materials": 12
+  },
+  {
+    "key": "outpost/salt_dock_plant_nursery",
+    "name": "salt_dock_plant_nursery",
+    "blocks": 421,
+    "supplies": 2,
+    "materials": 18
+  },
+  {
+    "key": "outpost/reclaimed_farm_kiln_yard",
+    "name": "reclaimed_farm_kiln_yard",
+    "blocks": 202,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "outpost/wind_farm_salvage_workshop",
+    "name": "wind_farm_salvage_workshop",
+    "blocks": 465,
+    "supplies": 2,
+    "materials": 21
+  },
+  {
+    "key": "outpost/quarantine_ship_kiln_yard",
+    "name": "quarantine_ship_kiln_yard",
+    "blocks": 205,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "outpost/evacuation_loading_gantry",
+    "name": "evacuation_loading_gantry",
+    "blocks": 194,
+    "supplies": 2,
+    "materials": 16
+  },
+  {
+    "key": "outpost/nuclear_pump_house",
+    "name": "nuclear_pump_house",
+    "blocks": 399,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "outpost/sunken_city_instrument_platform",
+    "name": "sunken_city_instrument_platform",
+    "blocks": 223,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "outpost/flesh_mountain_plant_nursery",
+    "name": "flesh_mountain_plant_nursery",
+    "blocks": 421,
+    "supplies": 2,
+    "materials": 18
+  },
+  {
+    "key": "outpost/tropical_instrument_platform",
+    "name": "tropical_instrument_platform",
+    "blocks": 223,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "outpost/marsh_broken_lookout",
+    "name": "marsh_broken_lookout",
+    "blocks": 199,
+    "supplies": 2,
+    "materials": 10
+  },
+  {
+    "key": "outpost/volcanic_ruined_chapel",
+    "name": "volcanic_ruined_chapel",
+    "blocks": 421,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "outpost/driftwood_supplies",
+    "name": "driftwood_supplies",
+    "blocks": 22,
+    "supplies": 4,
+    "materials": 4
+  },
+  {
+    "key": "outpost/stranded_cargo",
+    "name": "stranded_cargo",
+    "blocks": 22,
+    "supplies": 4,
+    "materials": 4
+  },
+  {
+    "key": "outpost/abandoned_rations",
+    "name": "abandoned_rations",
+    "blocks": 22,
+    "supplies": 4,
+    "materials": 4
+  },
+  {
+    "key": "outpost/survey_equipment",
+    "name": "survey_equipment",
+    "blocks": 22,
+    "supplies": 4,
+    "materials": 4
+  },
+  {
+    "key": "outpost/medical_drop",
+    "name": "medical_drop",
+    "blocks": 22,
+    "supplies": 4,
+    "materials": 4
+  },
+  {
+    "key": "outpost/washed_ashore_tools",
+    "name": "washed_ashore_tools",
+    "blocks": 22,
+    "supplies": 4,
+    "materials": 4
+  },
+  {
+    "key": "outpost/lost_water_reserve",
+    "name": "lost_water_reserve",
+    "blocks": 22,
+    "supplies": 4,
+    "materials": 4
+  },
+  {
+    "key": "outpost/prospector_stash",
+    "name": "prospector_stash",
+    "blocks": 22,
+    "supplies": 4,
+    "materials": 4
+  },
+  {
+    "key": "outpost/smuggler_drop",
+    "name": "smuggler_drop",
+    "blocks": 22,
+    "supplies": 4,
+    "materials": 4
+  },
+  {
+    "key": "outpost/storm_debris",
+    "name": "storm_debris",
+    "blocks": 22,
+    "supplies": 4,
+    "materials": 4
+  },
+  {
+    "key": "outpost/fishing_supplies",
+    "name": "fishing_supplies",
+    "blocks": 22,
+    "supplies": 4,
+    "materials": 4
+  },
+  {
+    "key": "outpost/rescue_provisions",
+    "name": "rescue_provisions",
+    "blocks": 22,
+    "supplies": 4,
+    "materials": 4
+  },
+  {
+    "key": "outpost/expedition_baggage",
+    "name": "expedition_baggage",
+    "blocks": 22,
+    "supplies": 4,
+    "materials": 4
+  },
+  {
+    "key": "outpost/salvage_pallet",
+    "name": "salvage_pallet",
+    "blocks": 22,
+    "supplies": 4,
+    "materials": 4
+  },
+  {
+    "key": "outpost/castaway_supplies",
+    "name": "castaway_supplies",
+    "blocks": 22,
+    "supplies": 4,
+    "materials": 4
+  },
+  {
+    "key": "outpost/navigation_equipment",
+    "name": "navigation_equipment",
+    "blocks": 22,
+    "supplies": 4,
+    "materials": 4
+  },
+  {
+    "key": "seabed/abyssal_plain",
+    "name": "abyssal_plain",
+    "blocks": 464,
+    "supplies": 2,
+    "materials": 20
+  },
+  {
+    "key": "seabed/mud_flat",
+    "name": "mud_flat",
+    "blocks": 398,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "seabed/coral_field",
+    "name": "coral_field",
+    "blocks": 189,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "seabed/ridge",
+    "name": "ridge",
+    "blocks": 198,
+    "supplies": 2,
+    "materials": 9
+  },
+  {
+    "key": "seabed/kelp_forest",
+    "name": "kelp_forest",
+    "blocks": 191,
+    "supplies": 2,
+    "materials": 16
+  },
+  {
+    "key": "seabed/sponge_bed",
+    "name": "sponge_bed",
+    "blocks": 179,
+    "supplies": 2,
+    "materials": 11
+  },
+  {
+    "key": "seabed/ancient_pavement",
+    "name": "ancient_pavement",
+    "blocks": 203,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "seabed/tube_worm_field",
+    "name": "tube_worm_field",
+    "blocks": 420,
+    "supplies": 2,
+    "materials": 17
+  },
+  {
+    "key": "seabed/hydro_vent",
+    "name": "hydro_vent",
+    "blocks": 202,
+    "supplies": 2,
+    "materials": 12
+  },
+  {
+    "key": "seabed/lava_seep",
+    "name": "lava_seep",
+    "blocks": 366,
+    "supplies": 2,
+    "materials": 17
+  },
+  {
+    "key": "seabed/sunken_forest",
+    "name": "sunken_forest",
+    "blocks": 420,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "seabed/crystal_bed",
+    "name": "crystal_bed",
+    "blocks": 222,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "seabed/sculk_abyss",
+    "name": "sculk_abyss",
+    "blocks": 464,
+    "supplies": 2,
+    "materials": 20
+  },
+  {
+    "key": "seabed/gravel_basin",
+    "name": "gravel_basin",
+    "blocks": 398,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "seabed/rocky_outcrop",
+    "name": "rocky_outcrop",
+    "blocks": 189,
+    "supplies": 2,
+    "materials": 14
+  },
+  {
+    "key": "seabed/sinkhole",
+    "name": "sinkhole",
+    "blocks": 198,
+    "supplies": 2,
+    "materials": 9
+  },
+  {
+    "key": "seabed/prismarine_field",
+    "name": "prismarine_field",
+    "blocks": 191,
+    "supplies": 2,
+    "materials": 16
+  },
+  {
+    "key": "seabed/wreck_field",
+    "name": "wreck_field",
+    "blocks": 179,
+    "supplies": 2,
+    "materials": 11
+  },
+  {
+    "key": "seabed/trench",
+    "name": "trench",
+    "blocks": 203,
+    "supplies": 2,
+    "materials": 13
+  },
+  {
+    "key": "seabed/icefloor",
+    "name": "icefloor",
+    "blocks": 420,
+    "supplies": 2,
+    "materials": 17
+  },
+  {
+    "key": "coastal/post",
+    "name": "coastal_artillery_post",
+    "blocks": 3099,
+    "supplies": 18,
+    "materials": 24
+  },
+  {
+    "key": "coastal/station",
+    "name": "coastal_research_station",
+    "blocks": 3099,
+    "supplies": 18,
+    "materials": 23
+  }
+]

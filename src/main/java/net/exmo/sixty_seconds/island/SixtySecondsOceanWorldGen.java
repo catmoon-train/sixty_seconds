@@ -20,7 +20,7 @@ public final class SixtySecondsOceanWorldGen {
     private SixtySecondsOceanWorldGen() {
     }
 
-    /** 新建群岛写入的版本。已有群岛始终沿用存档中的 terrainVersion。 */
+    /** Current island generation rules; old terrain layouts are no longer maintained. */
     public static final int CURRENT_VERSION = 10;
 
     /** 单区域边长（区块数，旧常量，保留以备兼容）。 */

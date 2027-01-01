@@ -35,6 +35,7 @@ final class OceanLandscapes {
             var island = col.island();
             int x = cx + n % 16, z = cz + n / 16;
             long seed = OceanGeneration.mix(island.seed ^ x * 7187L ^ z * 9199L);
+            if(island.terrainVersion>=10) surfaceDetails(access,col,x,z,seed);
             if (Math.floorMod(seed,island.terrainVersion>=10?9:32) != 0 || col.surface() <= island.seaY || island.type == null) continue;
             if (SixtySecondsIslandGenerator.fbm(island.seed ^ 0x6A55L, x / 21.0, z / 21.0, 2) < .48) continue;
             Block plant = switch (island.type) {
@@ -51,6 +52,28 @@ final class OceanLandscapes {
             if (!soil.is(GRASS_BLOCK) && !soil.is(DIRT) && !soil.is(PODZOL) && !soil.is(MYCELIUM) && !soil.is(MOSS_BLOCK)) continue;
             SixtySecondsIslandGenerator.setPrimer(access, x, col.surface() + 1, z, plant.defaultBlockState());
         }
+    }
+    private static void surfaceDetails(net.minecraft.world.level.chunk.BulkSectionAccess access,
+                                       SixtySecondsIslandGenerator.TerrainColumn col,int x,int z,long seed) {
+        var island=col.island();if(col.surface()<=island.seaY || island.type==null) return;
+        int roll=Math.floorMod(seed,100),y=col.surface();
+        Block detail=switch(island.type) {
+            case FROST -> roll<12?SNOW:roll<15?PACKED_ICE:null;
+            case VOLCANIC,INFERNO -> roll<5?BASALT:roll<9?BLACKSTONE_WALL:roll<12?POLISHED_BASALT:null;
+            case ASHEN,FORSAKEN -> roll<5?BASALT:roll<12?STRIPPED_DARK_OAK_LOG:null;
+            case NUCLEAR,SUNKEN_CITY,RUINS,MILITARY,QUARANTINE -> roll<7?MOSSY_COBBLESTONE_SLAB:roll<10?IRON_BARS:roll<18?MOSS_CARPET:null;
+            case CRYSTAL,DIAMOND -> roll<6?CALCITE:roll<9?AMETHYST_CLUSTER:null;
+            case MESA,PLATEAU,BARREN -> roll<9?DEAD_BUSH:roll<12?RED_SANDSTONE_WALL:null;
+            case JUNGLE,TROPICAL,RECLAIMED_FARM -> roll<14?SHORT_GRASS:roll<18?FERN:null;
+            case SWAMP,MARSH -> roll<10?BROWN_MUSHROOM:roll<16?MOSS_CARPET:null;
+            case CORAL -> roll<5?DEAD_BRAIN_CORAL_BLOCK:null;
+            case ABYSS,SCULK,FLESH_MOUNTAIN -> roll<5?BONE_BLOCK:roll<10?SCULK_CATALYST:null;
+            default -> roll<5?COBBLESTONE_SLAB:null;
+        };
+        if(detail==null) return;
+        SixtySecondsIslandGenerator.setPrimer(access,x,y+1,z,detail.defaultBlockState());
+        if((detail==BASALT || detail==PACKED_ICE || detail==CALCITE) && (seed&7)==0)
+            SixtySecondsIslandGenerator.setPrimer(access,x,y+2,z,detail.defaultBlockState());
     }
 
     enum Form { PALM, TREE, ROOTS, DEAD_TREE, CRATER, ARCH, SPIRES, MESA, BONES, RUBBLE,
@@ -121,10 +144,11 @@ final class OceanLandscapes {
         if (world.version() < 8 || island.type == null || island.isEvacuation || island.type == SixtySecondsIsland.Type.EVACUATION) return List.of();
         return LAND.asMap().computeIfAbsent(new LandKey(island, world), key -> {
             var ruins = OceanRuinPlanner.sites(island, world);
+            var supplies=IslandSupplies.sites(island,world);
             var out = new ArrayList<RuinPlan>();
             Recipe recipe = landRecipe(island.type);
             // Natural groups scale with exposed area, while buildings have a much smaller fixed budget.
-            int limit = world.version()>=10 ? Math.clamp((int)(Math.PI*island.radius*island.radius/850),6,384)
+            int limit = world.version()>=10 ? Math.max(6,(int)(Math.PI*island.radius*island.radius/600))
                     : Math.clamp((int) (Math.PI * island.radius * island.radius / 2300), 2, 56);
             int blockBudget=0;
             var rng = new Random(OceanGeneration.mix(island.seed ^ 0x1AD5CA9EL));
@@ -136,7 +160,8 @@ final class OceanLandscapes {
                 var b = bounds(x, z, recipe.radius);
                 if (b.intersects(island.dockX - 13, island.dockZ - 13, island.dockX + 13, island.dockZ + 13)
                         || b.intersects(-13, -13, 13, 13) || out.stream().anyMatch(p -> near(b, p.bounds(), 9))
-                        || ruins.stream().anyMatch(p -> near(b, p.bounds(), 6)) || crossesRoute(b, island, ruins)) continue;
+                        || ruins.stream().anyMatch(p -> near(b, p.bounds(), 6))
+                        || supplies.stream().anyMatch(p->near(b,p.bounds(),2)) || crossesRoute(b, island, ruins)) continue;
                 var trace = ShoreHabitats.trace(island);
                 if (b.intersects(trace.getX() - 3, trace.getZ() - 3, trace.getX() + 3, trace.getZ() + 3)) continue;
                 if (island.hasShelterDoor() && b.intersects(island.shelterDoorX - 5, island.shelterDoorZ - 5,
@@ -150,7 +175,7 @@ final class OceanLandscapes {
                 var plan = natural(recipe, false, x, z, seed, height, world, RuinPlan.SiteKey.land(island, 300 + out.size()));
                 if (plan != null) {
                     out.add(plan);blockBudget+=plan.blocks().size();
-                    if(world.version()>=10 && blockBudget>=150_000) break;
+                    if(world.version()>=10 && blockBudget>=250_000) break;
                 }
             }
             return List.copyOf(out);

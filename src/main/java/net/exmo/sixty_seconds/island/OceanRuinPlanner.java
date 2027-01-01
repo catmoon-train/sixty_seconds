@@ -171,7 +171,8 @@ final class OceanRuinPlanner {
             if (world.version() >= 8 && site.kind == OceanSeabedRuins.Kind.WRECK) {
                 boolean common = (site.seed & 3) == 0;
                 int variant = (int) Long.remainderUnsigned(site.seed >>> 8, 3);
-                var layout = common ? WastelandSmallSites.common(variant, site.seed, true)
+                var layout = world.version()>=10 ? (common?IslandBlueprints.template("common",variant,true):IslandBlueprints.load("seabed/"+site.habitat.name().toLowerCase(java.util.Locale.ROOT),true))
+                        : common ? WastelandSmallSites.common(variant, site.seed, true)
                         : WastelandSmallSites.sea(site.habitat, site.seed);
                 var small = layout.fit(RuinPlan.SiteKey.seabed(site.centerX, site.centerZ),
                         common ? 220 + variant : 140 + site.habitat.ordinal(), site.seed, rotation,
@@ -183,7 +184,7 @@ final class OceanRuinPlanner {
                 var theme = ExpeditionTheme.seabed(site.habitat);
                 boolean core = site.kind == OceanSeabedRuins.Kind.CORE;
                 int id = core ? theme.sea : 140 + site.habitat.ordinal();
-                var layout = core ? ExpeditionLayout.build(theme, true, site.seed, (site.seed & 8) != 0, world.version() >= 8 ? 8 : 6)
+                var layout = core ? ExpeditionLayout.build(theme, true, site.seed, (site.seed & 8) != 0, world.version())
                         : ExpeditionLayout.remnant(theme, site.seed, true);
                 var local = layout.fit(RuinPlan.SiteKey.seabed(site.centerX, site.centerZ), id, site.seed, rotation,
                         site.centerX, site.centerZ, (u, v) -> OceanSeabedTerrain.topAt(world, u, v), world.seaY());
