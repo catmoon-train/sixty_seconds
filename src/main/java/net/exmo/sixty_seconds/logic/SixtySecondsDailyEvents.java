@@ -185,6 +185,7 @@ public final class SixtySecondsDailyEvents {
         LevelState st = STATE.computeIfAbsent(level, ignored -> new LevelState());
         st.pending.clear();
         st.expeditions.clear();
+        st.todayEvent.clear();st.seenPlayers.clear();st.review.clear();
         st.triggerTick = 0L; // 不再清晨触发，等傍晚
     }
 
@@ -277,9 +278,9 @@ public final class SixtySecondsDailyEvents {
     /** 强制睡觉时自动拒绝所有未决抉择事件。 */
     public static void autoRejectAll(ServerLevel level) {
         LevelState st = STATE.get(level);
-        if (st == null || st.pending.isEmpty()) {
-            return;
-        }
+        if(st==null) {st=new LevelState();STATE.put(level,st); }
+        restoreEvening(level,st);
+        if(st.pending.isEmpty()) return;
         SixtySecondsState.Data data = SixtySecondsState.get(level);
         Iterator<Map.Entry<Integer, Pending>> it = st.pending.entrySet().iterator();
         while (it.hasNext()) {
@@ -511,6 +512,9 @@ public final class SixtySecondsDailyEvents {
                     .append(eventTitle.copy().withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD)), false);
             member.displayClientMessage(Component.translatable(LANG + def.id + ".story")
                     .withStyle(ChatFormatting.GRAY), false);
+            if(net.exmo.sixty_seconds.SixtySeconds.isOcean(level) && OceanVoyageProgress.linkedWeight(
+                    OceanVoyageProgress.memory(level,"t"+team.teamId),def.id,data.dayNumber)>1)
+                member.displayClientMessage(Component.translatable("sea.voyage.linked_hint").withStyle(ChatFormatting.AQUA),false);
             playTypeSound(member, def.type);
         }
         if (def.choice == null) {

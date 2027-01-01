@@ -31,7 +31,7 @@ public final class OceanWeatherProtection {
         boolean mask=p.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.SIXTY_SECONDS_GAS_MASK);
         boolean anchor=vehicle!=p && vehicle.getPersistentData().contains("60sAnchorAt");
         return new Exposure(roof||canopy||refuge,roof||refuge,roof||canopy||refuge,filtered||mask||refuge||OceanEquipment.hazmat(p),
-                filtered||refuge||OceanEquipment.hybrid(p),warm||refuge||carries(p,ModItems.SEA_WARM_WRAP.get()),
+                filtered||refuge,warm||refuge||carries(p,ModItems.SEA_WARM_WRAP.get()),
                 insulated||refuge||vehicle.getPersistentData().getBoolean("60sGrounded")||carries(p,ModItems.SEA_GROUNDING_KIT.get()),anchor||refuge,shield||refuge,refuge);
     }
     public static boolean protects(String profile,Exposure e) {

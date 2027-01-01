@@ -229,6 +229,11 @@ public final class NeoForgeEvents {
     @SubscribeEvent
     public static void onEntityJoin(EntityJoinLevelEvent event) {
         if (event.getLevel() instanceof ServerLevel level) {
+            if(!SixtySeconds.isOcean(level) && (event.getEntity() instanceof net.exmo.sixty_seconds.entity.OceanCreatureEntity
+                    || event.getEntity() instanceof net.exmo.sixty_seconds.entity.OceanEventVesselEntity
+                    || event.getEntity() instanceof net.exmo.sixty_seconds.content.entity.SixtySecondsRescueBoatEntity)) {
+                event.setCanceled(true);return;
+            }
             if (event.loadedFromDisk() && event.getEntity() instanceof net.minecraft.world.entity.monster.Vex vex
                     && vex.getTags().contains(SixtySecondsWhisperSystem.WHISPER_TAG)
                     && !SixtySecondsWhisperSystem.restore(level, vex)) {
@@ -371,6 +376,7 @@ public final class NeoForgeEvents {
     @SubscribeEvent
     public static void onLeave(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            net.exmo.sixty_seconds.logic.SixtySecondsSleepSystem.releasePlayer(player);
             net.exmo.sixty_seconds.island.SixtySecondsIslands.clearTravel(player);
             net.exmo.sixty_seconds.logic.RegionalWeatherMechanics.remove(player);
             ServerPlayConnectionEvents.Handler handler = new ServerPlayConnectionEvents.Handler(player);
@@ -401,6 +407,7 @@ public final class NeoForgeEvents {
 
     @SubscribeEvent
     public static void onRegionalRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if(event.getEntity() instanceof ServerPlayer p) net.exmo.sixty_seconds.logic.SixtySecondsSleepSystem.releasePlayer(p);
         if(event.getEntity() instanceof ServerPlayer player) net.exmo.sixty_seconds.island.SixtySecondsIslands.clearTravel(player);
         if(event.getEntity() instanceof ServerPlayer p) {net.exmo.sixty_seconds.logic.OceanRoundContext.enforce(p);net.exmo.sixty_seconds.logic.RoundTimeStop.sync(p);}
         if(event.getEntity() instanceof ServerPlayer player) net.exmo.sixty_seconds.logic.RegionalWeatherMechanics.remove(player);

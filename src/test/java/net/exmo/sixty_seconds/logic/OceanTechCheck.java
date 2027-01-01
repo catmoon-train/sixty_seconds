@@ -20,9 +20,9 @@ public final class OceanTechCheck {
             }
         }
         var team = new SixtySecondsState.TeamData(0);
-        Set<String> ocean = Set.of("coastal_processing", "marine_repair", "wreck_survey");
+        Set<String> ocean = Set.of("coastal_processing", "marine_repair", "wreck_survey", "diving_hazmat", "marine_maintenance");
         team.unlockedTech.addAll(ocean);
-        require(Mode.NORMAL.progress(team).isEmpty() && Mode.OCEAN.progress(team).size() == 3
+        require(Mode.NORMAL.progress(team).isEmpty() && Mode.OCEAN.progress(team).size() == ocean.size()
                 && Mode.PREVIEW.progress(team).isEmpty() && team.unlockedTech.equals(ocean), "restored progress");
         for (var n : SixtySecondsTechTree.NODES) {
             require(n.oceanOnly() == ocean.contains(n.id()), n.id());
@@ -49,7 +49,7 @@ public final class OceanTechCheck {
             System.out.println(mode + " nodes=" + done.size());
             for (String id : new String[]{"omni_tonic", "aircraft_1", "sacrifice_1"}) {
                 var gate = mode.gate(id, done);
-                int delta = id.equals("aircraft_1") ? 1 : id.equals("sacrifice_1") ? 3 : 0;
+                int delta = id.equals("aircraft_1") ? 1 : id.equals("sacrifice_1") ? ocean.size() : 0;
                 require(Mode.NORMAL.gate(id, done).total() + delta == Mode.OCEAN.gate(id, done).total(), "denominator");
                 var sample = new HashSet<String>();
                 for (String tech : done) {

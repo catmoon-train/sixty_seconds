@@ -90,6 +90,16 @@ public final class ResourceTextCheck {
             }
             for (var entry : language.entrySet()) {
                 String key = entry.getKey(), value = entry.getValue().getAsString();
+                boolean playerExplanation=key.startsWith("sea.") && !key.startsWith("sea.debug.")
+                        || key.startsWith("tooltip.") && !key.contains("_wand") && !key.contains("_spawner")
+                        || key.endsWith(".desc");
+                if(playerExplanation) {
+                    String lower=value.toLowerCase(Locale.ROOT);
+                    for(String internal:new String[]{"已加载", "已載入", "已加載", "区块卸载", "區塊卸載", "状态机", "狀態機",
+                            "生命周期", "生命週期", "持久化", "配额账本", "配額帳本", "uuid", "nbt",
+                            "loaded chunk", "unloaded chunk", "state machine", "spawn slot", "persistent ledger", "pve"})
+                        require(!lower.contains(internal),"Implementation detail in player explanation "+locale+"/"+key+": "+internal);
+                }
                 if (key.startsWith("message.sixty_seconds.nest.hint.")) added.add(key);
                 if (key.startsWith("message.sixty_seconds.encounter.")) {
                     String formatted = String.format(Locale.ROOT, value, "TEST_ENTITY");

@@ -35,7 +35,7 @@ public final class OceanEventWeather {
     }
     public static void begin(ServerLevel l,UUID id,CompoundTag r,OceanEventDefinition d,long now) {
         if(!d.hasWeather() || !allowed(d.weather(),d.id()) || !OceanEventDirector.valid(l,id)) return;
-        if(d.harmfulWeather() && (d.minDay()>r.getInt("day") || r.getInt("day")<=3 || globalHazard(l))) return;
+        if(d.harmfulWeather() && (OceanEventPolicy.effectiveMinDay(d.minDay(),EncounterState.rules(l).days())>r.getInt("day") || r.getInt("day")<=3 || globalHazard(l))) return;
         // 没有可见、可抵达的免费避难筏，就不启动这一场天气。
         if(d.harmfulWeather() && OceanEventDirector.shelter(l,id,r)==null) return;
         String profile=profile(d.id(),r.getInt("seed"));
@@ -79,6 +79,7 @@ public final class OceanEventWeather {
         };
     }
     public static void syncPlayers(ServerLevel l) {
+        if(!net.exmo.sixty_seconds.SixtySeconds.isOcean(l)) return;
         long now=OceanEventDirector.clock(l);
         for(var p:l.players()) {
             CompoundTag selected=null;double distance=Double.MAX_VALUE;

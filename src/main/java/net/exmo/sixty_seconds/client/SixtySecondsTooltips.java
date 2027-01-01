@@ -63,6 +63,8 @@ public final class SixtySecondsTooltips {
         if (!I18n.exists(key)) {
             return;
         }
+        if(lines.stream().anyMatch(line->line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents translated
+                && translated.getKey().equals(key))) return;
         // 按屏宽逐字换行（兼容无空格的中文），灰色显示
         String text = I18n.get(key);
         var font = Minecraft.getInstance().font;
@@ -78,6 +80,23 @@ public final class SixtySecondsTooltips {
         }
         if (cur.length() > 0) {
             lines.add(Component.literal(cur.toString()).withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    /** Wrap authored descriptions without deleting text or splitting English words by hand. */
+    public static void wrapDescriptions(java.util.List<Component> lines) {
+        var mc=Minecraft.getInstance();
+        int max=Math.max(80,Math.min(240,mc.getWindow().getGuiScaledWidth()-32));
+        for(int i=lines.size()-1;i>=0;i--) {
+            Component original=lines.get(i);
+            if(!(original.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents translated)) continue;
+            String key=translated.getKey();
+            if(!key.startsWith("tooltip.sixty_seconds.") && !key.equals("item.sixty_seconds.diving_hazmat.desc")
+                    && !key.equals("sea.repair.hull_tooltip") && !key.equals("sea.repair.hatch_tooltip")) continue;
+            var wrapped=mc.font.getSplitter().splitLines(original,max,original.getStyle());
+            if(wrapped.size()<=1) continue;
+            lines.remove(i);
+            for(int n=0;n<wrapped.size();n++) lines.add(i+n,Component.literal(wrapped.get(n).getString()).withStyle(original.getStyle()));
         }
     }
 

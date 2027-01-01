@@ -32,6 +32,13 @@ public final class SixtySecondsSleepSystem {
     private static final java.util.Map<ServerLevel, Integer> SAVED_SLEEP_RULE = new java.util.WeakHashMap<>();
 
     private static final java.util.Set<java.util.UUID> FLOOR_SLEEPERS=new java.util.HashSet<>();
+    public static void releasePlayer(ServerPlayer player) {
+        if(FLOOR_SLEEPERS.remove(player.getUUID())) {
+            var stats=SixtySecondsStatsComponent.KEY.get(player);
+            if(!stats.downed && !stats.monster) {player.setForcedPose(null);player.setSwimming(false);}
+        }
+        BED_ASSIGNMENTS.remove(player.getUUID());
+    }
     private static void clearFloorSleepers(ServerLevel level) {
         for(var id:java.util.List.copyOf(FLOOR_SLEEPERS)) if(level.getPlayerByUUID(id) instanceof ServerPlayer p) {
             var stats=SixtySecondsStatsComponent.KEY.get(p);
@@ -49,6 +56,8 @@ public final class SixtySecondsSleepSystem {
         BED_ASSIGNMENTS.clear();
         clearFloorSleepers(level);
         Integer saved = SAVED_SLEEP_RULE.remove(level);
+        if(saved==null && SixtySecondsState.get(level).encounters.contains("forcedSleepRule")) saved=SixtySecondsState.get(level).encounters.getInt("forcedSleepRule");
+        SixtySecondsState.get(level).encounters.remove("forcedSleepRule");
         if (saved != null) {
             level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_PLAYERS_SLEEPING_PERCENTAGE)
                     .set(saved, level.getServer());
@@ -303,6 +312,8 @@ public final class SixtySecondsSleepSystem {
         BED_ASSIGNMENTS.clear();
         clearFloorSleepers(level);
         Integer saved = SAVED_SLEEP_RULE.remove(level);
+        if(saved==null && SixtySecondsState.get(level).encounters.contains("forcedSleepRule")) saved=SixtySecondsState.get(level).encounters.getInt("forcedSleepRule");
+        SixtySecondsState.get(level).encounters.remove("forcedSleepRule");
         if (saved != null) {
             level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_PLAYERS_SLEEPING_PERCENTAGE)
                     .set(saved, level.getServer());
@@ -320,6 +331,7 @@ public final class SixtySecondsSleepSystem {
         for (ServerPlayer player : level.players()) {
             if (!GameUtils.isPlayerAliveAndSurvival(player)
                     || isForcedSleepExempt(SixtySecondsStatsComponent.KEY.get(player))) {
+                releasePlayer(player);
                 continue; // 怪化/倒地玩家不定身、不趴地
             }
             // 短时长+每 tick 续期：演出结束后定身最多再滞留 0.5s

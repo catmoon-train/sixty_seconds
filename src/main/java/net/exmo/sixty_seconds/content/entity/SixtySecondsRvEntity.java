@@ -104,19 +104,22 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
         } else hurt(damageSources().generic(),amount);
     }
     public void repairWithPatch(ServerPlayer player,ItemStack stack,boolean hatch) {
-        if(!isRescueBoat() || level().dimension()!=net.exmo.sixty_seconds.SixtySeconds.OCEAN_DIMENSION || !canUse(player) || player.distanceToSqr(this)>36) return;
+        if(net.exmo.sixty_seconds.logic.RoundTimeStop.paused(player.serverLevel()) || !isRescueBoat() || level().dimension()!=net.exmo.sixty_seconds.SixtySeconds.OCEAN_DIMENSION || !canUse(player) || player.distanceToSqr(this)>36) return;
         if(hatch ? hatchHealth()>=100 : vehicleHealth()>=maxVehicleHealth()) return;
         if(!hatch && repairCooldownLeft()>0) {
             player.displayClientMessage(Component.translatable("message.sixty_seconds.sixty_seconds.rv_repair_cooldown",(repairCooldownLeft()+19)/20),true);return;
         }
         if(!player.isCreative()) stack.shrink(1);
-        if(hatch) entityData.set(DATA_HATCH_HP,Math.min(100,hatchHealth()+50));
+        if(hatch) {
+            entityData.set(DATA_HATCH_HP,Math.min(100,hatchHealth()+50));
+            net.exmo.sixty_seconds.logic.SixtySecondsRepairNotices.repaired(player.serverLevel(),teamId(),"hatch",hatchHealth()>=100);
+        }
         else setVehicleHealth(vehicleHealth()+REPAIR_HEALTH_AMOUNT);
         this.level().playSound(null,blockPosition(),SoundEvents.ANVIL_USE,SoundSource.NEUTRAL,.6F,1);
         player.displayClientMessage(Component.translatable(hatch?"sea.repair.hatch_done":"sea.repair.hull_done",hatch?hatchHealth():vehicleHealth()),true);
     }
     public void repairHatch(ServerPlayer player) {
-        if(!isRescueBoat() || !canUse(player) || player.distanceToSqr(this)>144 || hatchHealth()>=100) return;
+        if(level().dimension()!=net.exmo.sixty_seconds.SixtySeconds.OCEAN_DIMENSION || net.exmo.sixty_seconds.logic.RoundTimeStop.paused(player.serverLevel()) || !isRescueBoat() || !canUse(player) || player.distanceToSqr(this)>144 || hatchHealth()>=100) return;
         var scrap=ModItems.SIXTY_SECONDS_SCRAP;
         var tape=ModItems.SIXTY_SECONDS_DUCT_TAPE;
         int a=0,b=0;
@@ -128,6 +131,7 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
             for(var stack:player.getInventory().items) if(stack.is(tape)) {stack.shrink(1);break;}
         }
         entityData.set(DATA_HATCH_HP,Math.min(100,hatchHealth()+50));
+        net.exmo.sixty_seconds.logic.SixtySecondsRepairNotices.repaired(player.serverLevel(),teamId(),"hatch",hatchHealth()>=100);
         player.displayClientMessage(Component.translatable("sea.boat.hatch_repaired",hatchHealth()),true);
     }
     public void setWeatherHatchClosed(boolean closed) { entityData.set(DATA_WEATHER_HATCH, closed && cabinIntact()); }
@@ -418,6 +422,8 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
     @Override
     public void setVehicleHealth(int hp) {
         super.setVehicleHealth(hp);
+        if(level() instanceof ServerLevel sl && isRescueBoat())
+            net.exmo.sixty_seconds.logic.SixtySecondsRepairNotices.repaired(sl,teamId(),"hull",vehicleHealth()>=maxVehicleHealth());
         if (hp > 0) {
             setDisabled(false);
         }
@@ -564,9 +570,12 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
         // 保证移动预测与服务端权威一致，避免回弹。setThrottle/setSteering/节油仍只在服务端。
         boolean emergency=isRescueBoat() && isOnWaterSurface() && !isBroken() && !isDisabled() && fuelTicks()<=0;
         boolean broken = isBroken() || isDisabled() || fuelTicks() <= 0 && !emergency;
-        float inputThrottle = emergency ? player.zza*.12F : player.zza; // W=+1, S=-1
-        float inputSteer = player.xxa;    // A=+1, D=-1（MC 约定）
+        boolean sleeping=player.level() instanceof ServerLevel sl && net.exmo.sixty_seconds.logic.SixtySecondsSleepSystem.isForcedSleeping(sl,sl.getGameTime())
+                && !SixtySecondsStatsComponent.KEY.get(player).downed && !SixtySecondsStatsComponent.KEY.get(player).monster;
+        float inputThrottle = sleeping?0:emergency ? player.zza*.12F : player.zza; // W=+1, S=-1
+        float inputSteer = sleeping?0:player.xxa;    // A=+1, D=-1（MC 约定）
 
+        if (sleeping) {throttleState=0;steeringState=0;setDeltaMovement(0,0,0);}
         if (broken) {
             // 破坏/停机/没油：快速衰减（0.15×/tick，3 tick 内归零）而非慢衰减
             // 慢衰减（0.5×/tick）会导致服务端先减速而客户端还在加速 → 位置分歧 → 回溯

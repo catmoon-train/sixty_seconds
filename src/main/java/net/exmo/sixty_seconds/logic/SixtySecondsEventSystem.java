@@ -399,6 +399,10 @@ public final class SixtySecondsEventSystem {
             if(OceanWeatherProtection.protects(active.type.name().toLowerCase(java.util.Locale.ROOT),
                     OceanWeatherProtection.sample(level,player,new net.minecraft.nbt.CompoundTag()))) continue;
             boolean inHome = isInHome(player, data, stats.teamId);
+            if(!inHome && now%200==0) {
+                OceanVoyageProgress.note(player,"weather");
+                OceanVoyageProgress.note(player,"weather/"+active.type.name().toLowerCase(java.util.Locale.ROOT));
+            }
             switch (active.type) {
                 case POLLUTION_RAIN -> {
                     if (inHome || (!SixtySecondsSearchZones.isInSearchZone(player) && level.dimension()!=net.exmo.sixty_seconds.SixtySeconds.OCEAN_DIMENSION) || hasUmbrella(player)

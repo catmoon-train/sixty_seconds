@@ -10,9 +10,16 @@ import java.util.*;
 /** One chat plus one actionbar per damage episode; repair rearms the notice. Saved with the round. */
 public final class SixtySecondsRepairNotices {
     private SixtySecondsRepairNotices() {}
+    public static void repaired(ServerLevel level,int team,String object,boolean full) {
+        if(full) SixtySecondsState.get(level).encounters.getCompound("repairNotices").getCompound("t"+team).remove(object);
+    }
     public static boolean firstDamage(CompoundTag state,String key,boolean damaged) {
         if(!damaged) {state.remove(key);return false;}
         if(state.getBoolean(key)) return false;state.putBoolean(key,true);return true;
+    }
+    private static void addRepair(List<Component> chat,List<Component> bars,String object,Object...args) {
+        chat.add(Component.translatable("sea.repair."+object+"_notice",args));
+        bars.add(Component.translatable("sea.repair."+object+"_actionbar"));
     }
     public static void tick(ServerLevel level) {
         var data=SixtySecondsState.get(level);
@@ -24,16 +31,19 @@ public final class SixtySecondsRepairNotices {
             if(online.isEmpty()) continue;
             String key="t"+team.teamId;
             if(!notices.contains(key)) notices.put(key,new CompoundTag());var state=notices.getCompound(key);
-            List<Component> fresh=new ArrayList<>();
-            if(firstDamage(state,"shelter",team.doorHp<team.doorMaxHp || team.doorBroken)) fresh.add(Component.translatable("sea.repair.shelter_notice",team.doorHp,team.doorMaxHp));
+            List<Component> fresh=new ArrayList<>(),bars=new ArrayList<>();
+            if(firstDamage(state,"shelter",team.doorHp<team.doorMaxHp || team.doorBroken)) addRepair(fresh,bars,"shelter",team.doorHp,team.doorMaxHp);
             var rv=SixtySecondsRvSystem.getTeamRv(level,team);
             if(rv!=null && rv.isRescueBoat()) {
-                if(firstDamage(state,"hull",rv.vehicleHealth()<rv.maxVehicleHealth())) fresh.add(Component.translatable("sea.repair.hull_notice",rv.vehicleHealth(),rv.maxVehicleHealth()));
-                if(firstDamage(state,"hatch",rv.hatchHealth()<100)) fresh.add(Component.translatable("sea.repair.hatch_notice",rv.hatchHealth()));
+                if(firstDamage(state,"hull",rv.vehicleHealth()<rv.maxVehicleHealth())) addRepair(fresh,bars,"hull",rv.vehicleHealth(),rv.maxVehicleHealth());
+                if(firstDamage(state,"hatch",rv.hatchHealth()<100)) addRepair(fresh,bars,"hatch",rv.hatchHealth());
+            }
+            if(rv!=null && rv.isRescueBoat() && firstDamage(state,"fuel",rv.fuelTicks()<=0)) {
+                fresh.add(Component.translatable("sea.boat.emergency"));bars.add(Component.translatable("sea.boat.emergency_actionbar"));
             }
             if(fresh.isEmpty()) continue;
             MutableComponent actionbar=Component.empty();
-            for(var message:fresh) {if(!actionbar.getString().isEmpty()) actionbar.append(" | ");actionbar.append(message);}
+            for(var message:bars) {if(!actionbar.getString().isEmpty()) actionbar.append(" ");actionbar.append(message);}
             for(var p:online) {for(var message:fresh) p.displayClientMessage(message.copy().withStyle(net.minecraft.ChatFormatting.GOLD),false);p.displayClientMessage(actionbar,true);}
         }
     }

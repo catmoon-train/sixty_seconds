@@ -30,13 +30,28 @@ public final class OceanUpgradeCheck {
                 require(SixtySecondsDayCycle.elapsed(data,start+elapsed)==elapsed,"elapsed changed");
                 require(SixtySecondsDayCycle.isSleepWindow(data,start+elapsed)==(elapsed>=total-900),"sleep duration changed");
             }
-            require(counts[0]==1200 && counts[1]==daytime && counts[2]==daytime*2/5 && counts[3]==10200-daytime,"twilight shortened another phase");
+            require(total==15000,"difficulty changed the 12.5 minute total");
+            require(counts[0]==SixtySecondsDayCycle.morningTicks(daytime) && counts[1]==SixtySecondsDayCycle.daylightTicks(daytime)
+                    && counts[2]*5==counts[1]*2 && counts[3]==10200-daytime,"phase ratio or original night changed");
+            double scale=(15000-counts[3])/(1200+daytime*1.4);
+            require(Math.abs(counts[0]-1200*scale)<=4 && Math.abs(counts[1]-daytime*scale)<=2.51,"pre-night proportions changed beyond tick rounding");
+            int oldTotal=SixtySecondsDayCycle.legacyTotalTicks(daytime);
+            for(int remaining=0;remaining<=oldTotal;remaining++) {
+                long migrated=SixtySecondsDayCycle.migrateRemaining(remaining,daytime);
+                require(migrated>=remaining && migrated<=15000,"migration removed remaining time");
+                int oldElapsed=oldTotal-remaining;
+                var oldPhase=oldElapsed<1200?SixtySecondsDayCycle.SubPhase.MORNING:oldElapsed<1200+daytime?SixtySecondsDayCycle.SubPhase.DAYTIME
+                        :remaining>10200-daytime?SixtySecondsDayCycle.SubPhase.TWILIGHT:SixtySecondsDayCycle.SubPhase.NIGHT;
+                require(SixtySecondsDayCycle.subPhaseByRemaining(migrated,daytime)==oldPhase,"migration skipped or replayed a phase");
+                if(remaining<=10200-daytime) require(migrated==remaining,"migration changed night/sleep deadline");
+            }
             int night=10200-daytime;
             require(SixtySecondsDayCycle.legacyTwilightExtension(night,daytime)==0,"old night replayed twilight");
             require(SixtySecondsDayCycle.legacyTwilightExtension(night+1,daytime)==daytime*2/5,"old daytime lost extra time");
             require(SixtySecondsDayCycle.legacyTwilightExtension(300,daytime)==0,"old forced sleep deadline moved");
         }
-        require(SixtySecondsDayCycle.DAY_TOTAL_TICKS==14280,"base day must be 11.9 minutes");
+        require(SixtySecondsDayCycle.DAY_TOTAL_TICKS==15000 && SixtySecondsDayCycle.morningTicks(7200)==1276
+                && SixtySecondsDayCycle.daylightTicks(7200)==7660 && SixtySecondsDayCycle.twilightTicks(7200)==3064,"base day must be 12.5 minutes");
         for(int min:new int[]{4,8,10,12,15}) {
             require(OceanEventPolicy.effectiveMinDay(min,7)>=4 && OceanEventPolicy.effectiveMinDay(min,7)<=7,"short game blocks content or bypasses protection");
             require(OceanEventPolicy.effectiveMinDay(min,15)==min && OceanEventPolicy.effectiveMinDay(min,-1)==min,"long/endless pacing changed");
@@ -63,6 +78,16 @@ public final class OceanUpgradeCheck {
         var team=new CompoundTag();var context=new OceanEventPolicy.Context(7,true,true,false,true,4,20,64,-1,7);
         int baseline=OceanEventPolicy.categoryWeight(4,context,team);team.put("voyage",memory);require(OceanEventPolicy.categoryWeight(4,context,team)==baseline,"expired category memory applied");
         OceanVoyageProgress.remember(memory,"category/4",7);team.put("voyage",memory);require(OceanEventPolicy.categoryWeight(4,context,team)>baseline,"category memory cancels inside category");
+        var crowded=new CompoundTag();
+        for(int i=0;i<600;i++) crowded.putBoolean("known/"+i,true);
+        OceanVoyageProgress.remember(crowded,"weather",4);
+        require(OceanVoyageProgress.relevance(crowded,"weather",4)==4,"island knowledge exhausted causal memory");
+        for(int i=0;i<520;i++) OceanVoyageProgress.remember(crowded,"sample/"+i,i+1);
+        require(crowded.getAllKeys().stream().filter(k->k.startsWith("fact/")).count()==512 && crowded.getBoolean("known/599"),"fact eviction damaged island knowledge");
+        var slots=new CompoundTag();var actor=new CompoundTag();UUID id=UUID.randomUUID(),other=UUID.randomUUID();
+        actor.putString(EncounterState.SLOT,"titan/ocean");slots.putUUID("titan/ocean",other);
+        EncounterState.releaseSlot(slots,actor,id);require(slots.hasUUID("titan/ocean"),"old actor freed replacement slot");
+        EncounterState.releaseSlot(slots,actor,other);require(!slots.hasUUID("titan/ocean"),"confirmed retirement leaked boss slot");
     }
     private static void ecology() {
         for(var species:List.of(OceanFaunaEntity.Variant.MANTA_RAY,OceanFaunaEntity.Variant.SEAHORSE,OceanFaunaEntity.Variant.STARFISH,OceanFaunaEntity.Variant.NAUTILUS)) {
@@ -78,6 +103,10 @@ public final class OceanUpgradeCheck {
         require(new SixtySecondsEndGamePayload.PlayerResult(id,"p",true,true,true,0,true).category()==SixtySecondsEndGamePayload.StatusCategory.EVACUATED,"evacuee counted as dead");
         require(new SixtySecondsEndGamePayload.PlayerResult(id,"p",false,false,false,0,true).category()==SixtySecondsEndGamePayload.StatusCategory.SURVIVED,"survivor group");
         require(new SixtySecondsEndGamePayload.PlayerResult(id,"p",true,false,false,0,false).category()==SixtySecondsEndGamePayload.StatusCategory.DEAD,"dead group");
+        var offline=new CompoundTag();offline.putInt("Health",120);
+        require(SixtySecondsSaveManager.snapshotResult(id,"p",offline,0,1,false,true).category()==SixtySecondsEndGamePayload.StatusCategory.SURVIVED,"disconnect treated as death");
+        require(SixtySecondsSaveManager.snapshotResult(id,"p",offline,3,1,true,true).category()==SixtySecondsEndGamePayload.StatusCategory.EVACUATED,"offline evacuee missing");
+        require(SixtySecondsSaveManager.snapshotResult(id,"p",offline,3,1,false,true).category()==SixtySecondsEndGamePayload.StatusCategory.DEAD,"offline spectator counted alive");
     }
     private static void notices() {
         var state=new CompoundTag();require(!SixtySecondsRepairNotices.firstDamage(state,"hull",false),"full repair notice");

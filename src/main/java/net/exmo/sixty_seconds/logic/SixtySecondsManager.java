@@ -49,7 +49,7 @@ import java.util.WeakHashMap;
  */
 public final class SixtySecondsManager {
     public static final int PREP_TICKS = 20 * 65;          // 65s 搜物资
-    /** 每游戏日 9.5 分钟：清晨 1 + 白天 6 + 晚上 2.5（含末尾 45s 睡觉时间），见 {@link net.exmo.sixty_seconds.SixtySecondsDayCycle}。 */
+    /** 每游戏日 12.5 分钟：夜长沿用难度设置，其余阶段按比例延长，含末尾 45s 睡觉时间。 */
     public static final int DAY_TICKS = net.exmo.sixty_seconds.SixtySecondsDayCycle.DAY_TOTAL_TICKS;
     /** 总游戏日数的默认值；实际值可按图配置，读 {@link #totalDays(ServerLevel)}。 */
     public static final int DEFAULT_TOTAL_DAYS = 7;

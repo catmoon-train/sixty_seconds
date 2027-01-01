@@ -45,6 +45,8 @@ public final class OceanPopulation {
     }
 
     public static void left(ServerLevel level, Entity mob) {
+        var reason=mob.getRemovalReason();
+        if(reason!=null && reason.shouldDestroy()) EncounterState.releaseSlot(EncounterState.book(level),mob.getPersistentData(),mob.getUUID());
         if (major(mob)) {
             var bosses = MAJOR.get(level);
             if (bosses != null) bosses.remove(mob.getUUID());

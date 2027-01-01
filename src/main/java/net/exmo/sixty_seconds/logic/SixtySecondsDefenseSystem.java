@@ -739,6 +739,7 @@ public final class SixtySecondsDefenseSystem {
             gain = Math.max(1, team.doorMaxHp / 4); // 小型修理包：恢复 25%
             team.doorHp = Math.min(team.doorMaxHp, team.doorHp + gain);
             if (team.doorBroken && team.doorHp > 0) team.doorBroken = false;
+            SixtySecondsRepairNotices.repaired(level,team.teamId,"shelter",team.doorHp>=team.doorMaxHp && !team.doorBroken);
             if (!player.isCreative()) held.shrink(1);
             player.displayClientMessage(Component.translatable(
                     "message.sixty_seconds.sixty_seconds.door_repaired_detail",
@@ -747,6 +748,7 @@ public final class SixtySecondsDefenseSystem {
         } else if (held.is(net.exmo.sixty_seconds.registry.ModItems.SIXTY_SECONDS_UNIVERSAL_REPAIR_KIT)) {
             team.doorHp = team.doorMaxHp; // 万用修理包：满血复活
             team.doorBroken = false;
+            SixtySecondsRepairNotices.repaired(level,team.teamId,"shelter",true);
             if (!player.isCreative()) held.shrink(1);
             player.displayClientMessage(Component.translatable(
                     "message.sixty_seconds.sixty_seconds.door_repaired_detail",
@@ -781,6 +783,7 @@ public final class SixtySecondsDefenseSystem {
                     .withStyle(ChatFormatting.GREEN), false);
         }
         level.playSound(null, pos, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.7F, 1.2F);
+        SixtySecondsRepairNotices.repaired(level,team.teamId,"shelter",team.doorHp>=team.doorMaxHp && !team.doorBroken);
         player.displayClientMessage(Component.translatable(
                 "message.sixty_seconds.sixty_seconds.door_reinforced", team.doorHp, team.doorMaxHp), true);
         return true;

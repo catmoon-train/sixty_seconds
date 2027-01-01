@@ -51,7 +51,14 @@ public final class OceanTitanInvestigation {
         if(!site.closerToCenterThan(p.position(),96)) {p.displayClientMessage(Component.translatable("sea.challenge.site",site.getX(),site.getZ()),false);return 0;}
         if(!has(p,ModItems.SIXTY_SECONDS_SCRAP,6) || !has(p,ModItems.SIXTY_SECONDS_CANNED_FOOD,2)) {p.displayClientMessage(Component.translatable("sea.challenge.cost"),false);return 0;}
         String slot="titan/"+l.dimension().location();
-        if(EncounterState.book(l).hasUUID(slot) && l.getEntity(EncounterState.book(l).getUUID(slot))==null) {p.displayClientMessage(Component.translatable("sea.challenge.occupied"),false);return 0;}
+        var book=EncounterState.book(l);
+        if(book.hasUUID(slot) && l.getEntity(book.getUUID(slot))==null) {
+            // Natural ocean actors expire on day change. Preserve an unloaded actor's current-day slot.
+            if(!book.contains(slot+"/day") && !book.contains(slot+"/observedDay")) book.putInt(slot+"/observedDay",day);
+            int ownedDay=book.contains(slot+"/day")?book.getInt(slot+"/day"):book.getInt(slot+"/observedDay");
+            if(ownedDay>=day) {p.displayClientMessage(Component.translatable("sea.challenge.occupied"),false);return 0;}
+            book.remove(slot);book.remove(slot+"/day");book.remove(slot+"/observedDay");
+        }
         if(l.getGameTime()<m.getLong("titanRetry")) return 0;m.putLong("titanRetry",l.getGameTime()+200);
         if(!AiWorkBudget.take(l,TickWorkBudget.Work.SUMMON)) return 0;
         var species=OceanTitanEntity.Variant.byId(m.getInt("titanSpecies"));

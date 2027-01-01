@@ -23,7 +23,11 @@ public final class OceanVoyageProgress {
         remember(memory(p.serverLevel(),OceanEventDirector.teamKey(p)),fact,EncounterState.data(p.serverLevel()).dayNumber);
     }
     public static void remember(CompoundTag memory,String fact,int day) {
-        if(fact.length()>128 || memory.getAllKeys().size()>512 && !memory.contains("fact/"+fact)) return;
+        if(fact.length()>128) return;
+        if(!memory.contains("fact/"+fact) && memory.getAllKeys().stream().filter(k->k.startsWith("fact/")).count()>=512) {
+            // Island knowledge and contracts have independent budgets. Evict the oldest fact only.
+            memory.getAllKeys().stream().filter(k->k.startsWith("fact/")).min(Comparator.comparingInt(memory::getInt)).ifPresent(memory::remove);
+        }
         memory.putInt("fact/"+fact,Math.max(1,day));
     }
     public static int relevance(CompoundTag memory,String fact,int day) {
@@ -54,15 +58,16 @@ public final class OceanVoyageProgress {
         return 1+Math.max(relevance(memory,fact,day),place.isEmpty()?0:relevance(memory,place,day));
     }
     public static void outcome(ServerLevel level,CompoundTag event,boolean complete) {
-        int day=EncounterState.data(level).dayNumber;var def=OceanEventDefinition.get(event.getInt("type"));
-        for(String team:event.getCompound("teams").getAllKeys()) {
-            String mark="memoryRecorded/"+team;if(event.getBoolean(mark)) continue;event.putBoolean(mark,true);
+        for(String team:event.getCompound("teams").getAllKeys()) outcomeForTeam(level,event,complete,team);
+    }
+    public static void outcomeForTeam(ServerLevel level,CompoundTag event,boolean complete,String team) {
+            int day=EncounterState.data(level).dayNumber;var def=OceanEventDefinition.get(event.getInt("type"));
+            String mark="memoryRecorded/"+team;if(event.getBoolean(mark)) return;event.putBoolean(mark,true);
             var m=memory(level,team);remember(m,complete?(event.getBoolean("partial")?"event_partial":"event_success"):"event_failed",day);
             remember(m,"category/"+def.category(),day);
             if(def.category()==1 && complete && !event.getBoolean("partial")) remember(m,"rescue_success",day);
             if(def.pirate()) remember(m,"pirate",day);
             if(def.hasWeather()) remember(m,"weather",day);
-        }
     }
     public static boolean openContract(ServerPlayer p,String chain,int informationEvent) {
         var m=memory(p.serverLevel(),OceanEventDirector.teamKey(p));

@@ -140,6 +140,7 @@ public final class OceanEventGameplay {
     }
 
     public static void tick(ServerLevel l,UUID id,CompoundTag r,List<ServerPlayer> people,long now) {
+        if(!net.exmo.sixty_seconds.SixtySeconds.isOcean(l)) return;
         var d=OceanEventDefinition.get(r.getInt("type"));
         if(!r.contains("gameplayVersion")) initialize(l,r,d);
         OceanEventObjectives.tick(l,id,r,people,now);
@@ -497,6 +498,20 @@ public final class OceanEventGameplay {
             var paper=new ItemStack(Items.PAPER);
             paper.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,Component.translatable("sea.play.chart",target.getX(),target.getZ()));
             give(p,paper);p.displayClientMessage(Component.translatable("sea.play.chart",target.getX(),target.getZ()),false);
+        }
+        if(!r.getBoolean("partial")) {
+            var island=net.exmo.sixty_seconds.island.SixtySecondsIslands.islandList(l).stream()
+                    .filter(i->i.type!=null && i.distSqr(p.getX(),p.getZ())<768*768)
+                    .min(java.util.Comparator.comparingDouble(i->i.distSqr(p.getX(),p.getZ()))).orElse(null);
+            if(island!=null) {
+                Item regional=switch(island.type) {
+                    case CORAL,QUARANTINE,QUARANTINE_SHIP,NUCLEAR->ModItems.FILTER_MEMBRANE.get();
+                    case SALT_DOCK->ModItems.MARINE_HULL_PATCH.get();
+                    case WIND_FARM,OIL->ModItems.SIXTY_SECONDS_ELECTRONICS;
+                    default->Items.AIR;
+                };
+                if(regional!=Items.AIR) give(p,new ItemStack(regional,1));
+            }
         }
         Item reward;
         if(d.category()==6) reward=d.id()==66?item("sixty_seconds:filter_membrane"):d.id()==65?item("sixty_seconds:shell_flake"):Items.COD;

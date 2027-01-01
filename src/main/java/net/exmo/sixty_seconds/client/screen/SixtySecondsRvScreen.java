@@ -41,6 +41,10 @@ public class SixtySecondsRvScreen extends Screen {
     private int panelW;
     private int panelH;
     private Button weatherHatchButton;
+    private int partScroll;
+    private int maxPartScroll;
+    private int partsTop;
+    private int partsBottom;
     /** 本帧渲染出的可点击行（安装/卸下热区），供 mouseClicked 命中判定。 */
     private final List<Row> rows = new ArrayList<>();
     /** 本帧渲染出的座位热区（选座上车），供 mouseClicked 命中判定。 */
@@ -66,39 +70,39 @@ public class SixtySecondsRvScreen extends Screen {
 
     @Override
     protected void init() {
-        panelW = (int) Mth.clamp(this.width * 0.7F, 340, 460);
-        panelH = (int) Mth.clamp(this.height * 0.8F, 240, 360);
+        panelW = Math.min(this.width-12,(int) Mth.clamp(this.width * 0.7F, 340, 460));
+        panelH = Math.min(this.height-12,(int) Mth.clamp(this.height * 0.9F, 240, 380));
         panelX = (this.width - panelW) / 2;
         panelY = (this.height - panelH) / 2;
         if(rv.isRescueBoat()) {
+            int actionWidth=(panelW-36)/3;
             addRenderableWidget(Button.builder(Component.translatable("sea.voyage.journal"),b->send(RvConsoleActionC2SPacket.ACTION_JOURNAL,0))
-                    .bounds(panelX+194,panelY+44,76,18).build());
+                    .bounds(panelX+18+actionWidth,panelY+92,actionWidth,18).build());
             addRenderableWidget(Button.builder(Component.translatable("radar.sixty_seconds.title"),
                     b -> send(RvConsoleActionC2SPacket.ACTION_RADAR,0))
-                    .bounds(panelX+14,panelY+44,76,18).build());
+                    .bounds(panelX+14,panelY+92,actionWidth,18).build());
             addRenderableWidget(Button.builder(Component.translatable("sea.boat.repair_hatch"),
                     b -> send(RvConsoleActionC2SPacket.ACTION_REPAIR_HATCH,0))
-                    .bounds(panelX+94,panelY+44,96,18).build());
+                    .bounds(panelX+22+2*actionWidth,panelY+92,actionWidth,18).build());
         }
         // 升级按钮
         addRenderableWidget(Button.builder(
                 Component.translatable("message.sixty_seconds.sixty_seconds.rv_upgrade"),
                 b -> send(RvConsoleActionC2SPacket.ACTION_UPGRADE, 0))
-                .bounds(panelX + panelW - 90, panelY + 44, 76, 18).build());
+                .bounds(panelX + panelW - 90, panelY + 52, 76, 18).build());
         weatherHatchButton = addRenderableWidget(Button.builder(Component.translatable("sea.play.close_hatch"),
                 b -> send(RvConsoleActionC2SPacket.ACTION_HATCH, 0))
-                .bounds(panelX + 14, panelY + panelH - 26, 120, 20).build());
+                .bounds(panelX + 14, panelY + panelH - 26, (panelW-36)/3, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("sea.play.weigh_anchor"),
                 b -> send(RvConsoleActionC2SPacket.ACTION_ANCHOR, 0))
-                .bounds(panelX + 142, panelY + panelH - 26, 90, 20).build());
+                .bounds(panelX + 18+(panelW-36)/3, panelY + panelH - 26, (panelW-36)/3, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
-                .bounds(panelX + panelW - 94, panelY + panelH - 26, 80, 20).build());
+                .bounds(panelX + 22+2*((panelW-36)/3), panelY + panelH - 26, (panelW-36)/3, 20).build());
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         weatherHatchButton.setMessage(Component.translatable(rv.weatherHatchClosed() ? "sea.play.open_hatch" : "sea.play.close_hatch"));
-        super.render(g, mouseX, mouseY, partialTick);
         if (rv.isRemoved()) {
             onClose();
             return;
@@ -115,8 +119,12 @@ public class SixtySecondsRvScreen extends Screen {
         int x = panelX + 14;
         int barW = panelW - 28;
         int y = panelY + 24;
-        if(rv.isRescueBoat()) g.drawString(font,Component.translatable("sea.boat.hatch_state",rv.hatchHealth(),
-                Component.translatable(rv.weatherHatchClosed()?"sea.boat.closed":"sea.boat.open")),x,panelY+66,MUTED,false);
+        if(rv.isRescueBoat()) {
+            var hatch=Component.translatable("sea.boat.hatch_state",rv.hatchHealth(),
+                    Component.translatable(rv.weatherHatchClosed()?"sea.boat.closed":"sea.boat.open"));
+            int lineY=panelY+72;
+            for(var line:font.split(hatch,barW)) {g.drawString(font,line,x,lineY,MUTED,false);lineY+=font.lineHeight;}
+        }
 
         // 燃料 / 耐久
         int fuelSec = rv.fuelTicks() / 20;
@@ -137,6 +145,7 @@ public class SixtySecondsRvScreen extends Screen {
         g.drawString(this.font, Component.literal("[" + used + "/" + slots + "]"), x + 60, y + 4,
                 used >= slots ? RED : TEXT);
         y += 24;
+        if(rv.isRescueBoat()) y=panelY+116;
 
         // 座位选择（2 前 + 2 顶）：点击上车到指定座位
         g.drawString(this.font, Component.translatable("screen.sixty_seconds.rv.seats").withStyle(ChatFormatting.BOLD),
@@ -162,7 +171,7 @@ public class SixtySecondsRvScreen extends Screen {
                     .append(isMe ? Component.translatable("screen.sixty_seconds.rv.seat.you")
                             : occupied ? Component.translatable("screen.sixty_seconds.rv.seat.occupied")
                                     : Component.translatable("screen.sixty_seconds.rv.seat.empty"));
-            g.drawCenteredString(this.font, label, sx + seatW / 2, y + 3, col);
+            g.drawCenteredString(this.font, font.plainSubstrByWidth(label.getString(),seatW-4), sx + seatW / 2, y + 3, col);
             seatRows.add(new SeatRow(sx, y, sx + seatW, y + 14, i));
         }
         y += 22;
@@ -179,17 +188,35 @@ public class SixtySecondsRvScreen extends Screen {
         int rowY = y + 14;
 
         EnumSet<SixtySecondsRvPart> installed = rv.installedParts();
+        var available=availableParts(installed);
+        partsTop=rowY;partsBottom=panelY+panelH-34;
+        int visible=Math.max(0,(partsBottom-rowY)/13);
+        maxPartScroll=Math.max(0,Math.max(installed.size(),available.size())-visible);
+        partScroll=Mth.clamp(partScroll,0,maxPartScroll);
         int li = 0;
         for (SixtySecondsRvPart part : installed) {
-            drawPartRow(g, leftX, rowY + li * 13, colW, part, RvConsoleActionC2SPacket.ACTION_REMOVE, mouseX, mouseY);
+            if(li>=partScroll && li<partScroll+visible)
+                drawPartRow(g, leftX, rowY + (li-partScroll) * 13, colW, part, RvConsoleActionC2SPacket.ACTION_REMOVE, mouseX, mouseY);
             li++;
         }
         int ri = 0;
-        for (SixtySecondsRvPart part : availableParts(installed)) {
-            drawPartRow(g, rightX, rowY + ri * 13, colW, part, RvConsoleActionC2SPacket.ACTION_INSTALL,
+        for (SixtySecondsRvPart part : available) {
+            if(ri>=partScroll && ri<partScroll+visible)
+                drawPartRow(g, rightX, rowY + (ri-partScroll) * 13, colW, part, RvConsoleActionC2SPacket.ACTION_INSTALL,
                     mouseX, mouseY);
             ri++;
         }
+        if(maxPartScroll>0) g.drawString(font,Component.literal("↕ "+(partScroll+1)+"/"+(maxPartScroll+1)),
+                panelX+panelW-54,partsTop-12,MUTED,false);
+        super.render(g, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    public boolean mouseScrolled(double x,double y,double horizontal,double vertical) {
+        if(x>=panelX && x<=panelX+panelW && y>=partsTop && y<partsBottom && maxPartScroll>0) {
+            partScroll=Mth.clamp(partScroll-(int)Math.signum(vertical),0,maxPartScroll);return true;
+        }
+        return super.mouseScrolled(x,y,horizontal,vertical);
     }
 
     private void drawPartRow(GuiGraphics g, int x, int y, int w, SixtySecondsRvPart part, int action,

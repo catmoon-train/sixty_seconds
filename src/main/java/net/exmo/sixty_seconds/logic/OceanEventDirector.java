@@ -82,7 +82,7 @@ public final class OceanEventDirector {
     }
     public static CompoundTag record(ServerLevel level,UUID id) {return table(level,"active").getCompound(id.toString());}
     public static boolean valid(ServerLevel level,UUID id) {
-        if(id==null || !EncounterState.playing(level)) return false;
+        if(!SixtySeconds.isOcean(level) || id==null || !EncounterState.playing(level)) return false;
         var r=record(level,id);return !r.isEmpty() && r.getString("dimension").equals(level.dimension().location().toString())
                 && (OceanEventDefinition.get(r.getInt("type")).danger()==0 || EncounterState.rules(level).pve())
                 && (!r.getBoolean("combat") || EncounterState.rules(level).pve())
@@ -381,7 +381,7 @@ public final class OceanEventDirector {
         if(action==1) {OceanEventWeather.takeShelter(l,p,r,now);open(p,scene);return;}
         if(action==3) {
             if(r.getInt("step")>=OceanEventDefinition.get(r.getInt("type")).steps().size()) queueShare(table(l,"pendingRewards"),r,scene.eventId().toString(),teamKey(p));
-            OceanVoyageProgress.outcome(l,r,r.getInt("step")>=OceanEventDefinition.get(r.getInt("type")).steps().size());
+            OceanVoyageProgress.outcomeForTeam(l,r,r.getInt("step")>=OceanEventDefinition.get(r.getInt("type")).steps().size(),teamKey(p));
             r.getCompound("teams").remove(teamKey(p));ledger(l,teamKey(p)).putLong("end",now);if(r.getCompound("teams").isEmpty()) finish(l,scene.eventId(),r);return;
         }
         var d=OceanEventDefinition.get(r.getInt("type"));int index=r.getInt("step");

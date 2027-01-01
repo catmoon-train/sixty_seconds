@@ -40,6 +40,7 @@ public final class OceanWeatherMechanics {
             if(now-e.getLong("entered")<400) continue;
             var protection=OceanWeatherProtection.sample(l,p,r);
             if(OceanWeatherProtection.protects(profile,protection)) continue;
+            if(now%200==0) {OceanVoyageProgress.note(p,"weather");OceanVoyageProgress.note(p,"weather/"+profile);}
             boolean protectedUmbrella=Set.of("acid_rain","pollution_rain","poison_rain","slime_rain").contains(profile) && OceanWeatherProtection.carries(p,ModItems.SIXTY_SECONDS_UMBRELLA);
             if(protectedUmbrella) continue;
             var stats=SixtySecondsStatsComponent.KEY.get(p);

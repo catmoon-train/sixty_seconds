@@ -132,6 +132,7 @@ public final class SixtySecondsWinConditions {
                     stats.teamId,
                     hasWon));
         }
+        for(var result:SixtySecondsSaveManager.offlineResults(level,survivorsWin)) builder.addPlayer(result);
         var payload = builder.build();
         for (ServerPlayer player : level.players()) {
             ServerPlayNetworking.send(player, payload);

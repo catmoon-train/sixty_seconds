@@ -628,6 +628,7 @@ public final class SixtySecondsClient {
         for (ItemTooltipCallback callback : ItemTooltipCallback.EVENT.invokers()) {
             callback.getTooltip(stack, event.getContext(), event.getFlags(), lines);
         }
+        SixtySecondsTooltips.wrapDescriptions(lines);
     }
 
     /**

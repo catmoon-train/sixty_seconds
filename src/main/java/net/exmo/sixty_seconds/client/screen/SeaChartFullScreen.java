@@ -188,7 +188,13 @@ public class SeaChartFullScreen extends Screen {
         sailButton.active=!jammed && selected!=null && selected.entry.unlocked() && data.teleportAllowed() && Minecraft.getInstance().player!=null && Minecraft.getInstance().player.isCreative();
         if(returnButton!=null) returnButton.active=canReturn();
         super.render(g,mouseX,mouseY,partial);
-        if(hovered!=null) g.renderComponentTooltip(font,List.of(hovered.entry.unlocked()?hovered.name:text("unknown"),text("select_hint")),mouseX,mouseY);
+        if(hovered!=null) {
+            var hints=new ArrayList<Component>();hints.add(hovered.entry.unlocked()?hovered.name:text("unknown"));hints.add(text("select_hint"));
+            var player=Minecraft.getInstance().player;
+            if(player!=null) hints.add(Component.translatable("sea.radar.route_estimate",
+                    (int)Math.hypot(hovered.entry.centerX()-player.getX(),hovered.entry.centerZ()-player.getZ())));
+            g.renderComponentTooltip(font,hints,mouseX,mouseY);
+        }
         else if(hoveredWeather!=null && !jammed) {var r=hoveredWeather;g.renderComponentTooltip(font,List.of(WEATHER_NAMES.get(r.type()),text("weather_remaining",(r.remaining()+19)/20),text("weather_danger",r.type().danger),Component.translatable("sea.weather."+r.type().key+".advice")),mouseX,mouseY);}
     }
     private int weatherColor(RegionalWeatherRegion r) {return switch(r.type().danger) {case 0->0xff72dbbc;case 1->0xffe4c879;default->0xffef7772;};}

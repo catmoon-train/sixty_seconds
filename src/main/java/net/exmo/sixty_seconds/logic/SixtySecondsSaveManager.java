@@ -567,6 +567,31 @@ public final class SixtySecondsSaveManager {
         }
     }
 
+    /** Settlement reads the same offline snapshots as resume, without consuming or restoring them. */
+    static java.util.List<net.exmo.sixty_seconds.network.SixtySecondsEndGamePayload.PlayerResult> offlineResults(
+            ServerLevel level,boolean survivorsWin) {
+        Map<UUID,PlayerSave> saves=new LinkedHashMap<>(offlineRestores);
+        for(var snapshot:SixtySecondsReconnect.snapshotsForSave()) saves.putIfAbsent(snapshot.save.uuid,snapshot.save);
+        var data=SixtySecondsState.get(level);
+        var results=new ArrayList<net.exmo.sixty_seconds.network.SixtySecondsEndGamePayload.PlayerResult>();
+        for(var team:data.teams.values()) for(var id:team.members) {
+            if(level.getPlayerByUUID(id)!=null) continue;
+            var save=saves.get(id);boolean evac=data.helicopterEvacuated.contains(id);
+            if(save==null && !evac) continue;
+            String name=level.getServer().getProfileCache().get(id).map(com.mojang.authlib.GameProfile::getName).orElse(id.toString().substring(0,8));
+            results.add(snapshotResult(id,name,save==null?new CompoundTag():save.stats,
+                    save==null?3:save.gameMode,team.teamId,evac,survivorsWin));
+        }
+        return results;
+    }
+    static net.exmo.sixty_seconds.network.SixtySecondsEndGamePayload.PlayerResult snapshotResult(
+            UUID id,String name,CompoundTag stats,int mode,int team,boolean evacuated,boolean survivorsWin) {
+        boolean monster=stats.getBoolean("Monster");
+        boolean dead=!evacuated && (mode==3 || stats.getInt("Health")<=0);
+        return new net.exmo.sixty_seconds.network.SixtySecondsEndGamePayload.PlayerResult(
+                id,name,dead,monster,evacuated,team,evacuated || survivorsWin && !dead && !monster);
+    }
+
     private static PlayerSave capturePlayerSave(ServerPlayer p, HolderLookup.Provider provider) {
         SixtySecondsStatsComponent comp = SixtySecondsStatsComponent.KEY.get(p);
         PlayerSave ps = new PlayerSave();
@@ -704,7 +729,7 @@ public final class SixtySecondsSaveManager {
         root.put("oceanRvSpots", rvSpots);
         root.putString("phase", g.phase.name());
         root.putLong("phaseEndTick", g.phaseEndTick);
-        root.putInt("dayCycleVersion",2);
+        root.putInt("dayCycleVersion",3);
         root.putInt("lastDayStage", g.lastDayStage);
         root.putInt("lastNpcRvSpawnDay", g.lastNpcRvSpawnDay);
         root.putBoolean("helicopterArrived", g.helicopterArrived);
@@ -777,6 +802,7 @@ public final class SixtySecondsSaveManager {
         if (root.getCompound("encounters").hasUUID(EncounterState.ROUND)) g.encounters = root.getCompound("encounters");
             g.daytimeTicks = root.contains("daytimeTicks") ? root.getInt("daytimeTicks")
                     : net.exmo.sixty_seconds.SixtySecondsDayCycle.DAYTIME_TICKS;
+            g.daytimeTicks = Math.clamp(g.daytimeTicks,5400,7200);
             g.oceanRvSpots = new HashMap<>();
             for (Tag t : root.getList("oceanRvSpots", Tag.TAG_COMPOUND)) {
                 CompoundTag spot = (CompoundTag) t;
@@ -792,7 +818,19 @@ public final class SixtySecondsSaveManager {
                 g.phaseEndTick+=extension;
                 if(g.lastDayStage==2) g.lastDayStage=4;
                 g.encounters.putLong("oceanClockBase",Math.max(0,g.dayNumber-1L)*11400L
-                        -(net.exmo.sixty_seconds.SixtySecondsDayCycle.twilightTicks(g.daytimeTicks)-extension));
+                        -(g.daytimeTicks*2/5-extension));
+            }
+            if(root.getInt("dayCycleVersion")<3 && g.phase==SixtySecondsPhase.DAY) {
+                long oldNow=root.contains("capturedGameTime")?root.getLong("capturedGameTime"):level.getGameTime();
+                long oldRemaining=g.phaseEndTick-oldNow;
+                long newRemaining=net.exmo.sixty_seconds.SixtySecondsDayCycle.migrateRemaining(oldRemaining,g.daytimeTicks);
+                long oldElapsed=Math.clamp(net.exmo.sixty_seconds.SixtySecondsDayCycle.legacyTotalTicks(g.daytimeTicks)-oldRemaining,0L,net.exmo.sixty_seconds.SixtySecondsDayCycle.legacyTotalTicks(g.daytimeTicks));
+                long newElapsed=Math.clamp(15000-newRemaining,0L,15000L);
+                long base=g.encounters.contains("oceanClockBase")?g.encounters.getLong("oceanClockBase")
+                        :Math.max(0,g.dayNumber-1L)*net.exmo.sixty_seconds.SixtySecondsDayCycle.legacyTotalTicks(g.daytimeTicks);
+                // Keep event ages, cooldowns and weather deadlines continuous across the clock upgrade.
+                g.encounters.putLong("oceanClockBase",base+oldElapsed-newElapsed);
+                g.phaseEndTick+=newRemaining-oldRemaining;
             }
             g.lastNpcRvSpawnDay = root.getInt("lastNpcRvSpawnDay");
             g.helicopterArrived = root.getBoolean("helicopterArrived");

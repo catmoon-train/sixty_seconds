@@ -75,6 +75,15 @@ public final class EncounterState {
         mark(level, mob);
         mob.getPersistentData().putString(SLOT, slot);
         book(level).putUUID(slot, mob.getUUID());
+        book(level).putInt(slot+"/day",data(level).dayNumber);
+    }
+
+    /** Unloading retains ownership; confirmed death/discard releases only this entity's slot. */
+    public static void releaseSlot(CompoundTag book,CompoundTag tag,UUID id) {
+        String slot=tag.getString(SLOT);
+        if(!slot.isEmpty() && book.hasUUID(slot) && id.equals(book.getUUID(slot))) {
+            book.remove(slot);book.remove(slot+"/day");book.remove(slot+"/observedDay");
+        }
     }
 
     public static boolean expiredLand(ServerLevel level, Entity mob) {
