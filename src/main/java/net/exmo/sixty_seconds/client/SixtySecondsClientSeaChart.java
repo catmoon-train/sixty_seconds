@@ -15,15 +15,16 @@ import net.minecraft.network.chat.Component;
 public final class SixtySecondsClientSeaChart {
 
     private static SixtySecondsSeaChartS2CPacket data;
-    /** 最近一次的庇护所/队友点位（开着海图时服务端每秒推一份；关屏后停更）。 */
+    /** Last completed scan: all dynamic contacts remain fixed until the next sweep finishes. */
     private static SixtySecondsSeaChartPositionsS2CPacket positions;
+    private static SixtySecondsSeaChartPositionsS2CPacket.Contact self;
 
     private SixtySecondsClientSeaChart() {
     }
 
     /** 网络接收（主线程）。 */
     public static void accept(SixtySecondsSeaChartS2CPacket packet) {
-        if(data!=null && !data.dimension().equals(packet.dimension())) {positions=null;SeaChartFullScreen.cachedArrivalPos=null;}
+        if(data!=null && !data.dimension().equals(packet.dimension())) {clearPositions();SeaChartFullScreen.cachedArrivalPos=null;}
         data = packet;
         if(Minecraft.getInstance().screen instanceof SeaChartFullScreen radar) {radar.refresh(packet);return;}
         if (packet.openScreen()) {
@@ -31,10 +32,17 @@ public final class SixtySecondsClientSeaChart {
         }
     }
 
-    /** 网络接收（主线程）：庇护所 + 队友点位。 */
+    /** Main-thread snapshot acceptance; discard packets from a closed screen or old dimension. */
     public static void acceptPositions(SixtySecondsSeaChartPositionsS2CPacket packet) {
-        positions = packet;
+        var mc=Minecraft.getInstance();
+        if(mc.screen instanceof SeaChartFullScreen && mc.level!=null && packet.dimension().equals(mc.level.dimension().location().toString())) {
+            positions=packet;
+            self=packet.contacts().stream().filter(c->c.kind()==SixtySecondsSeaChartPositionsS2CPacket.Kind.PLAYER && c.relation()==SixtySecondsSeaChartPositionsS2CPacket.Relation.SELF).findFirst().orElse(null);
+        }
     }
+
+    public static void clearPositions() {positions=null;self=null;}
+    public static SixtySecondsSeaChartPositionsS2CPacket.Contact self() {return self;}
 
     public static SixtySecondsSeaChartS2CPacket data() {
         return data;
@@ -61,6 +69,6 @@ public final class SixtySecondsClientSeaChart {
 
     public static void reset() {
         data = null;
-        positions = null;
+        clearPositions();
     }
 }

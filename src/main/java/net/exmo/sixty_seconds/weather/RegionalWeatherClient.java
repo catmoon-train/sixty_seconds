@@ -20,8 +20,8 @@ public final class RegionalWeatherClient {
     }
     public static void tick(double x,double y,double z,String currentDimension) {
         sampleX=x;sampleY=y;sampleZ=z;
-        if(!dimension.isEmpty() && !dimension.equals(currentDimension) || ++stale>400) {reset();return;}
-        if(!paused) ticks++;
+        if(!dimension.isEmpty() && !dimension.equals(currentDimension) || !RoundTimeStopClient.paused() && ++stale>400) {reset();return;}
+        if(!paused && !RoundTimeStopClient.paused()) ticks++;
         regions=snapshots.stream().map(r->r.predict(ticks)).filter(r->r.remaining()>0).toList();
         RegionalWeatherRegion best=null;float maximum=0;
         for(var r:regions) {float at=r.at(x,y,z);if(at>maximum) {best=r;maximum=at;}}

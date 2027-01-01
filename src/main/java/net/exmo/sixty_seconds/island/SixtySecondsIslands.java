@@ -153,7 +153,7 @@ public final class SixtySecondsIslands {
         public final Map<UUID, SailOrder> playerSailing = new HashMap<>();
         /** 玩家 → 登岛返航锁截止 tick：刚登岛的 30 秒内不许返航（{@link #LANDING_RETURN_LOCK_TICKS}）。 */
         public final Map<UUID, Long> playerReturnLockUntil = new HashMap<>();
-        /** 正开着海图的玩家（{@code SeaChartWatchC2SPacket} 登记）：只对这些人每秒推队友点位。 */
+        /** Radar scan leases. Dynamic snapshots are requested only after completed sweeps. */
         public final Set<UUID> chartWatchers = new HashSet<>();
         public final Map<UUID,Long> chartLease = new HashMap<>();
         /** 生成快照（还原用，仅本进程内存）。 */
@@ -414,8 +414,6 @@ public final class SixtySecondsIslands {
         }
         long now = level.getGameTime();
 
-        tickChartWatchers(level, data, now);
-
         // 扬帆去程倒计时：到期落地上岛（中断条件与返航一致——受伤即取消，防止用划船动画躲伤害）
         for (ServerPlayer player : level.players()) {
             SailOrder order = data.playerSailing.get(player.getUUID());
@@ -496,22 +494,23 @@ public final class SixtySecondsIslands {
 
     // ── 海图点位订阅（庇护所 + 队友；只在有人开着海图时推）──────────────────────
 
-    /** 海图开屏/关屏：登记或注销观看者；订阅时立刻回推一份，免得开屏第一秒空着。 */
+    /** Completed radar scan / screen close. No continuous position push. */
     public static void setChartWatching(ServerPlayer player, boolean watching) {
         Data data = get(player.serverLevel());
         if (watching) {
-            boolean added=data.chartWatchers.add(player.getUUID());
-            data.chartLease.put(player.getUUID(),player.serverLevel().getGameTime()+220);
-            if(added) SixtySecondsSeaChartPositionsS2CPacket.send(player);
+            data.chartWatchers.add(player.getUUID());
+            data.chartLease.put(player.getUUID(),(long)player.server.getTickCount()+220);
+            SixtySecondsSeaChartPositionsS2CPacket.send(player);
         } else {
             data.chartWatchers.remove(player.getUUID());
             data.chartLease.remove(player.getUUID());
         }
     }
 
-    /** 每秒给开着海图的玩家推一份庇护所/队友点位；下线的观看者顺手清掉。 */
-    private static void tickChartWatchers(ServerLevel level, Data data, long now) {
-        if (data.chartWatchers.isEmpty() || now % 20 != 0) {
+    /** Cheap lease cleanup, driven by server ticks even during timestop. */
+    public static void tickChartWatchers(ServerLevel level) {
+        Data data=STATES.get(level);long now=level.getServer().getTickCount();
+        if (data==null || data.chartWatchers.isEmpty() || now % 100 != 0) {
             return;
         }
         data.chartWatchers.removeIf(uuid -> {
@@ -520,7 +519,6 @@ public final class SixtySecondsIslands {
                 data.chartLease.remove(uuid);
                 return true;
             }
-            SixtySecondsSeaChartPositionsS2CPacket.send(watcher);
             return false;
         });
     }

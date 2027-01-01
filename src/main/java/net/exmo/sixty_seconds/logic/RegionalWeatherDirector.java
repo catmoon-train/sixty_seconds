@@ -24,7 +24,7 @@ public final class RegionalWeatherDirector {
     }
     public static List<RegionalWeatherRegion> active(ServerLevel l) {return CURRENT.getOrDefault(l,List.of());}
     public static boolean paused(ServerLevel l) {
-        return !simulating(l) || l.players().isEmpty() || OceanEventWeather.globalHazard(l)
+        return RoundTimeStop.paused(l) || !simulating(l) || l.players().isEmpty() || OceanEventWeather.globalHazard(l)
                 || SixtySecondsDayCycle.isSleepWindow(EncounterState.data(l),EncounterState.source(l).getGameTime());
     }
     private static boolean simulating(ServerLevel l) {
@@ -208,7 +208,7 @@ public final class RegionalWeatherDirector {
         }
         return list.isEmpty()?null:list.get(random.nextInt(list.size()));
     }
-    private static void sync(ServerLevel l,boolean force) {
+    public static void sync(ServerLevel l,boolean force) {
         var list=RegionalWeatherConfig.ENABLED.get() && simulating(l)?active(l):List.<RegionalWeatherRegion>of();
         boolean pause=paused(l);
         for(var p:l.players()) {

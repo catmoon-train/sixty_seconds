@@ -118,6 +118,11 @@ public final class SixtySecondsHud {
             return;
         }
         LocalPlayer player = client.player;
+        if(net.exmo.sixty_seconds.weather.RoundTimeStopClient.paused()) {
+            var g=graphics.getDefaultGuiGraphics();
+            g.drawCenteredString(client.font,net.minecraft.network.chat.Component.translatable("command.sixty_seconds.timestop.paused"),
+                    client.getWindow().getGuiScaledWidth()/2,6,0xffffdc62);
+        }
         SixtySecondsStatsComponent live = SixtySecondsStatsComponent.KEY.get(player);
         boolean running = SixtySecBridgeClient.gameComponent.isRunning();
 

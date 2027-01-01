@@ -61,12 +61,35 @@ public final class RadarCheck {
         } finally {bad.release();}
         rejects(()->new SixtySecondsSeaChartS2CPacket(true,true,true,80,3600,List.of(),true,10,"sixty_seconds:ocean"),"future terrain accepted");
         rejects(()->new SixtySecondsSeaChartS2CPacket.Entry(1,5,0,0,0,0,Integer.MAX_VALUE,0,true,false,0,false,false),"unbounded island accepted");
-        var mates=new ArrayList<SixtySecondsSeaChartPositionsS2CPacket.Mate>();mates.add(new SixtySecondsSeaChartPositionsS2CPacket.Mate("mate",-123,52,true));
-        var positions=new SixtySecondsSeaChartPositionsS2CPacket(true,20,-20,mates);mates.clear();
-        require(positions.mates().size()==1,"mutable teammate packet");
+        var contacts=new ArrayList<SixtySecondsSeaChartPositionsS2CPacket.Contact>();
+        for(var kind:SixtySecondsSeaChartPositionsS2CPacket.Kind.values()) for(var relation:SixtySecondsSeaChartPositionsS2CPacket.Relation.values())
+            contacts.add(new SixtySecondsSeaChartPositionsS2CPacket.Contact(kind,-123,52,-90,relation));
+        var positions=new SixtySecondsSeaChartPositionsS2CPacket("sixty_seconds:ocean",true,20,-20,contacts);contacts.clear();
+        require(positions.contacts().size()==12,"mutable contact packet");
         buf=new RegistryFriendlyByteBuf(Unpooled.buffer(),RegistryAccess.EMPTY);
         try {SixtySecondsSeaChartPositionsS2CPacket.CODEC.encode(buf,positions);require(positions.equals(SixtySecondsSeaChartPositionsS2CPacket.CODEC.decode(buf)),"position round trip");}
         finally {buf.release();}
+        var scan=new RadarScan(500);
+        require(!scan.completed(500) && !scan.completed(6_000_000_499L),"contacts before completed scan");
+        require(scan.completed(6_000_000_500L) && !scan.completed(6_000_000_501L),"scan repeats during same turn");
+        require(scan.completed(90_000_000_500L) && !scan.completed(90_000_000_500L),"stalled GUI catch-up burst");
+        var self=SixtySecondsSeaChartPositionsS2CPacket.Relation.SELF;var ally=SixtySecondsSeaChartPositionsS2CPacket.Relation.TEAM;
+        var other=SixtySecondsSeaChartPositionsS2CPacket.Relation.OTHER;
+        require(SixtySecondsSeaChartPositionsS2CPacket.relation(true,-1,-1)==self,"self without team");
+        require(SixtySecondsSeaChartPositionsS2CPacket.relation(false,3,3)==ally,"teammate relation");
+        require(SixtySecondsSeaChartPositionsS2CPacket.relation(false,3,4)==other && SixtySecondsSeaChartPositionsS2CPacket.relation(false,-1,-1)==other,"rival or unassigned relation");
+        for(var c:positions.contacts()) {
+            require(c.yaw()==270,"negative yaw normalization");
+            int expected=c.kind()==SixtySecondsSeaChartPositionsS2CPacket.Kind.BOSS || c.kind()==SixtySecondsSeaChartPositionsS2CPacket.Kind.EVENT?0xffff5252:
+                c.relation()==self?0xffffffff:c.relation()==ally?0xff65ed86:0xffffdc62;
+            require(c.color()==expected,"contact colors");
+        }
+        rejects(()->new SixtySecondsSeaChartPositionsS2CPacket("sixty_seconds:ocean",false,0,0,Collections.nCopies(129,positions.contacts().getFirst())),"oversized contacts accepted");
+        rejects(()->new SixtySecondsSeaChartPositionsS2CPacket.Contact(SixtySecondsSeaChartPositionsS2CPacket.Kind.PLAYER,0,0,Float.NaN,self),"nonfinite yaw accepted");
+        var contactBad=new RegistryFriendlyByteBuf(Unpooled.buffer(),RegistryAccess.EMPTY);
+        try {contactBad.writeUtf("sixty_seconds:ocean");contactBad.writeBoolean(false);contactBad.writeVarInt(0);contactBad.writeVarInt(0);contactBad.writeVarInt(129);
+            rejects(()->SixtySecondsSeaChartPositionsS2CPacket.CODEC.decode(contactBad),"oversized wire contacts accepted");}
+        finally {contactBad.release();}
         var weather=new OceanWeatherS2CPacket("echo_rain",1,4,80,5,96,800,false,"sixty_seconds:ocean",76543,2);
         buf=new RegistryFriendlyByteBuf(Unpooled.buffer(),RegistryAccess.EMPTY);
         try {OceanWeatherS2CPacket.CODEC.encode(buf,weather);require(weather.equals(OceanWeatherS2CPacket.CODEC.decode(buf)),"signal clock round trip");}

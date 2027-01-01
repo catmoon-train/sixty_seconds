@@ -24,7 +24,7 @@ public final class WeatherSync {
     }
 
     private static final Map<ServerLevel, Forced> FORCED = new HashMap<>();
-    /** 维度 -> 应执行 clear 的服务端 tick（来自指令预览的持续时间）。 */
+    /** Dimension -> preview expiry in world gameTime, also frozen by timestop. */
     private static final Map<ServerLevel, Long> CLEAR_AT = new HashMap<>();
 
     private WeatherSync() {
@@ -53,7 +53,7 @@ public final class WeatherSync {
         if (server == null) {
             return;
         }
-        long at = server.getTickCount() + Math.max(1, ticks);
+        long at = level.getGameTime() + Math.max(1, ticks);
         CLEAR_AT.put(level, at);
     }
 
@@ -69,8 +69,9 @@ public final class WeatherSync {
         if (CLEAR_AT.isEmpty()) {
             return;
         }
-        long now = server.getTickCount();
         for (ServerLevel level : server.getAllLevels()) {
+            if(net.exmo.sixty_seconds.logic.RoundTimeStop.paused(level)) continue;
+            long now=level.getGameTime();
             Long at = CLEAR_AT.get(level);
             if (at != null && now >= at) {
                 clear(level);

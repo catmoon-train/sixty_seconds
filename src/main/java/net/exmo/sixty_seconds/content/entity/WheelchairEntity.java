@@ -147,7 +147,7 @@ public class WheelchairEntity extends Mob {
         this.lastPos = this.position();
 
         if (speed >= 0.1 && this.getControllingPassenger() instanceof Player controller
-                && this.level().getGameTime() % 3 == 0) {
+                && this.tickCount % 3 == 0) {
             AABB box = this.getBoundingBox().inflate(0.1);
             List<Player> otherPlayers = this.level().getEntitiesOfClass(Player.class, box,
                     p -> p != controller && p.isAlive());
@@ -191,7 +191,7 @@ public class WheelchairEntity extends Mob {
         deltaRotation *= 0.8f;
 
         // --- 耐久逻辑（完全保留原逻辑）---
-        if (this.level().getGameTime() % 20 == 0) {
+        if (this.tickCount % 20 == 0) {
             var gameC = SixtySecGameWorldComponent.KEY.get(player.level());
             if (gameC.isRunning()) {
                 this.durability--;

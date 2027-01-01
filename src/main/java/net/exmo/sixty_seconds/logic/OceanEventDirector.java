@@ -96,6 +96,7 @@ public final class OceanEventDirector {
         var r=record(l,tag.getUUID(EVENT));if(!r.isEmpty()) {OceanEventObjectives.contractKilled(l,entity,r);r.getCompound("entities").remove("enemy/"+entity.getUUID());}
     }
     public static boolean openNpc(ServerPlayer p,SixtySecondsNpcEntity npc) {
+        if(RoundTimeStop.paused(p.serverLevel())) return npc.getPersistentData().hasUUID(EVENT);
         if(OceanEventObjectives.deliverLetter(p,npc)) return true;
         if(!npc.getPersistentData().hasUUID(EVENT)) return false;
         var r=record(p.serverLevel(),npc.getPersistentData().getUUID(EVENT));
@@ -346,6 +347,7 @@ public final class OceanEventDirector {
         return OceanEventObjectives.station(r,op,normal);
     }
     public static void action(ServerPlayer p,int entityId,int action,int choice) {
+        if(RoundTimeStop.paused(p.serverLevel())) return;
         if(!(p.serverLevel().getEntity(entityId) instanceof OceanEventVesselEntity scene) || p.distanceToSqr(scene)>144
                 || !eligible(p) || !valid(p.serverLevel(),scene.eventId())) return;
         var l=p.serverLevel();var r=record(l,scene.eventId());if(!participating(r,p)) return;

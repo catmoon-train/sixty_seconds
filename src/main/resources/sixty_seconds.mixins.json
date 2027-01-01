@@ -4,6 +4,7 @@
   "package": "net.exmo.sixty_seconds.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "RoundTimeStopServerMixin",
     "SixtySecondsBlockEntityFixMixin",
     "SixtySecondsConsumeMixin",
     "SixtySecondsPotionConsumeMixin",
@@ -45,6 +46,7 @@
     "LostCitySetupCustomizeMixin"
   ],
   "client": [
+    "RoundTimeStopClientMixin",
     "PetiteInventoryLayoutMixin",
     "PetiteInventoryClientGridMixin",
     "WeatherRendererMixin",

@@ -579,7 +579,7 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
             // 经济型化油器：行进中节油（沿用原逻辑，但用 throttleState 判断）
             if (throttleState != 0
                     && hasPart(SixtySecondsRvPart.ECONOMY_CARBURETOR)
-                    && this.level().getGameTime() % 4 == 0 && fuelTicks() > 0) {
+                    && this.tickCount % 4 == 0 && fuelTicks() > 0) {
                 setFuelTicks(fuelTicks() + 1);
             }
         }
@@ -673,7 +673,7 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
             return;
         }
         // 服务端：防穿模（每 5 tick 一次，节流降低 AABB 实体扫描开销）
-        if (this.level().getGameTime() % 5 == 0) {
+        if (this.tickCount % 5 == 0) {
             pushOutOverlappingPlayers();
         }
         // 服务端：破坏状态冒烟（让附近玩家看到）
@@ -683,7 +683,7 @@ public class SixtySecondsRvEntity extends SixtySecondsVehicleEntity {
         if (isDisabled()) {
             return;
         }
-        if (this.level().getGameTime() % 20 == 0) {
+        if (this.tickCount % 20 == 0) {
             applyPassiveParts();
         }
     }

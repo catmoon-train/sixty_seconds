@@ -18,7 +18,7 @@ public final class OceanWeatherClient {
     }
     public static void tick(double x,double y,double z) {
         if(current==null) return;
-        if(++age>=current.remaining()) {reset();return;}
+        if(!RoundTimeStopClient.paused() && ++age>=current.remaining()) {reset();return;}
         fade=Math.min(30,fade+1);
         strength=regionStrength(x,y,z)*fade/30F;
     }

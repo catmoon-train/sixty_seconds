@@ -1,10 +1,12 @@
 # Sixty Seconds 项目说明
 
-更新：2027-01-01。适用 Minecraft 1.21.1、NeoForge 21.1.248、Java 21；新群岛生成版本 **v9**，网络协议 **9**。客户端与服务端须同时更新。
+更新：2027-01-01。适用 Minecraft 1.21.1、NeoForge 21.1.248、Java 21；新群岛生成版本 **v9**，网络协议 **10**。客户端与服务端须同时更新。
 
 本文统一维护原有载具、群岛、生态、性能、Boss、海上事件和天气文档。功能缺项只记在 [HANDOFF.md](../HANDOFF.md)，避免多份进度表互相冲突。下文百事件目录是设计目标，不能据此判断独立玩法已经完成；代码接入、离线检查和实机验收分别记录。
 
 ## 1. 当前系统与维护入口
+
+航海雷达现按六秒扫描快照显示多队玩家/救生艇、事件、海岛和 Boss，见 [NAVIGATION_RADAR.md](NAVIGATION_RADAR.md)。新增 `/60s timestop [on|off|status]` 冻结世界与对局时钟、事件调度，玩家保留移动和载具控制，见 [TIME_STOP.md](TIME_STOP.md)。
 
 源码位于 `src/main/java/net/exmo/sixty_seconds/`，检查入口位于对应的 `src/test/java/`，资源位于 `src/main/resources/`。
 

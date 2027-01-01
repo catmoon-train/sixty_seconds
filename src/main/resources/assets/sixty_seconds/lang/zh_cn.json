@@ -1,4 +1,12 @@
 {
+  "radar.sixty_seconds.legend_self": "白色方向箭头：自己",
+  "radar.sixty_seconds.legend_team": "绿色：同队玩家 / 救生艇",
+  "radar.sixty_seconds.legend_other": "黄色：其他队伍玩家 / 救生艇",
+  "radar.sixty_seconds.legend_hazards": "红色：岛屿 / ! 事件 / 骷髅 Boss",
+  "command.sixty_seconds.timestop.on": "已暂停局内时间与事件推进，玩家仍可自由行动。",
+  "command.sixty_seconds.timestop.off": "已恢复局内时间与事件推进。",
+  "command.sixty_seconds.timestop.paused": "局内时间已暂停",
+  "command.sixty_seconds.timestop.running": "局内时间正常推进",
   "entity.sixty_seconds.shore_wildlife": "岸栖动物",
   "message.sixty_seconds.nest.empty": "今天已经采集过了。",
   "message.sixty_seconds.nest.capture": "已收养。用小麦种子喂养泽禽可每日取蛋。",

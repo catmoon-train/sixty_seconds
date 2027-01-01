@@ -1,4 +1,12 @@
 {
+  "radar.sixty_seconds.legend_self": "白色方向箭頭：自己",
+  "radar.sixty_seconds.legend_team": "綠色：同隊玩家 / 救生艇",
+  "radar.sixty_seconds.legend_other": "黃色：其他隊伍玩家 / 救生艇",
+  "radar.sixty_seconds.legend_hazards": "紅色：島嶼 / ! 事件 / 骷髏 Boss",
+  "command.sixty_seconds.timestop.on": "已暫停局內時間與事件推進，玩家仍可自由行動。",
+  "command.sixty_seconds.timestop.off": "已恢復局內時間與事件推進。",
+  "command.sixty_seconds.timestop.paused": "局內時間已暫停",
+  "command.sixty_seconds.timestop.running": "局內時間正常推進",
   "entity.sixty_seconds.shore_wildlife": "岸棲動物",
   "message.sixty_seconds.nest.empty": "今天已經採集過了。",
   "message.sixty_seconds.nest.capture": "已收養。用小麥種子餵養澤禽可每日取蛋。",

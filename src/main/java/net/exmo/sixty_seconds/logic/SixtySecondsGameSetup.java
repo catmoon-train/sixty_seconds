@@ -29,6 +29,7 @@ public final class SixtySecondsGameSetup {
 
     public static void prepareWorld(ServerLevel serverWorld, SixtySecGameWorldComponent gameWorldComponent,
             List<ServerPlayer> players) {
+        net.exmo.sixty_seconds.logic.RoundTimeStop.set(serverWorld.getServer(),false);
         gameWorldComponent.setPlayerCount(players.size());
         applyGameRules(serverWorld);
         applyMapEnvironment(serverWorld);

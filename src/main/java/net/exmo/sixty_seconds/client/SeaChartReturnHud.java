@@ -49,6 +49,10 @@ public final class SeaChartReturnHud {
     private SeaChartReturnHud() {
     }
 
+    private static long worldTick() {
+        var level=Minecraft.getInstance().level;return level==null?0:level.getGameTime();
+    }
+
     public static void register() {
         HudRenderCallback.EVENT.register((graphics, tickDelta) -> {
             if (active) {
@@ -60,7 +64,7 @@ public final class SeaChartReturnHud {
     /** 启动划船动画（{@code leg} 决定文案与收尾处理）。 */
     public static void start(int durationTicks, Leg leg, Component sailTarget) {
         active = true;
-        startTick = System.currentTimeMillis() / 50;
+        startTick = worldTick();
         SeaChartReturnHud.durationTicks = durationTicks;
         SeaChartReturnHud.leg = leg;
         SeaChartReturnHud.sailTarget = sailTarget;
@@ -102,7 +106,7 @@ public final class SeaChartReturnHud {
         if (!active) {
             return;
         }
-        long elapsed = System.currentTimeMillis() / 50 - startTick;
+        long elapsed = Math.max(0,worldTick()-startTick);
         if (elapsed >= durationTicks) {
             finish();
             return;
@@ -122,7 +126,7 @@ public final class SeaChartReturnHud {
         graphics.fill(0, 0, width, height, 0x88000000);
 
         // 倒计时文字（去程/回程文案不同）
-        int remaining = (int) Math.ceil((durationTicks - (System.currentTimeMillis() / 50 - startTick)) / 20.0);
+        int remaining = (int) Math.ceil((durationTicks - Math.max(0,worldTick()-startTick)) / 20.0);
         String prefix = "message.sixty_seconds.sixty_seconds.island."
                 + (leg == Leg.SAIL ? "sail_countdown" : "return_countdown");
         graphics.drawCenteredString(minecraft.font, Component.translatable(prefix, remaining).getString(),

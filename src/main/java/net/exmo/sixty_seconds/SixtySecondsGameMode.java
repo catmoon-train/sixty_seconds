@@ -102,6 +102,7 @@ public class SixtySecondsGameMode extends GameMode {
 
     @Override
     public void stopGame(ServerLevel world) {
+        net.exmo.sixty_seconds.logic.RoundTimeStop.set(world.getServer(),false);
         // The generic game framework can call this directly while an
         // integrated server is shutting down.  Preserve by default, while
         // explicit /60s stop and completed-game paths provide a delete policy

@@ -92,6 +92,7 @@ public final class OceanEventVesselEntity extends Boat {
         return InteractionResult.sidedSuccess(level().isClientSide());
     }
     @Override public boolean hurt(DamageSource source,float amount) {
+        if(level() instanceof ServerLevel server && RoundTimeStop.paused(server)) return false;
         if(level().isClientSide() || !(source.getEntity() instanceof ServerPlayer)) return false;
         if(!raider()) return false;
         if(!engineHit(source)) {

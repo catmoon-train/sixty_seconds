@@ -17,7 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import java.util.*;
 
-/** Navigation radar: bounded asynchronous coastlines, one upload/frame, static CRT overlay and live echoes. */
+/** Navigation radar: bounded asynchronous coastlines and six-second contact snapshots. */
 public class SeaChartFullScreen extends Screen {
     private static final String OLD=SixtySecondsIsland.LANG;
     private static final ResourceLocation BACK=ResourceLocation.fromNamespaceAndPath("sixty_seconds","textures/gui/navigation_radar_scope.png");
@@ -43,6 +43,7 @@ public class SeaChartFullScreen extends Screen {
     private double pressWorldX,pressWorldZ;
     private Button sailButton,returnButton;
     private final long opened=System.nanoTime();
+    private final RadarScan scan=new RadarScan(opened);
     private int maximumRange() {return RegionalWeatherClient.radarRange(Math.clamp(data.seaChartRadius(),256,8192));}
     private static Component text(String key,Object...args) {return Component.translatable("radar.sixty_seconds."+key,args);}
     public SeaChartFullScreen(SixtySecondsSeaChartS2CPacket data) {super(text("title"));this.data=data;rebuildIndex();}
@@ -83,7 +84,7 @@ public class SeaChartFullScreen extends Screen {
         if(data.teleportAllowed()) returnButton=addRenderableWidget(Button.builder(text("return"),b->{if(canReturn()) ClientPlayNetworking.send(new SixtySecondsSeaChartReturnC2SPacket());})
                 .bounds(panelX,Math.min(height-55,panelY+173),panelW,20).build());
         updateVisible();
-        if(Minecraft.getInstance().getConnection()!=null) ClientPlayNetworking.send(new SixtySecondsSeaChartWatchC2SPacket(true));
+        if(ticks==0) SixtySecondsClientSeaChart.clearPositions();
     }
     private void overview() {
         if(targets.isEmpty()) return;
@@ -95,8 +96,9 @@ public class SeaChartFullScreen extends Screen {
         super.tick();ticks++;
         var mc=Minecraft.getInstance();
         if(mc.level==null || !mc.level.dimension().location().toString().equals(data.dimension())) {onClose();return;}
-        if(ticks%100==0 && mc.getConnection()!=null) ClientPlayNetworking.send(new SixtySecondsSeaChartWatchC2SPacket(true));
-        if(following && mc.player!=null) {view.x=mc.player.getX();view.z=mc.player.getZ();}
+        if(scan.completed(System.nanoTime()) && mc.getConnection()!=null) ClientPlayNetworking.send(new SixtySecondsSeaChartWatchC2SPacket(true));
+        var self=selfContact();
+        if(following && self!=null) {view.x=self.x();view.z=self.z();}
         if(view.range>maximumRange()) view.range=Math.max(maximumRange(),view.range*.9);
         if(ticks%5==0) updateVisible();
     }
@@ -116,7 +118,7 @@ public class SeaChartFullScreen extends Screen {
         return result;
     }
     private boolean inRange(double x,double z) {
-        var p=Minecraft.getInstance().player;if(p==null) return true;double dx=x-p.getX(),dz=z-p.getZ();return dx*dx+dz*dz<=(double)maximumRange()*maximumRange();
+        var p=selfContact();double dx=x-(p==null?view.x:p.x()),dz=z-(p==null?view.z:p.z());return dx*dx+dz*dz<=(double)maximumRange()*maximumRange();
     }
     private ResourceLocation texture(Target target) {
         var ready=textures.get(target.key);if(ready!=null) return ready;
@@ -151,12 +153,12 @@ public class SeaChartFullScreen extends Screen {
             if(tex!=null) g.blit(tex,x-r,y-r,r*2,r*2,0,0,128,128,128,128);
             if(inside(x,y)) {
                 double angle=Math.atan2(y-cy,x-cx);double echo=animation?RadarView.echo(angle,sweep):1;
-                int color=!e.unlocked()?0xff496454:e.evacuation()?0xffe7cd77:DANGER[Math.clamp(e.level(),1,5)-1];
-                color=((int)(echo*255)<<24)|(color&0xffffff);g.fill(x-2,y-2,x+3,y+3,color);
+                int color=((int)(echo*255)<<24)|0xff5252;
+                g.fill(x-1,y-2,x+2,y+3,color);g.fill(x-2,y-1,x+3,y+2,color);
                 if(t==selected) g.renderOutline(x-6,y-6,13,13,0xffeddfaa);
             }
         }
-        liveMarkers(g);
+        scanMarkers(g);
         } else {
             for(int n=0;n<96;n++) {int hash=n*73428767+(animation?ticks/2:0)*912931;int x=mapX+Math.floorMod(hash^(hash>>>9),size),y=mapY+Math.floorMod(hash*31^(hash>>>5),size);
                 g.fill(x,y,x+2,y+1,0x6079a78c);}
@@ -177,6 +179,11 @@ public class SeaChartFullScreen extends Screen {
         g.drawCenteredString(font,text("range",(int)view.range),cx,mapY+size+5,0xff8da68f);
         g.fill(panelX-6,panelY-4,width-10,Math.min(buttonY-6,panelY+size),0xff101f1b);
         renderPanel(g);
+        int legendY=panelY+202;
+        for(String key:List.of("legend_self","legend_team","legend_other","legend_hazards")) {
+            if(legendY+font.lineHeight>=buttonY-6) break;
+            line(g,text(key),legendY,key.equals("legend_self")?0xffffffff:key.equals("legend_team")?0xff65ed86:key.equals("legend_other")?0xffffdc62:0xffff5252);legendY+=12;
+        }
         sailButton.active=!jammed && selected!=null && selected.entry.unlocked() && data.teleportAllowed();
         if(returnButton!=null) returnButton.active=canReturn();
         super.render(g,mouseX,mouseY,partial);
@@ -213,19 +220,41 @@ public class SeaChartFullScreen extends Screen {
                 if(r.type()==RegionalWeatherType.GALE || r.type()==RegionalWeatherType.SQUALL_LINE) {var wind=r.wind();weatherLine(g,x,y,x+(int)(wind.x*16),y+(int)(wind.z*16),color);}}
         }
     }
-    private void liveMarkers(GuiGraphics g) {
-        var p=Minecraft.getInstance().player;if(p==null) return;
-        int px=sx(p.getX()),py=sy(p.getZ());
-        if(inside(px,py)) {
-            g.fill(px-3,py-3,px+4,py+4,0xffe1ead2);
-            double a=Math.toRadians(p.getYRot()+90);for(int n=4;n<13;n++) {int x=px+(int)(Math.cos(a)*n),y=py+(int)(Math.sin(a)*n);g.fill(x,y,x+2,y+2,0xffdcebd2);}
-        }
+    private SixtySecondsSeaChartPositionsS2CPacket.Contact selfContact() {
+        return SixtySecondsClientSeaChart.self();
+    }
+    private void scanMarkers(GuiGraphics g) {
         var pos=SixtySecondsClientSeaChart.positions();
         if(pos!=null) {
-            if(pos.hasShelter()) marker(g,pos.shelterX(),pos.shelterZ(),0xffa9da7b,5);
-            for(var mate:pos.mates()) marker(g,mate.x(),mate.z(),mate.downed()?0xffef776b:0xff7bd5d6,3);
+            if(pos.hasShelter()) marker(g,pos.shelterX(),pos.shelterZ(),0xff65ed86,5);
+            // Hazards and boats first; players on deck retain a readable arrow above their vessel.
+            for(var c:pos.contacts()) if(c.kind()!=SixtySecondsSeaChartPositionsS2CPacket.Kind.PLAYER) contactIcon(g,c);
+            for(var c:pos.contacts()) if(c.kind()==SixtySecondsSeaChartPositionsS2CPacket.Kind.PLAYER) contactIcon(g,c);
         }
         if(cachedArrivalPos!=null) marker(g,cachedArrivalPos.getX(),cachedArrivalPos.getZ(),0xffe8c77e,4);
+    }
+    private void contactIcon(GuiGraphics g,SixtySecondsSeaChartPositionsS2CPacket.Contact c) {
+        int x=sx(c.x()),y=sy(c.z()),color=c.color();if(!inside(x,y) || !inRange(c.x(),c.z())) return;
+        var pose=g.pose();pose.pushPose();pose.translate(x,y,0);
+        switch(c.kind()) {
+            case PLAYER -> {
+                pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(c.yaw()+180));
+                for(int row=-8;row<=4;row++) {int half=(row+8)/4;g.fill(-half,row,half+1,row+1,color);}
+            }
+            case BOAT -> {
+                // Bow, wide hull, cabin and waterline form a distinct 13 x 15 boat silhouette.
+                g.fill(-1,-7,2,-5,color);g.fill(-4,-5,5,5,color);g.fill(-6,-2,7,3,color);
+                g.fill(-2,-3,3,2,0xff14271f);g.fill(-4,6,5,8,color);
+            }
+            case EVENT -> {g.fill(-1,-7,2,2,color);g.fill(-1,4,2,7,color);}
+            case BOSS -> {
+                // Crown above a skull; dark eyes remain legible against bright echoes.
+                g.fill(-5,-7,-3,-3,color);g.fill(-1,-9,2,-3,color);g.fill(4,-7,6,-3,color);
+                g.fill(-5,-4,6,4,color);g.fill(-3,4,4,7,color);
+                g.fill(-3,-1,-1,2,0xff281818);g.fill(2,-1,4,2,0xff281818);g.fill(0,4,1,7,0xff281818);
+            }
+        }
+        pose.popPose();
     }
     private void marker(GuiGraphics g,int wx,int wz,int color,int r) {
         int x=sx(wx),y=sy(wz);if(inside(x,y) && inRange(wx,wz)) {g.renderOutline(x-r,y-r,r*2+1,r*2+1,color);}

@@ -81,7 +81,7 @@ public class SixtySecondsGrapplingHookItem extends Item {
     }
 
     /** 荡索期间每 tick 清零摔落距离 → 落地不结算摔落伤害；落地（>0.5s 后）或超时解除保护。 */
-    private static void tick(ServerLevel level) {
+    public static void tick(ServerLevel level) {
         if (NO_FALL.isEmpty()) {
             return;
         }

@@ -518,6 +518,7 @@ public final class SixtySecondsClient {
     }
 
     private static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        net.exmo.sixty_seconds.weather.RoundTimeStopClient.set(false);
         Minecraft client = Minecraft.getInstance();
         // 离开世界/切换存档时清空天气预览，避免旧世界状态带入新世界
         net.exmo.sixty_seconds.weather.ClientWeatherState.reset();
@@ -670,6 +671,14 @@ public final class SixtySecondsClient {
     }
 
     private static void registerPayloadReceivers() {
+        ClientPlayNetworking.registerGlobalReceiver(net.exmo.sixty_seconds.network.RoundTimeStopS2CPacket.TYPE,(payload,context)->context.client().execute(()->{
+            var level=context.client().level;
+            net.exmo.sixty_seconds.weather.RoundTimeStopClient.set(payload.paused());
+            if(level!=null && payload.dimension().equals(level.dimension().location().toString())) {
+                level.setGameTime(payload.gameTime());level.setDayTime(payload.dayTime());
+            }
+            if(payload.paused()) net.exmo.sixty_seconds.weather.RegionalWeatherVehicleMotion.clear();
+        }));
         ClientPlayNetworking.registerGlobalReceiver(net.exmo.sixty_seconds.network.RegionalWeatherImpactS2CPacket.TYPE,(payload,context)->
                 context.client().execute(()->net.exmo.sixty_seconds.client.weather.RegionalWeatherEffects.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(net.exmo.sixty_seconds.network.RegionalWeatherS2CPacket.TYPE,(payload,context)->

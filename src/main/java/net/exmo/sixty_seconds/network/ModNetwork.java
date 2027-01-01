@@ -30,8 +30,9 @@ public final class ModNetwork {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        // Boss synced entity data gained cast stages and warning geometry. Both peers must update.
-        PayloadRegistrar registrar = event.registrar("9");
+        // Radar contact snapshots and round pause clocks changed. Both peers must update.
+        PayloadRegistrar registrar = event.registrar("10");
+        registrar.playToClient(RoundTimeStopS2CPacket.TYPE,RoundTimeStopS2CPacket.CODEC,(payload,ctx)->handleS2C(payload,ctx));
         registrar.playToClient(RegionalWeatherS2CPacket.TYPE,RegionalWeatherS2CPacket.CODEC,(payload,ctx)->handleS2C(payload,ctx));
         registrar.playToClient(RegionalWeatherPushS2CPacket.TYPE,RegionalWeatherPushS2CPacket.CODEC,(payload,ctx)->handleS2C(payload,ctx));
         registrar.playToClient(RegionalWeatherImpactS2CPacket.TYPE,RegionalWeatherImpactS2CPacket.CODEC,(payload,ctx)->handleS2C(payload,ctx));

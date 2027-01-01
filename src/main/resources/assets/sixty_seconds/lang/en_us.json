@@ -1,4 +1,12 @@
 {
+  "radar.sixty_seconds.legend_self": "White arrow: you",
+  "radar.sixty_seconds.legend_team": "Green: team / rescue boat",
+  "radar.sixty_seconds.legend_other": "Yellow: other teams / boats",
+  "radar.sixty_seconds.legend_hazards": "Red: island / ! event / boss",
+  "command.sixty_seconds.timestop.on": "Round paused: clocks and events are frozen. Players can move normally.",
+  "command.sixty_seconds.timestop.off": "Round resumed. Clocks and events continue.",
+  "command.sixty_seconds.timestop.paused": "Round time paused",
+  "command.sixty_seconds.timestop.running": "Round time running",
   "entity.sixty_seconds.shore_wildlife": "Coastal wildlife",
   "message.sixty_seconds.nest.empty": "Already gathered today.",
   "message.sixty_seconds.nest.capture": "Adopted. Feed marsh birds wheat seeds for a daily egg.",
