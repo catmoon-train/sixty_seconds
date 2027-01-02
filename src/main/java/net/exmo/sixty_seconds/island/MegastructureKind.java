@@ -36,11 +36,18 @@ public enum MegastructureKind {
     QUARANTINE_ARCOLOGY(5, 6, "零号隔离蜂城", "Quarantine Arcology Zero"),
     TIDAL_ENGINE(5, 3, "沧海潮汐引擎", "Ocean Tidal Engine");
 
+    private static final int TEMPLATE_BASE = 20_000;
+    private static final MegastructureKind[] CATALOGUE = values();
     public final int stars, deckOffset;
     public final String chinese, english;
     MegastructureKind(int stars, int deckOffset, String chinese, String english) {
         this.stars=stars; this.deckOffset=deckOffset; this.chinese=chinese; this.english=english;
     }
     public String key() { return name().toLowerCase(Locale.ROOT); }
+    public int template() { return TEMPLATE_BASE + ordinal(); }
+    public static MegastructureKind fromTemplate(int template) {
+        int index=template-TEMPLATE_BASE;
+        return index>=0 && index<CATALOGUE.length ? CATALOGUE[index] : null;
+    }
     public Component displayName() { return Component.translatable("megastructure.sixty_seconds."+key()); }
 }

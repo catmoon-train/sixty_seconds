@@ -30,6 +30,10 @@ public final class IslandMegastructureCheck {
             IslandMegastructures.configure(i);i.applyTerrainVersion(12);IslandMegastructures.dock(i);
             require(i.level==kind.stars && i.level>=3 && i.level<=5,"stars");
             var plan=IslandMegastructures.plan(i);
+            require(MegastructureKind.fromTemplate(plan.template())==kind,"template catalogue mismatch");
+            var knowledge=new OceanSiteKnowledge();var site=OceanSiteKnowledge.describe(plan,new OceanGeneration(73,80,0,12));
+            knowledge.recordChunk(net.minecraft.world.level.ChunkPos.asLong(i.dockX>>4,i.dockZ>>4),List.of(site));
+            require(knowledge.entrance(i.dockPos()).equals(site),"worldgen site registration rejected "+kind);
             require(MegastructureBlueprints.load(kind).buildings().size()>=4,"missing authored functional districts");
             var furnished=plan.blocks().values().stream().map(BlockState::getBlock).distinct().count();
             require(furnished>=20,"insufficient architectural detail "+kind+" "+furnished);

@@ -32,7 +32,40 @@ public final class OceanNavigationCheck {
         require(!IslandEncounters.garrisonAvailable(book,slot,20,Map.of(slot,20)),"confirmed kill cooldown ignored");
         String city="cityBoss/test/0";book.putUUID(city,id);IslandEncounters.releaseGarrison(book,city,id);require(book.hasUUID(city),"one-time city boss respawned");
         checkKnowledge();
+        checkMegastructureKnowledge();
         System.out.println("PASS: "+assertions+" navigation assertions; persisted site knowledge, legacy JSON, eligibility and unloaded boss ownership.");
+    }
+    private static void checkMegastructureKnowledge() throws Exception {
+        var world=new OceanGeneration(73,80,0,12);
+        var knowledge=new OceanSiteKnowledge();
+        var sites=new ArrayList<OceanSiteKnowledge.Site>();
+        for(var kind:MegastructureKind.values()) {
+            int template=20_000+kind.ordinal();var at=new BlockPos(-1424+kind.ordinal()*32,84,3184);
+            var key=new RuinPlan.SiteKey(false,-1,0,73L,template);
+            var plan=new RuinPlan(key,template,73L,net.minecraft.world.level.block.Rotation.NONE,at,at,
+                    new RuinPlan.Bounds(at.getX()-100,at.getZ()-100,at.getX()+100,at.getZ()+100),Map.of(),Map.of(),List.of());
+            var site=OceanSiteKnowledge.describe(plan,world);
+            require(site.valid(),"megastructure site rejected: "+kind+" template="+template);
+            sites.add(site);
+        }
+        // Same metadata registration used by the worldgen FEATURES stage, including the logged chunk coordinates.
+        long failedChunk=net.minecraft.world.level.ChunkPos.asLong(-89,199);
+        knowledge.recordChunk(failedChunk,sites);
+        require(knowledge.surveyed(failedChunk) && knowledge.snapshot().sites().size()==30,"megastructure registration did not finish");
+        var snapshot=knowledge.snapshot();var saved=new SixtySecondsIslands.SaveData();saved.enabled=true;
+        saved.terrainVersion=12;saved.knownSites=snapshot.sites();saved.surveyedChunks=snapshot.chunks();
+        var gson=new Gson();var parsed=SixtySecondsIslands.SaveData.parse(gson,new StringReader(gson.toJson(saved)));
+        var restored=new OceanSiteKnowledge();restored.load(parsed.knownSites,parsed.surveyedChunks);
+        require(new HashSet<>(restored.snapshot().sites()).equals(new HashSet<>(sites)) && restored.surveyed(failedChunk),"megastructure save/reload rejected");
+        require(restored.entrance(sites.getFirst().position()).equals(sites.getFirst()),"megastructure entrance missing after restart");
+        for(int template:new int[]{19_999,20_030,29_999,Integer.MAX_VALUE})
+            require(!new OceanSiteKnowledge.Site("unknown",0,80,0,template,false,false).valid(),"unknown template accepted: "+template);
+        // Reconstruct the exact FEATURES-stage metadata from the reported world and failing chunk.
+        var affectedWorld=new OceanGeneration(7252498469515112062L,80,.05F,12);
+        var discovered=OceanSiteSurveyor.survey(affectedWorld,failedChunk);
+        require(discovered.stream().anyMatch(s->MegastructureKind.fromTemplate(s.template())!=null),"reported chunk has no megastructure");
+        var affectedKnowledge=new OceanSiteKnowledge();affectedKnowledge.recordChunk(failedChunk,discovered);
+        require(affectedKnowledge.surveyed(failedChunk),"reported chunk metadata registration failed");
     }
     private static void checkKnowledge() throws Exception {
         var knowledge=new OceanSiteKnowledge();

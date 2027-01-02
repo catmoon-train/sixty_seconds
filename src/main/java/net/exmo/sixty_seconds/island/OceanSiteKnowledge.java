@@ -10,7 +10,7 @@ final class OceanSiteKnowledge {
         boolean valid() {
             return key!=null && !key.isEmpty() && key.length()<=256 && Math.abs((long)x)<=30_000_000
                     && Math.abs((long)z)<=30_000_000 && y>=-2048 && y<=2048 && template>=0
-                    && (template<10_001 || IslandDistricts.definition(template)!=null);
+                    && (template<10_001 || MegastructureKind.fromTemplate(template)!=null || IslandDistricts.definition(template)!=null);
         }
         BlockPos position() {return new BlockPos(x,y,z);}
     }
@@ -33,7 +33,8 @@ final class OceanSiteKnowledge {
         chunks.addAll(surveyed);revision=0;
     }
     private void put(Site site) {
-        if(!site.valid()) throw new IllegalArgumentException("Invalid ocean site metadata");
+        if(!site.valid()) throw new IllegalArgumentException("Invalid ocean site metadata: template="+site.template()
+                +", position="+site.position()+", key="+site.key());
         var old=sites.put(site.key(),site);
         if(site.equals(old)) return;
         if(old!=null) {var previous=buckets.get(bucket(old.x(),old.z()));if(previous!=null) previous.remove(old.key());}

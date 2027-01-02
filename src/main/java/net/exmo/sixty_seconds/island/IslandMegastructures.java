@@ -133,7 +133,7 @@ public final class IslandMegastructures {
             boxes.forEach((p,s)->supplies.put(world(island,p.getX(),p.getY(),p.getZ()),s));
             var posts=guards.stream().map(p->world(island,p.getX(),p.getY(),p.getZ())).toList();
             int radius=design.radius;
-            return new RuinPlan(RuinPlan.SiteKey.land(island,20_000+kind.ordinal()),20_000+kind.ordinal(),island.seed,
+            return new RuinPlan(RuinPlan.SiteKey.land(island,kind.template()),kind.template(),island.seed,
                     rotation(island),new BlockPos(island.centerX,island.seaY,island.centerZ),island.dockPos(),
                     new RuinPlan.Bounds(island.centerX-radius,island.centerZ-radius,island.centerX+radius,island.centerZ+radius),
                     new ChunkIndexedMap<>(output),Collections.unmodifiableMap(supplies),posts);

@@ -94,7 +94,7 @@ final class MegastructureBlueprints {
         return state.setValue(p,p.getValue(value).orElseThrow(()->new IllegalArgumentException("Invalid blueprint property "+p.getName()+"="+value)));
     }
     static void sign(SignBlockEntity sign,int template,net.minecraft.core.HolderLookup.Provider registries) {
-        var kind=MegastructureKind.values()[template-20_000];
+        var kind=Objects.requireNonNull(MegastructureKind.fromTemplate(template),"Unknown megastructure template");
         SignText text=new SignText().setColor(DyeColor.CYAN).setHasGlowingText(true)
                 .setMessage(0,kind.displayName()).setMessage(1,Component.translatable("megastructure.sixty_seconds.sign.explore"))
                 .setMessage(2,Component.literal("★".repeat(kind.stars))).setMessage(3,Component.translatable("megastructure.sixty_seconds.sign.exit"));
