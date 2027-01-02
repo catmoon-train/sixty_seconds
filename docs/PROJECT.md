@@ -1,12 +1,75 @@
 # Sixty Seconds 项目说明
 
-更新：2027-01-01。模组版本 **1.3.0**。适用 Minecraft 1.21.1、NeoForge 21.1.248、Java 21；新群岛生成版本 **v9**，网络协议 **13**。客户端与服务端须同时更新。海洋模式剩余建议与实机验收见 [海洋模式审查清单](OCEAN_MODE_REVIEW_2027-01-01.md)。
+更新：2027-01-02（统一汇总；下文 §1–§9 保留 2027-01-01 的详细记录）。模组版本 **1.3.0**。适用 Minecraft 1.21.1、NeoForge 21.1.248、Java 21。当前源码的群岛生成版本为 **v11**（`SixtySecondsOceanWorldGen.CURRENT_VERSION = 11`）；联机两端须使用同一构建。专题文档中记录的网络协议号按各自日期保存，当前源码未检索到统一的协议号常量，发布/联机前请以最新构建记录为准。海洋模式剩余建议与实机验收摘要见 §0.1、§0.5。
 
-本文统一维护原有载具、群岛、生态、性能、Boss、海上事件和天气文档。海洋模式剩余建议及验收以 [审查清单](OCEAN_MODE_REVIEW_2027-01-01.md) 为准，[HANDOFF.md](../HANDOFF.md) 中的旧进度仅作历史参考。下文百事件目录是设计目标，不能据此判断独立玩法已经完成；代码接入、离线检查和实机验收分别记录。
+本文是项目唯一统一文档：**§0 汇总全部专题文档与当前状态**，§1–§9 保留详细系统设计、百事件目录、Boss/性能/存档说明与历史验证记录。原先位于 `docs/`、根目录与草稿目录的专题文档已在本轮合并进本文，并按用户要求删除；下文出现的专题文档名称仅作为历史文件名引用，内容以本文和源码为准。代码接入、离线检查和实机验收分别记录，离线检查不能替代游戏内验收。下文百事件目录是设计目标，不能据此判断每条独立玩法都已达到目标。部分较早章节仍写 v9 地形、23 种设施模板或旧区域天气表现，最新口径以 §0 和 2027-01-02 专题文档摘要为准。
+
+## 0. 统一文档总览（2027-01-02 汇总）
+
+本节汇总项目内全部 Markdown 文档，供快速了解当前代码状态、文档边界与待验收事项。原专题文档已合并并删除，细节以本节摘要、下文各章与源码为准；表中文件名是合并前的历史文档名。
+
+### 0.1 全部文档摘要
+
+| 文档 | 日期 / 状态 | 核心内容 |
+|---|---|---|
+| `PROJECT.md`（本文） | 2027-01-01 主体，2027-01-02 统一汇总 | 项目总入口：系统能力、百事件目录、海盗/天气/Boss、性能与存档、历史验证记录；§0 为全部文档的统一摘要。 |
+| `POLLUTION.md` | 2027-01-01（v9）；2027-01-02 水色与接触判定更新见 §0.4 | 30 种水体污染的水色、深度、剂量、危害与岛屿联动；原版水方块 + 生物群系水色，不新增流体；核设施岛、沉沦城市、肉山、幸存者/军事/失守基地、灯塔、撤离岛无物资箱避难所；离线验证范围。表中水色为设计目标色，实际资源已按 §0.4 做光影补偿。 |
+| `CONSUMABLE_ANIMATIONS.md` | 2027-01-02 | 73 件食物、饮料、医疗使用品，27 类程序化实体模型的第一人称使用动画；开封/取食/饮用/包扎等分件动作，按实际使用时长驱动；双手、经典/纤细皮肤；原版食物与牛奶桶/水瓶/蜂蜜瓶回归；离线编译与几何检查通过，实机画面/FOV/模组兼容未验收。 |
+| `ISLAND_ARCHITECTURE_REFERENCE.md` | 参考阅读记录 | 本地 LostCities-extend 的 parts、palettes、multibuildings 只读分析（18 个建筑族的部件/调色板/常见构件）；提炼核设施工艺分区、城市轮廓、小结构功能、细节与可达性等自行编写蓝图的设计规则。运行时不读取或调用 Lost Cities 模板。 |
+| `ISLAND_CONTENT_UPGRADE.md` | 2027-01-02 | 岛屿内容升级：原有 213 项 + 30 种超大型 + 50 种大型 + 29 种生态港口（含紧凑版）= **322 项蓝图目录**；补给总量公式与室外补给比例；地形版本 **11**；旧区块不覆盖；离线检查范围与未生成发布 JAR/未实机验收的边界。 |
+| `ISLAND_SETTLEMENT_UPGRADE.md` | 地形版本 11 | 建筑/港口/道路升级细节：超大型占地约 361–489 格见方、高 54–84；大型约 103–135 格见方、高 14–30；半径 100/440 格开始尝试大型/超大型；局部路网、真实地形寻路、每岛 1–2 处港口与紧凑港口；大型蓝图支持水下装载与游泳通路；按区块压缩存储；离线回归覆盖蓝图、岛屿、港口、物资、自然景观、远征结构与三种语言资源。 |
+| `ISLAND_EXPANSION_CATALOGUE.md` | 新增建筑目录 | 30 种超大型、50 种大型、29 种生态港口的完整名称、占地尺寸、高度与适用岛屿列表；港口约 45×37–42、高 15–20。 |
+| `NAVIGATION_RADAR.md` | 2027-01-01 | 航海雷达：沿用 `sea_chart`，`star_map` 在海洋维度复用；北向 CRT、六秒扫描快照与余辉、多队玩家/救生艇/事件/海怪/Boss 图标；操作（选择/拖动/滚轮缩放/P/R/L、扬帆、返航）；预算（最多 512 岛、128 接触点、LRU 48、单后台工作者、服务端 100 tick 限频）；RadarCheck 116,017 项通过，实机界面/帧时间未验收。 |
+| `OCEAN_MODE_REVIEW_2027-01-01.md` | 2027-01-01 | 海洋模式剩余事项：玩法建议 R01–R05、R07–R10（综合压力、船舱生活、航程估算、船体专精、长期关系、重访与污染识别、遗失物品恢复、生态连续性、生物应对），以及实机验收 T01–T12 和实施顺序。建议不等于已确认故障；离线检查不能替代实机结论。 |
+| `REGIONAL_WEATHER.md` | 设计/实施文档；后续由渲染与样式文档补充 | 区域天气方案：导演与状态机、服务端危害、网络协议、客户端表现、存档清理、性能预算、与事件天气/原版天气融合、岛屿联动、雷达显示、概率与难度、`/60s regionalweather` 测试指令。文档早期表格列 14 类；当前源码 `RegionalWeatherType` 共 15 类（含 `CYCLONE`）。其中“无体积云/FBO”等早期设计描述已被后续渲染文档取代。 |
+| `REGIONAL_WEATHER_RENDERING.md` | 2027-01-02 | 区域天气体积渲染：局部体积密度场、3D 噪声侵蚀、主深度快照与低分辨率合成、`AFTER_LEVEL` 合成、水下/事件天气优先级/总开关、暂停冻结；四档质量（28/40/56/80 步，1/3 或 1/2 分辨率）、距离 LOD；服务端最多 2 区、客户端列表最多 4 区；记录 761 主源码 / 34 测试源码编译与多项检查、离屏 GL 检查（非 Minecraft 截图），未做游戏内帧率与第三方光影兼容验收。 |
+| `REGIONAL_WEATHER_STYLES.md` | 2027-01-02 | 全部 15 种区域天气的独立视觉与海面细节（水龙卷、飓风、狂风、暴雨、冰雹、雷区、浓雾、涡流、飑线、无风死区、浮冰、暗礁浪、地热蒸汽、火山灰、磷光潮）；64 张 32×32 四帧精灵的重绘说明；`regionalSurfaceDetailsEnabled`、`regionalCloudsEnabled`、`regionalRainCurtainsEnabled` 开关；离线 GL/逻辑检查通过，实机、光影兼容与帧时间未验收。 |
+| `REGIONAL_PARTICLE_PERFORMANCE.md` | 2027-01-02 | 区域天气粒子预算优化：暗礁浪区 360→20/秒、地热蒸汽 240→约 6.67/秒（存活 24）、浓雾带 200→5/秒（存活 20）；其他区域天气每 tick 最多 8、存活最多 128；全局事件天气保留原预算；小数累计、超 32 格剔除、减少档处理、粒子尺寸缩小；列出编译与预算/天气/粒子检查结果，未做游戏内帧率实测。 |
+| `TIME_STOP.md` | 2027-01-01 | 局内暂停 `/60s timestop [on|off|status]`（权限 2）：冻结所有维度 `gameTime`/`dayTime`、对局阶段/天数、自然天气与事件/区域天气计时、扬帆/返航倒计时；不调用 `/tick freeze`，玩家移动/驾驶/雷达/潜水服呼吸/抓钩保留，事件操作与事件角色暂停；客户端同步与 HUD；仅本次服务器会话有效；离线检查通过，待专服/双客户端验收。 |
+| `HANDOFF.md` | 2027-01-01，部分内容已被 2027-01-02 文档更新 | 未完成与待验收清单：雷达与暂停代码已接、区域天气已接但实机未验收、旧事件运行路径、发布构建/游戏启动/联机/性能验收、实现边界与待人工校对项。文中部分旧描述（如区域天气“无体积云/FBO”、地形 v9/旧协议号）以 §0 和 2027-01-02 文档为准。 |
+| `handoff-drafts/CREATURE_ART.md` | 2026-12-31 草稿/记录 | 生物美术工作：陆地 18 小怪 + 10 Boss/Apex、海洋 5 鲨鱼 + 10 生物 + 6 海底小怪 + 10 泰坦 + 6 巨兽、岛屿 15 类体型/25 物种贴图；81 套几何、91 张 PNG、17,798 个有面积 UV 面、2,592 组姿态离线检查；未启动客户端/专服。 |
+
+### 0.2 当前状态速览
+
+- **世界与建筑**：v11 岛屿/建筑体系，322 项蓝图（30 超大型、50 大型、29 生态港口含紧凑版、213 原有）；新内容只影响新生成区块，旧世界不自动回填；运行时不依赖 Lost Cities 蓝图或 API。
+- **水体污染**：30 种污染生物群系，沿用原版水方块与 `water_color`/`water_fog_color`；最大深度 28 格；污染剂量、防化服与岛屿联动见 `POLLUTION.md`；2027-01-02 已完成 Spooklementary 水色补偿与“仅实际接触水体才生效”的判定更新（§0.4）。
+- **事件与战斗**：百条海上事件定义 E001–E100（十类）、队伍额度与冷却、协同作业与离线奖励、十兵种海盗、十种事件专属天气、Boss/海洋泰坦/巨兽独立技能与工作预算；详细规则与设计目标见 §3–§6。
+- **区域天气**：源码 `RegionalWeatherType` 为 15 类；服务端世界最多 2 片、客户端列表最多 4 片；体积密度渲染 + 独立海面细节；粒子预算保护见 `REGIONAL_PARTICLE_PERFORMANCE.md`。
+- **雷达与暂停**：航海雷达六秒扫描快照（多队玩家/救生艇/事件/海怪/Boss、岛屿与天气图层）与 `/60s timestop` 局内暂停已接入代码；详见 `NAVIGATION_RADAR.md`、`TIME_STOP.md`。
+- **使用品动画与生物美术**：73 件使用品第一人称动画与生物贴图/模型重构均已接入，离线检查有记录；实机画面、FOV、光影与模组兼容仍需验收。
+
+### 0.3 统一验证口径
+
+- **离线检查已记录**：2027-01-02 专题文档记录了蓝图/岛屿/港口/物资/远征结构、区域天气逻辑与渲染、粒子预算、使用品动画等回归或编译结果；此外 2027-01-01 的雷达、暂停、事件、污染等离线检查也有记录（见各专题及 §8–§9）。本次水色与污染接触修改新增 `checkOceanPollution`，当前环境运行通过，覆盖 30 个污染 biome 的 `water_color` 与代码公式一致性及接触判定分支。
+- **尚未等同实机验收**：正式发布构建、Minecraft 客户端/专服启动、Mixin 应用、资源重载、联机多人、旧世界兼容、实际帧时间/MSPT/内存、第三方光影兼容、游戏内截图对比等仍需在对应环境验证。文档中的图集/背景图/离屏 GL 画面是工具或独立 OpenGL 上下文生成，不是 Minecraft 游戏截图。
+- **已修复的构建检查问题**：测试源集曾无法看到 Minecraft/Gson 等主编译依赖；`build.gradle` 已加入 `sourceSets.test.compileClasspath += sourceSets.main.compileClasspath`，使回归任务可编译并运行。
+
+### 0.4 最新更新：水体颜色适配与污染接触判定（2027-01-02）
+
+- **光影水色适配**：Spooklementary v2.0.4 默认 `WATERCOLOR_R/G/B = 50/75/60`（乘数 0.50/0.75/0.60），其水面着色会对输入水色再作变换与乘色。项目未修改光影包，仅调整项目资源与代码：30 个污染 biome 的 `water_color` 按 0.50²/0.75²/0.60² 反算并归一化到可表示范围；[WaterPollution.java](../src/main/java/net/exmo/sixty_seconds/island/WaterPollution.java) 的 `shaderCompatibleColor` 同步该公式。`water_fog_color` 保持不变；`POLLUTION.md` 表中的十六进制色值仍表示设计目标色，实际资源值以当前文件为准。
+- **污染效果接触判定**：[OceanPollutionSystem.java](../src/main/java/net/exmo/sixty_seconds/logic/OceanPollutionSystem.java) 现在只从玩家脚部或眼部实际占据的水方块读取污染 biome；乘船但玩家未实际接触污染水不再触发暴露；离开污染水、切换维度、离开对局、创造/旁观或穿上防护服时，清理本系统追踪施加的状态效果，不误删其他来源的同类效果。核岛无防护倍率、首次登岛警告、浸水污染剂量与既有暴露逻辑保留。
+- **回归入口**：新增 [OceanPollutionCheck.java](../src/test/java/net/exmo/sixty_seconds/logic/OceanPollutionCheck.java)，Gradle 任务 `checkOceanPollution` 检查水色补偿公式、30 个污染 biome 资源色值一致性和接触选择分支（无水接触不暴露、脚部/眼部接触、清洁水不暴露）；当前环境已通过。
+
+### 0.5 文档口径与冲突说明
+
+1. **时间戳优先**：`ISLAND_*`、`CONSUMABLE_ANIMATIONS`、`REGIONAL_WEATHER_RENDERING`、`REGIONAL_WEATHER_STYLES`、`REGIONAL_PARTICLE_PERFORMANCE` 等为 2027-01-02 更新；`PROJECT.md` 主体、`POLLUTION.md`、`NAVIGATION_RADAR.md`、`TIME_STOP.md`、`HANDOFF.md` 多为 2027-01-01 前后记录。较早章节保留历史信息，最新状态以 §0 与较新专题为准。
+2. **地形/建筑版本**：源码 `CURRENT_VERSION = 11`，322 项蓝图；本文 §1–§2 仍保留 v9、23 种末日设施模板等旧口径，涉及新岛屿规模、建筑与旧档边界时请结合 `ISLAND_CONTENT_UPGRADE.md` 和 `ISLAND_SETTLEMENT_UPGRADE.md`。
+3. **区域天气数量与渲染**：当前源码枚举为 15 类（含 `CYCLONE`）；`REGIONAL_WEATHER.md` 的早期表格列 14 类，并在客户端表现中提到“无体积云”；后续 `REGIONAL_WEATHER_RENDERING.md` 与 `REGIONAL_WEATHER_STYLES.md` 已替换为体积渲染与 15 种独立视觉。`HANDOFF.md` 中相应旧句按历史记录理解。
+4. **网络协议号**：各专题在不同日期记录了不同协议号（如 7/8/10/13 等），当前源码中未检索到统一协议常量；联机、正式发布和旧档兼容验收前需以当前构建及最新发布说明为准，客户端与服务端必须同步更新。
+5. **设计目标 ≠ 已验收**：`PROJECT.md` §4 的百事件目录是正式设计目标；`OCEAN_MODE_REVIEW_2027-01-01.md` 中 R01–R10 是待落实建议、T01–T12 是待实测项；`HANDOFF.md` 记录未完成路径与边界。离线编译/断言通过只代表代码与资源层面通过，不代表游戏内、服务器或多人验收完成。
+6. **水色表口径**：`POLLUTION.md` 的“水色”列是设计目标色；2027-01-02 水色适配后，实际 `water_color` 资源值与 `WaterPollution.color` 使用补偿后的颜色，见 §0.4。
+
+### 0.6 推荐阅读顺序
+
+1. 先读本节 §0 与 §1，了解系统边界和维护入口。
+2. 污染与岛屿：`POLLUTION.md` → `ISLAND_CONTENT_UPGRADE.md` → `ISLAND_SETTLEMENT_UPGRADE.md` → `ISLAND_EXPANSION_CATALOGUE.md`。
+3. 天气与雷达/暂停：`REGIONAL_WEATHER.md` → `REGIONAL_WEATHER_RENDERING.md` → `REGIONAL_WEATHER_STYLES.md` → `REGIONAL_PARTICLE_PERFORMANCE.md` → `NAVIGATION_RADAR.md` → `TIME_STOP.md`。
+4. 美术与使用品：`CONSUMABLE_ANIMATIONS.md` → `handoff-drafts/CREATURE_ART.md` → `ISLAND_ARCHITECTURE_REFERENCE.md`。
+5. 跟进待办：`OCEAN_MODE_REVIEW_2027-01-01.md` → `HANDOFF.md`，并对照各专题的“验证范围/边界”章节。
 
 ## 1. 当前系统与维护入口
 
-航海雷达现按六秒扫描快照显示多队玩家/救生艇、事件、海岛和 Boss，见 [NAVIGATION_RADAR.md](NAVIGATION_RADAR.md)。新增 `/60s timestop [on|off|status]` 冻结世界与对局时钟、事件调度，玩家保留移动和载具控制，见 [TIME_STOP.md](TIME_STOP.md)。
+航海雷达现按六秒扫描快照显示多队玩家/救生艇、事件、海岛和 Boss，见 `NAVIGATION_RADAR.md`。新增 `/60s timestop [on|off|status]` 冻结世界与对局时钟、事件调度，玩家保留移动和载具控制，见 `TIME_STOP.md`。
 
 源码位于 `src/main/java/net/exmo/sixty_seconds/`，检查入口位于对应的 `src/test/java/`，资源位于 `src/main/resources/`。
 
@@ -20,7 +83,7 @@
 | 场景交互 | 机关位移/压力/温度、短程护送与拖带、脚本生态、对症治疗/有限竞价/供电负载/释放系泊与修船、救援回报；`OceanEventGameplay`、`OceanEventServices`、`OceanEventVesselEntity`。独立分支余项见 HANDOFF |
 | 海盗战斗 | 十兵种、有限弹药/装填、抛物线手雷、维修及舰长信号打断、艉部发动机弱点；`PirateRole`、`PirateCombat`、`OceanPirateTactics` |
 | 天气与防护 | 来源校验、局部区域、十种独立视觉、危害累计上限、舱门/座位防护、挂载附件、全局天气续档；`OceanEventWeather`、`OceanWeatherMechanics`、`OceanWeatherProtection`、`GlobalWeatherState`、`WeatherSync` |
-| 区域天气 | 海洋事件层独立调度十四类区域、岛屿加权、解析风场/根载具受力、雨雾/漏斗/浪环、共享损耗上限、雷达范围与干扰、当前位置测试召唤；`RegionalWeatherDirector`、`RegionalWeatherMechanics`、`RegionalWeatherClient`，详见 [REGIONAL_WEATHER.md](REGIONAL_WEATHER.md) |
+| 区域天气 | 海洋事件层独立调度十四类区域、岛屿加权、解析风场/根载具受力、雨雾/漏斗/浪环、共享损耗上限、雷达范围与干扰、当前位置测试召唤；`RegionalWeatherDirector`、`RegionalWeatherMechanics`、`RegionalWeatherClient`，详见 `REGIONAL_WEATHER.md` |
 | 伤害、性能与保存 | 玩家/怪物/环境/NPC 伤害分流、共享工作预算、Boss 预警、串行快照写盘与备份恢复；`SixtySecondsHealthSystem`、`TickWorkBudget`、`BossCombat`、`WorkTimings` |
 
 ### 1.1 面向玩家的文案规范
@@ -53,7 +116,7 @@
 
 ### 2.1.1 v9 污染与末日设施
 
-完整的 30 类水色、深度、剂量、危害与岛屿联动表见 [POLLUTION.md](POLLUTION.md)。水体保留原版水方块，通过生成时写入四格生物群系单元改变颜色；不重写旧世界。防化服沿用现有胸甲槽物品。
+完整的 30 类水色、深度、剂量、危害与岛屿联动表见 `POLLUTION.md`。水体保留原版水方块，通过生成时写入四格生物群系单元改变颜色；不重写旧世界。防化服沿用现有胸甲槽物品。
 
 核设施岛为 4～5 星，固定多层主核厂与四种附属设施；自然污染增长在无防护时变为 2.5 倍，近海有核废水与自绘核桶。沉沦城市固定 5 星、半径 600～640，固定六种 3～6 层建筑，有 48 个驻军名额及 2～3 个可能生成的 Boss 槽位；肉山固定 5 星，生成实际红色山体、骨殿与强化驻军，近海为血水。
 
@@ -343,7 +406,7 @@ v8 玩家贴近海床时每 100 tick 检查小型区域遭遇：维度、160 格
 
 海洋区域天气为独立低优先级来源，十四类使用单独的 `regional_*` 键，不占用 W01～W10；不读取或写入原版晴雨，不改云层、水体或方块。每天清晨每队最多抽一次，概率随天数和难度小幅增加且不超过 30%，前三天减半并排除高危；共享当天天气额度，结束后冷却一整天，世界最多 2 片。整天固定 11400 tick，单区域预警至消散最多 22800 tick；睡眠/无人/全局天气压制冻结活动时钟。
 
-区域与事件天气同时受本场和当日共享账本限制，不能叠加上表额度。根载具去重、有界施力和升空；雷区仅干扰雷达及相关导航操作，闪电在客户端显示、服务端独立结算保护后的损耗，避免铜块/避雷针副作用。粒子共用 24/tick、384 存活预算；不采用 PMWeather 的体积云、区块强载、拆方块、逐粒子风场或后处理。完整类型、参考开销及原计划修订见 [REGIONAL_WEATHER.md](REGIONAL_WEATHER.md)，实测/验收状态只记在 [HANDOFF.md](../HANDOFF.md)。
+区域与事件天气同时受本场和当日共享账本限制，不能叠加上表额度。根载具去重、有界施力和升空；雷区仅干扰雷达及相关导航操作，闪电在客户端显示、服务端独立结算保护后的损耗，避免铜块/避雷针副作用。粒子共用 24/tick、384 存活预算；不采用 PMWeather 的体积云、区块强载、拆方块、逐粒子风场或后处理。完整类型、参考开销及原计划修订见 `REGIONAL_WEATHER.md`，实测/验收状态只记在 `HANDOFF.md`。
 
 测试：海洋维度的权限 2 玩家使用 `/60s regionalweather summon <类型> [秒数] [半径]`，在当前 X/Z 召唤，支持类型补全和 `list / status / clear`；测试不占自然额度，未开局时可检查表现与受力，不扣健康和生存资源。旧 `/60s weather` 仍只管理原来的预览槽。
 
@@ -572,7 +635,7 @@ Lost Cities 冷计算使用调用线程的合并计算，配置按服务器/路�
 
 ## 9. 航海雷达与旧事件续补（2027-01-01）
 
-海洋星级地图改为航海雷达：北向 CRT、扫描余辉、鼠标锚定缩放、巡览/跟随/总览、先选目标再扬帆；保留队友、住所、撤离、登陆和危险信息。新增原创 16 帧物品材质与 GUI 资源，旧注册 ID 保持兼容。采样移到有界单工作者，空间索引限制可见集，纹理每帧上传一张、LRU 最多 48 张，关屏释放。详见 [NAVIGATION_RADAR.md](NAVIGATION_RADAR.md)。网络协议升级为 **8**，地形版本保持 **9**。
+海洋星级地图改为航海雷达：北向 CRT、扫描余辉、鼠标锚定缩放、巡览/跟随/总览、先选目标再扬帆；保留队友、住所、撤离、登陆和危险信息。新增原创 16 帧物品材质与 GUI 资源，旧注册 ID 保持兼容。采样移到有界单工作者，空间索引限制可见集，纹理每帧上传一张、LRU 最多 48 张，关屏释放。详见 `NAVIGATION_RADAR.md`。网络协议升级为 **8**，地形版本保持 **9**。
 
 事件加入实际贡献、保存后防重复领取、离场/到期后的离线份额；补齐船桨/浮障/真实邮件交付、按投入分成、派系援助、雷阵缺口与压制、偏航藏货、水下伏击、签约目标和实物证明。航行分支有独立路线、三点声呐、立体箭头和连续试航；生态分支有双捕食者窗口和鲸骸肋骨货物；天气分支有火源、工作灯和同步 SOS 灯光/定向声音。新增原版敌人死亡注销、最后一击贡献、客户端场景节点同步；修复回收窗口攻击、缺口/藏货交互距离、提前计分及邮件实物绕过。
 
@@ -588,4 +651,4 @@ Lost Cities 冷计算使用调用线程的合并计算，配置按服务器/路�
 | OceanWeatherVisualCheck / PerformanceSafetyCheck | 29,821 / 2,315 项，天气/同步与存档恢复通过 |
 | 地形、遗迹、岛屿、远征、遭遇和科技 | OceanRuinCheck、OceanGenerationCheck、IslandTypeCheck、ApocalypseCheck、ExpeditionCheck、OceanLandscapeCheck、EncounterCheck、OceanTechCheck 通过；v8 地貌 609,492 项 |
 
-正式 Wrapper 构建此次仍失败：默认 Gradle 缓存无法创建锁；项目内缓存下载 Gradle 8.8 时网络权限被拒绝。见 `gradle-radar.log`、`gradle-radar-local.log`。没有新发布 JAR，也未实测客户端帧率或服务端 MSPT。待完成清单及设计边界已重写到 [HANDOFF.md](../HANDOFF.md)。
+正式 Wrapper 构建此次仍失败：默认 Gradle 缓存无法创建锁；项目内缓存下载 Gradle 8.8 时网络权限被拒绝。见 `gradle-radar.log`、`gradle-radar-local.log`。没有新发布 JAR，也未实测客户端帧率或服务端 MSPT。待完成清单及设计边界已重写到 `HANDOFF.md`。
