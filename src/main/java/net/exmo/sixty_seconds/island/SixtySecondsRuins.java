@@ -112,6 +112,9 @@ public final class SixtySecondsRuins {
     static List<RuinPlan> plan(SixtySecondsIsland island, OceanGeneration world, IntBinaryOperator terrain) {
         if (ApocalypseSites.special(island)) {
             var fixed=ApocalypseSites.fixed(island, terrain);
+            if(world.version()>=11 && (island.isEvacuation || island.type==SixtySecondsIsland.Type.EVACUATION)) {
+                var plans=new ArrayList<>(fixed);IslandDistricts.populate(island,world,terrain,plans);return List.copyOf(plans);
+            }
             return !island.isEvacuation && island.type!=SixtySecondsIsland.Type.EVACUATION
                     ? populatedSettlement(island,terrain,world,new ArrayList<>(fixed)) : fixed;
         }
@@ -172,6 +175,7 @@ public final class SixtySecondsRuins {
     /** 第一处为地标，大岛末尾另设可放弃的支线。只在通过地形校验后占用名额。 */
     private static List<RuinPlan> settlement(SixtySecondsIsland island, IntBinaryOperator terrain, OceanGeneration world) {
         List<RuinPlan> plans = new ArrayList<>();
+        IslandDistricts.reserveHarbours(island,world,terrain,plans);
         RandomSource layout = RandomSource.create(OceanGeneration.mix(island.seed ^ 0x521A5L));
         if (world.version() >= 9) {
             int siteLimit=switch(island.size) {case SMALL -> 2;case MEDIUM -> 3;case LARGE -> 5;};
@@ -186,19 +190,22 @@ public final class SixtySecondsRuins {
                 tryPlan(island, terrain, plans, ApocalypseSites.FROST_STATION, false, false, false, world.version());
         }
         // 大型建筑占主位，3×3 的幽匿祭坛仍有独立小结构位。旧版保留原先的选址顺序。
-        if (world.version() >= 3 && (world.largeSite(island) || world.version()>=10 && island.level>=4) && plans.isEmpty()) {
+        if (world.version() >= 3 && (world.largeSite(island) || world.version()>=10 && island.level>=4) && plans.stream().allMatch(IslandDistricts::harbour)) {
             var theme = ExpeditionTheme.land(island, world);
             int template = theme == null ? CoastalSites.POST : theme.land;
             tryPlan(island, terrain, plans, template, false, true, theme != null && ExpeditionTheme.alternate(island, world), world.version());
             // 同一中签名额在陡坡上退回占地较小的哨站，绝不补抽或削平整岛。
-            if (world.version() >= 6 && theme != null && plans.isEmpty())
+            if (world.version() >= 6 && theme != null && plans.stream().allMatch(IslandDistricts::harbour))
                 tryPlan(island, terrain, plans, CoastalSites.POST, false, true, false, world.version());
         }
         for (int t : EXCLUSIVE.getOrDefault(island.type, new int[0])) {
             if (world.version() >= 8) tryPlan(island, terrain, plans, t, false, false, false, world.version());
             else tryPlan(island, terrain, plans, t);
         }
-        if (world.version() >= 8) return sparseSettlement(island, terrain, world, plans);
+        if (world.version() >= 8) {
+            plans.sort(java.util.Comparator.comparing(IslandDistricts::harbour));
+            return sparseSettlement(island, terrain, world, plans);
+        }
         boolean small = island.size == SixtySecondsIsland.Size.SMALL;
         boolean large = island.size == SixtySecondsIsland.Size.LARGE;
         if (small && plans.isEmpty() && layout.nextInt(4) == 0) return List.of();
@@ -249,6 +256,7 @@ public final class SixtySecondsRuins {
     /** Area-based districts and scattered salvage share the ordinary placement and access validation. */
     private static List<RuinPlan> populatedSettlement(SixtySecondsIsland island,IntBinaryOperator terrain,
                                                       OceanGeneration world,List<RuinPlan> plans) {
+        IslandDistricts.populate(island,world,terrain,plans);
         int target=Math.max(5,(int)(Math.PI*island.radius*island.radius/16000)+island.level*2);
         if(island.type!=null && !ApocalypseSites.special(island))
             tryPlan(island,terrain,plans,100+island.type.ordinal(),false,false,false,world.version());

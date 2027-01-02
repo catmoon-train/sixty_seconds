@@ -161,7 +161,7 @@ final class OceanLandscapes {
                 if (b.intersects(island.dockX - 13, island.dockZ - 13, island.dockX + 13, island.dockZ + 13)
                         || b.intersects(-13, -13, 13, 13) || out.stream().anyMatch(p -> near(b, p.bounds(), 9))
                         || ruins.stream().anyMatch(p -> near(b, p.bounds(), 6))
-                        || supplies.stream().anyMatch(p->near(b,p.bounds(),2)) || crossesRoute(b, island, ruins)) continue;
+                        || supplies.stream().anyMatch(p->near(b,p.bounds(),2)) || crossesRoute(b, island, ruins,world)) continue;
                 var trace = ShoreHabitats.trace(island);
                 if (b.intersects(trace.getX() - 3, trace.getZ() - 3, trace.getX() + 3, trace.getZ() + 3)) continue;
                 if (island.hasShelterDoor() && b.intersects(island.shelterDoorX - 5, island.shelterDoorZ - 5,
@@ -182,19 +182,11 @@ final class OceanLandscapes {
         });
     }
 
-    private static boolean crossesRoute(RuinPlan.Bounds b, SixtySecondsIsland island, List<RuinPlan> ruins) {
+    private static boolean crossesRoute(RuinPlan.Bounds b, SixtySecondsIsland island, List<RuinPlan> ruins,OceanGeneration world) {
         if (ruins.isEmpty()) return false;
-        var start = ruins.getFirst().entrance();
-        for (int n = 0; n < ruins.size(); n++) {
-            var end = n == 0 ? island.dockPos() : ruins.get(n).entrance();
-            // Test every footprint column, including the canopy, against the protected walking corridor.
-            for (int x = b.x0(); x <= b.x1(); x++) for (int z = b.z0(); z <= b.z1(); z++) {
-                double dx = end.getX() - start.getX(), dz = end.getZ() - start.getZ();
-                double length = dx * dx + dz * dz;
-                double t = length == 0 ? 0 : Math.clamp(((x - start.getX()) * dx + (z - start.getZ()) * dz) / length, 0, 1);
-                if (Math.hypot(x - start.getX() - t * dx, z - start.getZ() - t * dz) < 4) return true;
-            }
-        }
+        var network=IslandRoads.network(island,world,ruins);
+        for(int x=b.x0();x<=b.x1();x++) for(int z=b.z0();z<=b.z1();z++)
+            if(network.contains(x,z,4)) return true;
         return false;
     }
 
@@ -221,8 +213,9 @@ final class OceanLandscapes {
         var b = bounds(x, z, recipe.radius);
         if (!OceanRuinPlanner.clearSite(b, world)) return Optional.empty();
         int spacing = OceanSeabedRuins.SPACING;
-        for (int gx = Math.floorDiv(b.x0(), spacing) - 1; gx <= Math.floorDiv(b.x1(), spacing) + 1; gx++)
-            for (int gz = Math.floorDiv(b.z0(), spacing) - 1; gz <= Math.floorDiv(b.z1(), spacing) + 1; gz++) {
+        int reach=world.version()>=11?2:1;
+        for (int gx = Math.floorDiv(b.x0(), spacing) - reach; gx <= Math.floorDiv(b.x1(), spacing) + reach; gx++)
+            for (int gz = Math.floorDiv(b.z0(), spacing) - reach; gz <= Math.floorDiv(b.z1(), spacing) + reach; gz++) {
                 var ruin = OceanRuinPlanner.candidate(gx, gz, world);
                 if (ruin != null && near(b, ruin.bounds(), 5) && OceanRuinPlanner.wins(gx, gz, ruin.bounds(), world)) return Optional.empty();
             }

@@ -36,7 +36,11 @@ public final class ApocalypseCheck {
             for(var island:SixtySecondsOceanWorldGen.planRegion(rx,rz,world)) if(wanted.remove(island.type)) {
                 var sites=OceanRuinPlanner.sites(island,world);
                 if(island.isEvacuation) {
-                    require(sites.size()==2 && sites.stream().allMatch(p->p.boxes().isEmpty()),"mandatory evacuation facilities");
+                    var core=sites.stream().filter(p->!IslandDistricts.harbour(p)).toList();
+                    require(core.size()==2 && core.stream().anyMatch(p->p.template()==ApocalypseSites.EVACUATION)
+                            && core.stream().anyMatch(p->p.template()>=330 && p.template()<=332),"mandatory evacuation facilities");
+                    long ports=sites.stream().filter(IslandDistricts::harbour).count();
+                    require(ports>=1 && ports<=2 && sites.stream().allMatch(p->p.boxes().isEmpty()),"evacuation harbour or loot");
                     require(IslandSupplies.sites(island,world).isEmpty(),"evacuation loot");
                 }
                 if(island.type==SixtySecondsIsland.Type.NUCLEAR) {

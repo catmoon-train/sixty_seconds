@@ -21,7 +21,7 @@ public final class SixtySecondsOceanWorldGen {
     }
 
     /** Current island generation rules; old terrain layouts are no longer maintained. */
-    public static final int CURRENT_VERSION = 10;
+    public static final int CURRENT_VERSION = 11;
 
     /** 单区域边长（区块数，旧常量，保留以备兼容）。 */
     public static final int REGION = 32;

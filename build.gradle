@@ -223,6 +223,8 @@ def handoffChecks = [
         checkRegionalStorms: 'client.weather.RegionalStormCheck',
         checkIslandContent: 'island.IslandContentCheck',
         checkIslandBlueprints: 'island.IslandBlueprintCheck',
+        checkIslandExpansion: 'island.IslandExpansionCheck',
+        checkIslandSettlement: 'island.IslandSettlementCheck',
         checkIslandSupplies: 'island.IslandSuppliesCheck',
         checkVanillaFoodAnimations: 'client.useanim.VanillaFoodAnimationCheck',
         checkVehicles: 'client.render.VehicleModelCheck',

@@ -1,0 +1,1250 @@
+[
+  {
+    "key": "mega/tropical_botanical_arcology",
+    "template": 62000,
+    "kind": "mega",
+    "types": [
+      "TROPICAL",
+      "JUNGLE",
+      "RECLAIMED_FARM"
+    ],
+    "width": 361,
+    "depth": 361,
+    "height": 54
+  },
+  {
+    "key": "mega/monsoon_resort_palace",
+    "template": 62001,
+    "kind": "mega",
+    "types": [
+      "TROPICAL",
+      "CORAL"
+    ],
+    "width": 393,
+    "depth": 393,
+    "height": 59
+  },
+  {
+    "key": "mega/mangrove_water_city",
+    "template": 62002,
+    "kind": "mega",
+    "types": [
+      "MARSH",
+      "SWAMP"
+    ],
+    "width": 425,
+    "depth": 425,
+    "height": 64
+  },
+  {
+    "key": "mega/volcanic_geothermal_citadel",
+    "template": 62003,
+    "kind": "mega",
+    "types": [
+      "VOLCANIC",
+      "INFERNO"
+    ],
+    "width": 457,
+    "depth": 457,
+    "height": 69
+  },
+  {
+    "key": "mega/caldera_foundry",
+    "template": 62004,
+    "kind": "mega",
+    "types": [
+      "VOLCANIC",
+      "INFERNO",
+      "ASHEN"
+    ],
+    "width": 489,
+    "depth": 489,
+    "height": 74
+  },
+  {
+    "key": "mega/coral_oceanarium",
+    "template": 62005,
+    "kind": "mega",
+    "types": [
+      "CORAL",
+      "TROPICAL"
+    ],
+    "width": 361,
+    "depth": 361,
+    "height": 79
+  },
+  {
+    "key": "mega/glacial_research_metropolis",
+    "template": 62006,
+    "kind": "mega",
+    "types": [
+      "FROST"
+    ],
+    "width": 393,
+    "depth": 393,
+    "height": 84
+  },
+  {
+    "key": "mega/polar_winter_palace",
+    "template": 62007,
+    "kind": "mega",
+    "types": [
+      "FROST"
+    ],
+    "width": 425,
+    "depth": 425,
+    "height": 54
+  },
+  {
+    "key": "mega/plateau_sky_observatory",
+    "template": 62008,
+    "kind": "mega",
+    "types": [
+      "PLATEAU",
+      "WIND_FARM"
+    ],
+    "width": 457,
+    "depth": 457,
+    "height": 59
+  },
+  {
+    "key": "mega/mesa_stepwell_palace",
+    "template": 62009,
+    "kind": "mega",
+    "types": [
+      "MESA",
+      "PLATEAU",
+      "BARREN"
+    ],
+    "width": 489,
+    "depth": 489,
+    "height": 64
+  },
+  {
+    "key": "mega/jungle_stepped_acropolis",
+    "template": 62010,
+    "kind": "mega",
+    "types": [
+      "JUNGLE",
+      "TROPICAL"
+    ],
+    "width": 361,
+    "depth": 361,
+    "height": 69
+  },
+  {
+    "key": "mega/wasteland_freight_exchange",
+    "template": 62011,
+    "kind": "mega",
+    "types": [
+      "BARREN",
+      "FORSAKEN",
+      "ASHEN"
+    ],
+    "width": 393,
+    "depth": 393,
+    "height": 74
+  },
+  {
+    "key": "mega/ruined_civic_megacity",
+    "template": 62012,
+    "kind": "mega",
+    "types": [
+      "RUINS",
+      "SUNKEN_CITY"
+    ],
+    "width": 425,
+    "depth": 425,
+    "height": 79
+  },
+  {
+    "key": "mega/quarantine_medical_city",
+    "template": 62013,
+    "kind": "mega",
+    "types": [
+      "QUARANTINE",
+      "QUARANTINE_SHIP"
+    ],
+    "width": 457,
+    "depth": 457,
+    "height": 84
+  },
+  {
+    "key": "mega/oil_petrochemical_megaplant",
+    "template": 62014,
+    "kind": "mega",
+    "types": [
+      "OIL",
+      "NUCLEAR"
+    ],
+    "width": 489,
+    "depth": 489,
+    "height": 54
+  },
+  {
+    "key": "mega/military_joint_command",
+    "template": 62015,
+    "kind": "mega",
+    "types": [
+      "MILITARY"
+    ],
+    "width": 361,
+    "depth": 361,
+    "height": 59
+  },
+  {
+    "key": "mega/abyssal_archive_fortress",
+    "template": 62016,
+    "kind": "mega",
+    "types": [
+      "ABYSS",
+      "FORSAKEN"
+    ],
+    "width": 393,
+    "depth": 393,
+    "height": 64
+  },
+  {
+    "key": "mega/infernal_smelter_bastion",
+    "template": 62017,
+    "kind": "mega",
+    "types": [
+      "INFERNO",
+      "VOLCANIC"
+    ],
+    "width": 425,
+    "depth": 425,
+    "height": 69
+  },
+  {
+    "key": "mega/forsaken_transit_city",
+    "template": 62018,
+    "kind": "mega",
+    "types": [
+      "FORSAKEN",
+      "RUINS"
+    ],
+    "width": 457,
+    "depth": 457,
+    "height": 74
+  },
+  {
+    "key": "mega/crystal_resonance_cathedral",
+    "template": 62019,
+    "kind": "mega",
+    "types": [
+      "CRYSTAL",
+      "DIAMOND"
+    ],
+    "width": 489,
+    "depth": 489,
+    "height": 79
+  },
+  {
+    "key": "mega/mycelium_biological_campus",
+    "template": 62020,
+    "kind": "mega",
+    "types": [
+      "SWAMP",
+      "MARSH"
+    ],
+    "width": 361,
+    "depth": 361,
+    "height": 84
+  },
+  {
+    "key": "mega/ashen_memorial_necropolis",
+    "template": 62021,
+    "kind": "mega",
+    "types": [
+      "ASHEN",
+      "BARREN"
+    ],
+    "width": 393,
+    "depth": 393,
+    "height": 54
+  },
+  {
+    "key": "mega/sculk_echo_labyrinth",
+    "template": 62022,
+    "kind": "mega",
+    "types": [
+      "SCULK",
+      "ABYSS"
+    ],
+    "width": 425,
+    "depth": 425,
+    "height": 59
+  },
+  {
+    "key": "mega/salt_evaporation_exchange",
+    "template": 62023,
+    "kind": "mega",
+    "types": [
+      "SALT_DOCK",
+      "BARREN"
+    ],
+    "width": 457,
+    "depth": 457,
+    "height": 64
+  },
+  {
+    "key": "mega/agricultural_seed_arcology",
+    "template": 62024,
+    "kind": "mega",
+    "types": [
+      "RECLAIMED_FARM",
+      "TROPICAL"
+    ],
+    "width": 489,
+    "depth": 489,
+    "height": 69
+  },
+  {
+    "key": "mega/wind_energy_gigafactory",
+    "template": 62025,
+    "kind": "mega",
+    "types": [
+      "WIND_FARM",
+      "PLATEAU"
+    ],
+    "width": 361,
+    "depth": 361,
+    "height": 74
+  },
+  {
+    "key": "mega/nuclear_reactor_campus",
+    "template": 62026,
+    "kind": "mega",
+    "types": [
+      "NUCLEAR"
+    ],
+    "width": 393,
+    "depth": 393,
+    "height": 79
+  },
+  {
+    "key": "mega/sunken_royal_forum",
+    "template": 62027,
+    "kind": "mega",
+    "types": [
+      "SUNKEN_CITY",
+      "RUINS"
+    ],
+    "width": 425,
+    "depth": 425,
+    "height": 84
+  },
+  {
+    "key": "mega/ossuary_basilica",
+    "template": 62028,
+    "kind": "mega",
+    "types": [
+      "FLESH_MOUNTAIN",
+      "ABYSS"
+    ],
+    "width": 457,
+    "depth": 457,
+    "height": 54
+  },
+  {
+    "key": "mega/diamond_prismatic_palace",
+    "template": 62029,
+    "kind": "mega",
+    "types": [
+      "DIAMOND",
+      "CRYSTAL"
+    ],
+    "width": 489,
+    "depth": 489,
+    "height": 59
+  },
+  {
+    "key": "large/canopy_hotel",
+    "template": 61000,
+    "kind": "large",
+    "types": [
+      "TROPICAL",
+      "JUNGLE"
+    ],
+    "width": 103,
+    "depth": 103,
+    "height": 24
+  },
+  {
+    "key": "large/tropical_market_hall",
+    "template": 61001,
+    "kind": "large",
+    "types": [
+      "TROPICAL",
+      "RECLAIMED_FARM"
+    ],
+    "width": 111,
+    "depth": 111,
+    "height": 23
+  },
+  {
+    "key": "large/monsoon_library",
+    "template": 61002,
+    "kind": "large",
+    "types": [
+      "TROPICAL"
+    ],
+    "width": 119,
+    "depth": 119,
+    "height": 24
+  },
+  {
+    "key": "large/marsh_pumping_exchange",
+    "template": 61003,
+    "kind": "large",
+    "types": [
+      "MARSH",
+      "SWAMP"
+    ],
+    "width": 127,
+    "depth": 127,
+    "height": 24
+  },
+  {
+    "key": "large/mangrove_sanatorium",
+    "template": 61004,
+    "kind": "large",
+    "types": [
+      "MARSH"
+    ],
+    "width": 135,
+    "depth": 135,
+    "height": 29
+  },
+  {
+    "key": "large/basalt_turbine_hall",
+    "template": 61005,
+    "kind": "large",
+    "types": [
+      "VOLCANIC",
+      "INFERNO"
+    ],
+    "width": 103,
+    "depth": 103,
+    "height": 24
+  },
+  {
+    "key": "large/volcanic_forge_keep",
+    "template": 61006,
+    "kind": "large",
+    "types": [
+      "VOLCANIC",
+      "ASHEN"
+    ],
+    "width": 111,
+    "depth": 111,
+    "height": 30
+  },
+  {
+    "key": "large/reef_research_hotel",
+    "template": 61007,
+    "kind": "large",
+    "types": [
+      "CORAL",
+      "TROPICAL"
+    ],
+    "width": 119,
+    "depth": 119,
+    "height": 20
+  },
+  {
+    "key": "large/coral_conservatory",
+    "template": 61008,
+    "kind": "large",
+    "types": [
+      "CORAL"
+    ],
+    "width": 127,
+    "depth": 127,
+    "height": 24
+  },
+  {
+    "key": "large/icebound_hospital",
+    "template": 61009,
+    "kind": "large",
+    "types": [
+      "FROST"
+    ],
+    "width": 135,
+    "depth": 135,
+    "height": 29
+  },
+  {
+    "key": "large/polar_communications_hall",
+    "template": 61010,
+    "kind": "large",
+    "types": [
+      "FROST",
+      "WIND_FARM"
+    ],
+    "width": 103,
+    "depth": 103,
+    "height": 24
+  },
+  {
+    "key": "large/snow_supply_depot",
+    "template": 61011,
+    "kind": "large",
+    "types": [
+      "FROST",
+      "MILITARY"
+    ],
+    "width": 111,
+    "depth": 111,
+    "height": 27
+  },
+  {
+    "key": "large/plateau_citadel",
+    "template": 61012,
+    "kind": "large",
+    "types": [
+      "PLATEAU",
+      "MESA"
+    ],
+    "width": 119,
+    "depth": 119,
+    "height": 24
+  },
+  {
+    "key": "large/mountain_observation_hotel",
+    "template": 61013,
+    "kind": "large",
+    "types": [
+      "PLATEAU"
+    ],
+    "width": 127,
+    "depth": 127,
+    "height": 24
+  },
+  {
+    "key": "large/jungle_archaeology_institute",
+    "template": 61014,
+    "kind": "large",
+    "types": [
+      "JUNGLE",
+      "RUINS"
+    ],
+    "width": 135,
+    "depth": 135,
+    "height": 29
+  },
+  {
+    "key": "large/jungle_hanging_gardens",
+    "template": 61015,
+    "kind": "large",
+    "types": [
+      "JUNGLE"
+    ],
+    "width": 103,
+    "depth": 103,
+    "height": 24
+  },
+  {
+    "key": "large/desert_caravanserai",
+    "template": 61016,
+    "kind": "large",
+    "types": [
+      "BARREN",
+      "MESA"
+    ],
+    "width": 111,
+    "depth": 111,
+    "height": 24
+  },
+  {
+    "key": "large/wasteland_waterworks",
+    "template": 61017,
+    "kind": "large",
+    "types": [
+      "BARREN",
+      "SALT_DOCK"
+    ],
+    "width": 119,
+    "depth": 119,
+    "height": 19
+  },
+  {
+    "key": "large/ruined_grand_station",
+    "template": 61018,
+    "kind": "large",
+    "types": [
+      "RUINS",
+      "SUNKEN_CITY"
+    ],
+    "width": 127,
+    "depth": 127,
+    "height": 24
+  },
+  {
+    "key": "large/civic_courthouse",
+    "template": 61019,
+    "kind": "large",
+    "types": [
+      "RUINS"
+    ],
+    "width": 135,
+    "depth": 135,
+    "height": 29
+  },
+  {
+    "key": "large/quarantine_hospital",
+    "template": 61020,
+    "kind": "large",
+    "types": [
+      "QUARANTINE",
+      "QUARANTINE_SHIP"
+    ],
+    "width": 103,
+    "depth": 103,
+    "height": 24
+  },
+  {
+    "key": "large/decontamination_exchange",
+    "template": 61021,
+    "kind": "large",
+    "types": [
+      "QUARANTINE"
+    ],
+    "width": 111,
+    "depth": 111,
+    "height": 14
+  },
+  {
+    "key": "large/oil_refinery_hall",
+    "template": 61022,
+    "kind": "large",
+    "types": [
+      "OIL"
+    ],
+    "width": 119,
+    "depth": 119,
+    "height": 24
+  },
+  {
+    "key": "large/offshore_drilling_headquarters",
+    "template": 61023,
+    "kind": "large",
+    "types": [
+      "OIL",
+      "SALT_DOCK"
+    ],
+    "width": 127,
+    "depth": 127,
+    "height": 24
+  },
+  {
+    "key": "large/naval_arsenal",
+    "template": 61024,
+    "kind": "large",
+    "types": [
+      "MILITARY"
+    ],
+    "width": 135,
+    "depth": 135,
+    "height": 29
+  },
+  {
+    "key": "large/barracks_training_college",
+    "template": 61025,
+    "kind": "large",
+    "types": [
+      "MILITARY"
+    ],
+    "width": 103,
+    "depth": 103,
+    "height": 24
+  },
+  {
+    "key": "large/abyss_watch_fortress",
+    "template": 61026,
+    "kind": "large",
+    "types": [
+      "ABYSS"
+    ],
+    "width": 111,
+    "depth": 111,
+    "height": 27
+  },
+  {
+    "key": "large/abyss_relic_archive",
+    "template": 61027,
+    "kind": "large",
+    "types": [
+      "ABYSS",
+      "SCULK"
+    ],
+    "width": 119,
+    "depth": 119,
+    "height": 19
+  },
+  {
+    "key": "large/inferno_geothermal_cathedral",
+    "template": 61028,
+    "kind": "large",
+    "types": [
+      "INFERNO"
+    ],
+    "width": 127,
+    "depth": 127,
+    "height": 24
+  },
+  {
+    "key": "large/inferno_casting_hall",
+    "template": 61029,
+    "kind": "large",
+    "types": [
+      "INFERNO"
+    ],
+    "width": 135,
+    "depth": 135,
+    "height": 30
+  },
+  {
+    "key": "large/forsaken_exchange_tower",
+    "template": 61030,
+    "kind": "large",
+    "types": [
+      "FORSAKEN"
+    ],
+    "width": 103,
+    "depth": 103,
+    "height": 24
+  },
+  {
+    "key": "large/derelict_bus_terminal",
+    "template": 61031,
+    "kind": "large",
+    "types": [
+      "FORSAKEN",
+      "ASHEN"
+    ],
+    "width": 111,
+    "depth": 111,
+    "height": 23
+  },
+  {
+    "key": "large/crystal_optics_institute",
+    "template": 61032,
+    "kind": "large",
+    "types": [
+      "CRYSTAL",
+      "DIAMOND"
+    ],
+    "width": 119,
+    "depth": 119,
+    "height": 24
+  },
+  {
+    "key": "large/amethyst_concert_hall",
+    "template": 61033,
+    "kind": "large",
+    "types": [
+      "CRYSTAL"
+    ],
+    "width": 127,
+    "depth": 127,
+    "height": 24
+  },
+  {
+    "key": "large/fungal_horticulture_hall",
+    "template": 61034,
+    "kind": "large",
+    "types": [
+      "SWAMP"
+    ],
+    "width": 135,
+    "depth": 135,
+    "height": 29
+  },
+  {
+    "key": "large/swamp_filtering_works",
+    "template": 61035,
+    "kind": "large",
+    "types": [
+      "SWAMP",
+      "MARSH"
+    ],
+    "width": 103,
+    "depth": 103,
+    "height": 24
+  },
+  {
+    "key": "large/mesa_step_temple",
+    "template": 61036,
+    "kind": "large",
+    "types": [
+      "MESA"
+    ],
+    "width": 111,
+    "depth": 111,
+    "height": 24
+  },
+  {
+    "key": "large/red_sandstone_hotel",
+    "template": 61037,
+    "kind": "large",
+    "types": [
+      "MESA"
+    ],
+    "width": 119,
+    "depth": 119,
+    "height": 19
+  },
+  {
+    "key": "large/ashen_cinerarium",
+    "template": 61038,
+    "kind": "large",
+    "types": [
+      "ASHEN"
+    ],
+    "width": 127,
+    "depth": 127,
+    "height": 27
+  },
+  {
+    "key": "large/sculk_listening_cathedral",
+    "template": 61039,
+    "kind": "large",
+    "types": [
+      "SCULK"
+    ],
+    "width": 135,
+    "depth": 135,
+    "height": 30
+  },
+  {
+    "key": "large/salt_trade_hall",
+    "template": 61040,
+    "kind": "large",
+    "types": [
+      "SALT_DOCK"
+    ],
+    "width": 103,
+    "depth": 103,
+    "height": 24
+  },
+  {
+    "key": "large/reclaimed_granary",
+    "template": 61041,
+    "kind": "large",
+    "types": [
+      "RECLAIMED_FARM"
+    ],
+    "width": 111,
+    "depth": 111,
+    "height": 27
+  },
+  {
+    "key": "large/seed_research_institute",
+    "template": 61042,
+    "kind": "large",
+    "types": [
+      "RECLAIMED_FARM"
+    ],
+    "width": 119,
+    "depth": 119,
+    "height": 24
+  },
+  {
+    "key": "large/wind_turbine_assembly",
+    "template": 61043,
+    "kind": "large",
+    "types": [
+      "WIND_FARM"
+    ],
+    "width": 127,
+    "depth": 127,
+    "height": 24
+  },
+  {
+    "key": "large/wind_control_headquarters",
+    "template": 61044,
+    "kind": "large",
+    "types": [
+      "WIND_FARM"
+    ],
+    "width": 135,
+    "depth": 135,
+    "height": 29
+  },
+  {
+    "key": "large/quarantine_passenger_terminal",
+    "template": 61045,
+    "kind": "large",
+    "types": [
+      "QUARANTINE_SHIP"
+    ],
+    "width": 103,
+    "depth": 103,
+    "height": 24
+  },
+  {
+    "key": "large/reactor_engineering_institute",
+    "template": 61046,
+    "kind": "large",
+    "types": [
+      "NUCLEAR"
+    ],
+    "width": 111,
+    "depth": 111,
+    "height": 24
+  },
+  {
+    "key": "large/sunken_museum",
+    "template": 61047,
+    "kind": "large",
+    "types": [
+      "SUNKEN_CITY"
+    ],
+    "width": 119,
+    "depth": 119,
+    "height": 19
+  },
+  {
+    "key": "large/ossuary_spiral_sanctuary",
+    "template": 61048,
+    "kind": "large",
+    "types": [
+      "FLESH_MOUNTAIN"
+    ],
+    "width": 127,
+    "depth": 127,
+    "height": 24
+  },
+  {
+    "key": "large/diamond_exchange_palace",
+    "template": 61049,
+    "kind": "large",
+    "types": [
+      "DIAMOND"
+    ],
+    "width": 135,
+    "depth": 135,
+    "height": 29
+  },
+  {
+    "key": "harbour/tropical",
+    "template": 60000,
+    "kind": "harbour",
+    "types": [
+      "TROPICAL"
+    ],
+    "width": 45,
+    "depth": 40,
+    "height": 20
+  },
+  {
+    "key": "harbour/marsh",
+    "template": 60001,
+    "kind": "harbour",
+    "types": [
+      "MARSH"
+    ],
+    "width": 45,
+    "depth": 40,
+    "height": 15
+  },
+  {
+    "key": "harbour/volcanic",
+    "template": 60002,
+    "kind": "harbour",
+    "types": [
+      "VOLCANIC"
+    ],
+    "width": 45,
+    "depth": 42,
+    "height": 20
+  },
+  {
+    "key": "harbour/coral",
+    "template": 60003,
+    "kind": "harbour",
+    "types": [
+      "CORAL"
+    ],
+    "width": 45,
+    "depth": 42,
+    "height": 19
+  },
+  {
+    "key": "harbour/frost",
+    "template": 60004,
+    "kind": "harbour",
+    "types": [
+      "FROST"
+    ],
+    "width": 45,
+    "depth": 42,
+    "height": 20
+  },
+  {
+    "key": "harbour/plateau",
+    "template": 60005,
+    "kind": "harbour",
+    "types": [
+      "PLATEAU"
+    ],
+    "width": 45,
+    "depth": 37,
+    "height": 19
+  },
+  {
+    "key": "harbour/jungle",
+    "template": 60006,
+    "kind": "harbour",
+    "types": [
+      "JUNGLE"
+    ],
+    "width": 45,
+    "depth": 40,
+    "height": 20
+  },
+  {
+    "key": "harbour/barren",
+    "template": 60007,
+    "kind": "harbour",
+    "types": [
+      "BARREN"
+    ],
+    "width": 45,
+    "depth": 37,
+    "height": 19
+  },
+  {
+    "key": "harbour/ruins",
+    "template": 60008,
+    "kind": "harbour",
+    "types": [
+      "RUINS"
+    ],
+    "width": 45,
+    "depth": 37,
+    "height": 20
+  },
+  {
+    "key": "harbour/quarantine",
+    "template": 60009,
+    "kind": "harbour",
+    "types": [
+      "QUARANTINE"
+    ],
+    "width": 45,
+    "depth": 37,
+    "height": 19
+  },
+  {
+    "key": "harbour/oil",
+    "template": 60010,
+    "kind": "harbour",
+    "types": [
+      "OIL"
+    ],
+    "width": 45,
+    "depth": 42,
+    "height": 20
+  },
+  {
+    "key": "harbour/military",
+    "template": 60011,
+    "kind": "harbour",
+    "types": [
+      "MILITARY"
+    ],
+    "width": 45,
+    "depth": 37,
+    "height": 19
+  },
+  {
+    "key": "harbour/abyss",
+    "template": 60012,
+    "kind": "harbour",
+    "types": [
+      "ABYSS"
+    ],
+    "width": 45,
+    "depth": 37,
+    "height": 20
+  },
+  {
+    "key": "harbour/inferno",
+    "template": 60013,
+    "kind": "harbour",
+    "types": [
+      "INFERNO"
+    ],
+    "width": 45,
+    "depth": 42,
+    "height": 15
+  },
+  {
+    "key": "harbour/forsaken",
+    "template": 60014,
+    "kind": "harbour",
+    "types": [
+      "FORSAKEN"
+    ],
+    "width": 45,
+    "depth": 37,
+    "height": 20
+  },
+  {
+    "key": "harbour/crystal",
+    "template": 60015,
+    "kind": "harbour",
+    "types": [
+      "CRYSTAL"
+    ],
+    "width": 45,
+    "depth": 42,
+    "height": 19
+  },
+  {
+    "key": "harbour/swamp",
+    "template": 60016,
+    "kind": "harbour",
+    "types": [
+      "SWAMP"
+    ],
+    "width": 45,
+    "depth": 40,
+    "height": 20
+  },
+  {
+    "key": "harbour/mesa",
+    "template": 60017,
+    "kind": "harbour",
+    "types": [
+      "MESA"
+    ],
+    "width": 45,
+    "depth": 37,
+    "height": 19
+  },
+  {
+    "key": "harbour/ashen",
+    "template": 60018,
+    "kind": "harbour",
+    "types": [
+      "ASHEN"
+    ],
+    "width": 45,
+    "depth": 37,
+    "height": 20
+  },
+  {
+    "key": "harbour/sculk",
+    "template": 60019,
+    "kind": "harbour",
+    "types": [
+      "SCULK"
+    ],
+    "width": 45,
+    "depth": 42,
+    "height": 15
+  },
+  {
+    "key": "harbour/diamond",
+    "template": 60020,
+    "kind": "harbour",
+    "types": [
+      "DIAMOND"
+    ],
+    "width": 45,
+    "depth": 42,
+    "height": 20
+  },
+  {
+    "key": "harbour/salt_dock",
+    "template": 60021,
+    "kind": "harbour",
+    "types": [
+      "SALT_DOCK"
+    ],
+    "width": 45,
+    "depth": 37,
+    "height": 19
+  },
+  {
+    "key": "harbour/reclaimed_farm",
+    "template": 60022,
+    "kind": "harbour",
+    "types": [
+      "RECLAIMED_FARM"
+    ],
+    "width": 45,
+    "depth": 40,
+    "height": 20
+  },
+  {
+    "key": "harbour/wind_farm",
+    "template": 60023,
+    "kind": "harbour",
+    "types": [
+      "WIND_FARM"
+    ],
+    "width": 45,
+    "depth": 37,
+    "height": 19
+  },
+  {
+    "key": "harbour/quarantine_ship",
+    "template": 60024,
+    "kind": "harbour",
+    "types": [
+      "QUARANTINE_SHIP"
+    ],
+    "width": 45,
+    "depth": 37,
+    "height": 20
+  },
+  {
+    "key": "harbour/evacuation",
+    "template": 60025,
+    "kind": "harbour",
+    "types": [
+      "EVACUATION"
+    ],
+    "width": 45,
+    "depth": 37,
+    "height": 19
+  },
+  {
+    "key": "harbour/nuclear",
+    "template": 60026,
+    "kind": "harbour",
+    "types": [
+      "NUCLEAR"
+    ],
+    "width": 45,
+    "depth": 42,
+    "height": 20
+  },
+  {
+    "key": "harbour/sunken_city",
+    "template": 60027,
+    "kind": "harbour",
+    "types": [
+      "SUNKEN_CITY"
+    ],
+    "width": 45,
+    "depth": 37,
+    "height": 19
+  },
+  {
+    "key": "harbour/flesh_mountain",
+    "template": 60028,
+    "kind": "harbour",
+    "types": [
+      "FLESH_MOUNTAIN"
+    ],
+    "width": 45,
+    "depth": 37,
+    "height": 20
+  }
+]

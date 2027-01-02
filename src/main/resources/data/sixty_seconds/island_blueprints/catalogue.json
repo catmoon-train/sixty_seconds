@@ -1489,5 +1489,768 @@
     "blocks": 3101,
     "supplies": 18,
     "materials": 25
+  },
+  {
+    "key": "mega/tropical_botanical_arcology",
+    "name": "\u70ed\u5e26\u690d\u7269\u751f\u6001\u57ce",
+    "blocks": 277094,
+    "supplies": 194,
+    "materials": 28
+  },
+  {
+    "key": "mega/monsoon_resort_palace",
+    "name": "\u5b63\u98ce\u6d77\u666f\u884c\u5bab",
+    "blocks": 306156,
+    "supplies": 198,
+    "materials": 26
+  },
+  {
+    "key": "mega/mangrove_water_city",
+    "name": "\u7ea2\u6811\u6797\u6c34\u5de5\u57ce",
+    "blocks": 301085,
+    "supplies": 170,
+    "materials": 29
+  },
+  {
+    "key": "mega/volcanic_geothermal_citadel",
+    "name": "\u706b\u5c71\u5730\u70ed\u8981\u585e",
+    "blocks": 308168,
+    "supplies": 186,
+    "materials": 27
+  },
+  {
+    "key": "mega/caldera_foundry",
+    "name": "\u7834\u706b\u5c71\u53e3\u51b6\u70bc\u603b\u5382",
+    "blocks": 334125,
+    "supplies": 194,
+    "materials": 33
+  },
+  {
+    "key": "mega/coral_oceanarium",
+    "name": "\u73ca\u745a\u6d77\u6d0b\u7814\u7a76\u5bab",
+    "blocks": 289212,
+    "supplies": 186,
+    "materials": 29
+  },
+  {
+    "key": "mega/glacial_research_metropolis",
+    "name": "\u51b0\u5ddd\u79d1\u8003\u57ce",
+    "blocks": 341893,
+    "supplies": 246,
+    "materials": 26
+  },
+  {
+    "key": "mega/polar_winter_palace",
+    "name": "\u6781\u5730\u8d8a\u51ac\u5bab",
+    "blocks": 286639,
+    "supplies": 170,
+    "materials": 26
+  },
+  {
+    "key": "mega/plateau_sky_observatory",
+    "name": "\u9ad8\u539f\u5929\u6587\u89c2\u6d4b\u57ce",
+    "blocks": 294825,
+    "supplies": 186,
+    "materials": 29
+  },
+  {
+    "key": "mega/mesa_stepwell_palace",
+    "name": "\u7ea2\u53f0\u5730\u9636\u4e95\u5bab",
+    "blocks": 339808,
+    "supplies": 202,
+    "materials": 29
+  },
+  {
+    "key": "mega/jungle_stepped_acropolis",
+    "name": "\u5bc6\u6797\u9636\u68af\u536b\u57ce",
+    "blocks": 259376,
+    "supplies": 166,
+    "materials": 26
+  },
+  {
+    "key": "mega/wasteland_freight_exchange",
+    "name": "\u8352\u539f\u8d27\u8fd0\u67a2\u7ebd\u57ce",
+    "blocks": 280069,
+    "supplies": 174,
+    "materials": 32
+  },
+  {
+    "key": "mega/ruined_civic_megacity",
+    "name": "\u5e9f\u589f\u5e02\u653f\u5de8\u57ce",
+    "blocks": 312605,
+    "supplies": 214,
+    "materials": 22
+  },
+  {
+    "key": "mega/quarantine_medical_city",
+    "name": "\u68c0\u75ab\u533b\u7597\u57ce",
+    "blocks": 342360,
+    "supplies": 218,
+    "materials": 26
+  },
+  {
+    "key": "mega/oil_petrochemical_megaplant",
+    "name": "\u77f3\u6cb9\u5316\u5de5\u8054\u5408\u4f53",
+    "blocks": 309290,
+    "supplies": 162,
+    "materials": 26
+  },
+  {
+    "key": "mega/military_joint_command",
+    "name": "\u8054\u5408\u519b\u4e8b\u6307\u6325\u57ce",
+    "blocks": 276676,
+    "supplies": 178,
+    "materials": 30
+  },
+  {
+    "key": "mega/abyssal_archive_fortress",
+    "name": "\u6df1\u6e0a\u6863\u6848\u5821",
+    "blocks": 295548,
+    "supplies": 186,
+    "materials": 24
+  },
+  {
+    "key": "mega/infernal_smelter_bastion",
+    "name": "\u70bc\u72f1\u7194\u7089\u5821",
+    "blocks": 298126,
+    "supplies": 178,
+    "materials": 33
+  },
+  {
+    "key": "mega/forsaken_transit_city",
+    "name": "\u9057\u5f03\u4ea4\u901a\u57ce",
+    "blocks": 349873,
+    "supplies": 238,
+    "materials": 30
+  },
+  {
+    "key": "mega/crystal_resonance_cathedral",
+    "name": "\u6676\u7c07\u5171\u9e23\u5927\u6559\u5802",
+    "blocks": 322372,
+    "supplies": 190,
+    "materials": 26
+  },
+  {
+    "key": "mega/mycelium_biological_campus",
+    "name": "\u83cc\u6cbc\u751f\u7269\u7814\u7a76\u57ce",
+    "blocks": 290075,
+    "supplies": 206,
+    "materials": 28
+  },
+  {
+    "key": "mega/ashen_memorial_necropolis",
+    "name": "\u7070\u70ec\u7eaa\u5ff5\u9675\u57ce",
+    "blocks": 300592,
+    "supplies": 194,
+    "materials": 23
+  },
+  {
+    "key": "mega/sculk_echo_labyrinth",
+    "name": "\u5e7d\u533f\u56de\u54cd\u8ff7\u5bab\u57ce",
+    "blocks": 270446,
+    "supplies": 158,
+    "materials": 26
+  },
+  {
+    "key": "mega/salt_evaporation_exchange",
+    "name": "\u76d0\u7530\u4ea4\u6613\u603b\u57ce",
+    "blocks": 298082,
+    "supplies": 166,
+    "materials": 27
+  },
+  {
+    "key": "mega/agricultural_seed_arcology",
+    "name": "\u590d\u57a6\u79cd\u6e90\u751f\u6001\u57ce",
+    "blocks": 320068,
+    "supplies": 174,
+    "materials": 28
+  },
+  {
+    "key": "mega/wind_energy_gigafactory",
+    "name": "\u98ce\u80fd\u603b\u88c5\u57fa\u5730",
+    "blocks": 297511,
+    "supplies": 194,
+    "materials": 26
+  },
+  {
+    "key": "mega/nuclear_reactor_campus",
+    "name": "\u591a\u5806\u6838\u80fd\u57ce",
+    "blocks": 339831,
+    "supplies": 242,
+    "materials": 26
+  },
+  {
+    "key": "mega/sunken_royal_forum",
+    "name": "\u6c89\u57ce\u5e02\u6c11\u5e7f\u573a\u5bab",
+    "blocks": 309566,
+    "supplies": 218,
+    "materials": 22
+  },
+  {
+    "key": "mega/ossuary_basilica",
+    "name": "\u8840\u8089\u5c71\u767d\u9aa8\u5927\u5723\u6bbf",
+    "blocks": 323357,
+    "supplies": 194,
+    "materials": 26
+  },
+  {
+    "key": "mega/diamond_prismatic_palace",
+    "name": "\u94bb\u77f3\u6298\u5149\u5bab",
+    "blocks": 302546,
+    "supplies": 162,
+    "materials": 29
+  },
+  {
+    "key": "large/canopy_hotel",
+    "name": "\u6811\u51a0\u9152\u5e97",
+    "blocks": 18231,
+    "supplies": 38,
+    "materials": 25
+  },
+  {
+    "key": "large/tropical_market_hall",
+    "name": "\u70ed\u5e26\u5927\u5e02\u573a",
+    "blocks": 17448,
+    "supplies": 34,
+    "materials": 29
+  },
+  {
+    "key": "large/monsoon_library",
+    "name": "\u5b63\u98ce\u56fe\u4e66\u9986",
+    "blocks": 20273,
+    "supplies": 42,
+    "materials": 24
+  },
+  {
+    "key": "large/marsh_pumping_exchange",
+    "name": "\u6cbc\u6cfd\u8054\u5408\u6cf5\u7ad9",
+    "blocks": 19915,
+    "supplies": 38,
+    "materials": 27
+  },
+  {
+    "key": "large/mangrove_sanatorium",
+    "name": "\u7ea2\u6811\u7597\u517b\u9662",
+    "blocks": 21891,
+    "supplies": 46,
+    "materials": 25
+  },
+  {
+    "key": "large/basalt_turbine_hall",
+    "name": "\u7384\u6b66\u5ca9\u6c7d\u8f6e\u5382",
+    "blocks": 17467,
+    "supplies": 34,
+    "materials": 25
+  },
+  {
+    "key": "large/volcanic_forge_keep",
+    "name": "\u706b\u5c71\u953b\u9020\u5821",
+    "blocks": 19481,
+    "supplies": 42,
+    "materials": 31
+  },
+  {
+    "key": "large/reef_research_hotel",
+    "name": "\u73af\u7901\u7814\u7a76\u65c5\u9986",
+    "blocks": 22957,
+    "supplies": 46,
+    "materials": 27
+  },
+  {
+    "key": "large/coral_conservatory",
+    "name": "\u73ca\u745a\u4fdd\u80b2\u9986",
+    "blocks": 17965,
+    "supplies": 34,
+    "materials": 27
+  },
+  {
+    "key": "large/icebound_hospital",
+    "name": "\u51b0\u5c01\u533b\u9662",
+    "blocks": 23607,
+    "supplies": 50,
+    "materials": 25
+  },
+  {
+    "key": "large/polar_communications_hall",
+    "name": "\u6781\u5730\u901a\u4fe1\u5927\u53a6",
+    "blocks": 18680,
+    "supplies": 38,
+    "materials": 27
+  },
+  {
+    "key": "large/snow_supply_depot",
+    "name": "\u96ea\u539f\u8865\u7ed9\u603b\u5e93",
+    "blocks": 17456,
+    "supplies": 34,
+    "materials": 29
+  },
+  {
+    "key": "large/plateau_citadel",
+    "name": "\u9ad8\u539f\u536b\u57ce",
+    "blocks": 20141,
+    "supplies": 42,
+    "materials": 30
+  },
+  {
+    "key": "large/mountain_observation_hotel",
+    "name": "\u5c71\u5730\u89c2\u6d4b\u65c5\u9986",
+    "blocks": 19496,
+    "supplies": 38,
+    "materials": 25
+  },
+  {
+    "key": "large/jungle_archaeology_institute",
+    "name": "\u5bc6\u6797\u8003\u53e4\u5b66\u9662",
+    "blocks": 21814,
+    "supplies": 46,
+    "materials": 24
+  },
+  {
+    "key": "large/jungle_hanging_gardens",
+    "name": "\u5bc6\u6797\u60ac\u56ed",
+    "blocks": 17041,
+    "supplies": 34,
+    "materials": 27
+  },
+  {
+    "key": "large/desert_caravanserai",
+    "name": "\u8352\u6f20\u5546\u961f\u9a7f\u57ce",
+    "blocks": 19424,
+    "supplies": 42,
+    "materials": 30
+  },
+  {
+    "key": "large/wasteland_waterworks",
+    "name": "\u8352\u539f\u4f9b\u6c34\u603b\u5382",
+    "blocks": 22714,
+    "supplies": 46,
+    "materials": 27
+  },
+  {
+    "key": "large/ruined_grand_station",
+    "name": "\u5e9f\u589f\u4e2d\u592e\u8f66\u7ad9",
+    "blocks": 17745,
+    "supplies": 34,
+    "materials": 29
+  },
+  {
+    "key": "large/civic_courthouse",
+    "name": "\u65e7\u5e02\u653f\u6cd5\u9662",
+    "blocks": 23523,
+    "supplies": 50,
+    "materials": 21
+  },
+  {
+    "key": "large/quarantine_hospital",
+    "name": "\u9694\u79bb\u7efc\u5408\u533b\u9662",
+    "blocks": 18231,
+    "supplies": 38,
+    "materials": 25
+  },
+  {
+    "key": "large/decontamination_exchange",
+    "name": "\u8054\u5408\u6d17\u6d88\u4e2d\u5fc3",
+    "blocks": 17908,
+    "supplies": 34,
+    "materials": 26
+  },
+  {
+    "key": "large/oil_refinery_hall",
+    "name": "\u77f3\u6cb9\u7cbe\u70bc\u5927\u5382",
+    "blocks": 20828,
+    "supplies": 42,
+    "materials": 25
+  },
+  {
+    "key": "large/offshore_drilling_headquarters",
+    "name": "\u94bb\u63a2\u603b\u90e8\u5927\u53a6",
+    "blocks": 19945,
+    "supplies": 38,
+    "materials": 26
+  },
+  {
+    "key": "large/naval_arsenal",
+    "name": "\u6d77\u519b\u519b\u68b0\u5e93",
+    "blocks": 21689,
+    "supplies": 46,
+    "materials": 29
+  },
+  {
+    "key": "large/barracks_training_college",
+    "name": "\u8425\u623f\u8bad\u7ec3\u5b66\u9662",
+    "blocks": 17023,
+    "supplies": 34,
+    "materials": 21
+  },
+  {
+    "key": "large/abyss_watch_fortress",
+    "name": "\u6df1\u6e0a\u5b88\u671b\u5821",
+    "blocks": 19502,
+    "supplies": 42,
+    "materials": 29
+  },
+  {
+    "key": "large/abyss_relic_archive",
+    "name": "\u6df1\u6e0a\u9057\u7269\u6863\u6848\u9986",
+    "blocks": 22270,
+    "supplies": 46,
+    "materials": 23
+  },
+  {
+    "key": "large/inferno_geothermal_cathedral",
+    "name": "\u70bc\u72f1\u5730\u70ed\u5723\u5802",
+    "blocks": 18238,
+    "supplies": 34,
+    "materials": 25
+  },
+  {
+    "key": "large/inferno_casting_hall",
+    "name": "\u70bc\u72f1\u94f8\u9020\u5927\u5385",
+    "blocks": 23402,
+    "supplies": 50,
+    "materials": 31
+  },
+  {
+    "key": "large/forsaken_exchange_tower",
+    "name": "\u9057\u5f03\u4ea4\u6613\u5854",
+    "blocks": 18231,
+    "supplies": 38,
+    "materials": 23
+  },
+  {
+    "key": "large/derelict_bus_terminal",
+    "name": "\u5e9f\u5f03\u5ba2\u8fd0\u603b\u7ad9",
+    "blocks": 17448,
+    "supplies": 34,
+    "materials": 28
+  },
+  {
+    "key": "large/crystal_optics_institute",
+    "name": "\u6676\u4f53\u5149\u5b66\u5b66\u9662",
+    "blocks": 20273,
+    "supplies": 42,
+    "materials": 25
+  },
+  {
+    "key": "large/amethyst_concert_hall",
+    "name": "\u7d2b\u6676\u97f3\u4e50\u5385",
+    "blocks": 19433,
+    "supplies": 38,
+    "materials": 23
+  },
+  {
+    "key": "large/fungal_horticulture_hall",
+    "name": "\u83cc\u6cbc\u56ed\u827a\u603b\u9986",
+    "blocks": 21832,
+    "supplies": 46,
+    "materials": 27
+  },
+  {
+    "key": "large/swamp_filtering_works",
+    "name": "\u6bd2\u6cbc\u8fc7\u6ee4\u603b\u5382",
+    "blocks": 17707,
+    "supplies": 34,
+    "materials": 27
+  },
+  {
+    "key": "large/mesa_step_temple",
+    "name": "\u53f0\u5730\u9636\u68af\u795e\u6bbf",
+    "blocks": 19811,
+    "supplies": 42,
+    "materials": 24
+  },
+  {
+    "key": "large/red_sandstone_hotel",
+    "name": "\u7ea2\u7802\u5ca9\u5927\u65c5\u9986",
+    "blocks": 22347,
+    "supplies": 46,
+    "materials": 25
+  },
+  {
+    "key": "large/ashen_cinerarium",
+    "name": "\u7070\u70ec\u9aa8\u7070\u5927\u6bbf",
+    "blocks": 18150,
+    "supplies": 34,
+    "materials": 23
+  },
+  {
+    "key": "large/sculk_listening_cathedral",
+    "name": "\u5e7d\u533f\u542c\u97f3\u6bbf",
+    "blocks": 23732,
+    "supplies": 50,
+    "materials": 24
+  },
+  {
+    "key": "large/salt_trade_hall",
+    "name": "\u76d0\u4e1a\u4ea4\u6613\u9986",
+    "blocks": 17974,
+    "supplies": 38,
+    "materials": 29
+  },
+  {
+    "key": "large/reclaimed_granary",
+    "name": "\u590d\u57a6\u7cae\u4ed3\u7fa4",
+    "blocks": 17456,
+    "supplies": 34,
+    "materials": 29
+  },
+  {
+    "key": "large/seed_research_institute",
+    "name": "\u79cd\u5b50\u7814\u7a76\u9662",
+    "blocks": 20291,
+    "supplies": 42,
+    "materials": 27
+  },
+  {
+    "key": "large/wind_turbine_assembly",
+    "name": "\u98ce\u673a\u88c5\u914d\u603b\u5382",
+    "blocks": 20120,
+    "supplies": 38,
+    "materials": 25
+  },
+  {
+    "key": "large/wind_control_headquarters",
+    "name": "\u98ce\u573a\u63a7\u5236\u603b\u90e8",
+    "blocks": 22326,
+    "supplies": 46,
+    "materials": 26
+  },
+  {
+    "key": "large/quarantine_passenger_terminal",
+    "name": "\u9694\u79bb\u5ba2\u8fd0\u5927\u697c",
+    "blocks": 17079,
+    "supplies": 34,
+    "materials": 25
+  },
+  {
+    "key": "large/reactor_engineering_institute",
+    "name": "\u6838\u80fd\u5de5\u7a0b\u5b66\u9662",
+    "blocks": 20173,
+    "supplies": 42,
+    "materials": 25
+  },
+  {
+    "key": "large/sunken_museum",
+    "name": "\u6c89\u57ce\u535a\u7269\u9986",
+    "blocks": 22270,
+    "supplies": 46,
+    "materials": 22
+  },
+  {
+    "key": "large/ossuary_spiral_sanctuary",
+    "name": "\u767d\u9aa8\u87ba\u65cb\u5723\u6240",
+    "blocks": 18140,
+    "supplies": 34,
+    "materials": 24
+  },
+  {
+    "key": "large/diamond_exchange_palace",
+    "name": "\u94bb\u77f3\u4ea4\u6613\u5bab",
+    "blocks": 23523,
+    "supplies": 50,
+    "materials": 23
+  },
+  {
+    "key": "harbour/tropical",
+    "name": "tropical_harbour",
+    "blocks": 3626,
+    "supplies": 2,
+    "materials": 30
+  },
+  {
+    "key": "harbour/marsh",
+    "name": "marsh_harbour",
+    "blocks": 2867,
+    "supplies": 2,
+    "materials": 30
+  },
+  {
+    "key": "harbour/volcanic",
+    "name": "volcanic_harbour",
+    "blocks": 3115,
+    "supplies": 2,
+    "materials": 29
+  },
+  {
+    "key": "harbour/coral",
+    "name": "coral_harbour",
+    "blocks": 3854,
+    "supplies": 2,
+    "materials": 30
+  },
+  {
+    "key": "harbour/frost",
+    "name": "frost_harbour",
+    "blocks": 3115,
+    "supplies": 2,
+    "materials": 30
+  },
+  {
+    "key": "harbour/plateau",
+    "name": "plateau_harbour",
+    "blocks": 2779,
+    "supplies": 2,
+    "materials": 30
+  },
+  {
+    "key": "harbour/jungle",
+    "name": "jungle_harbour",
+    "blocks": 3626,
+    "supplies": 2,
+    "materials": 30
+  },
+  {
+    "key": "harbour/barren",
+    "name": "barren_harbour",
+    "blocks": 2779,
+    "supplies": 2,
+    "materials": 30
+  },
+  {
+    "key": "harbour/ruins",
+    "name": "ruins_harbour",
+    "blocks": 2789,
+    "supplies": 2,
+    "materials": 28
+  },
+  {
+    "key": "harbour/quarantine",
+    "name": "quarantine_harbour",
+    "blocks": 3528,
+    "supplies": 2,
+    "materials": 30
+  },
+  {
+    "key": "harbour/oil",
+    "name": "oil_harbour",
+    "blocks": 3115,
+    "supplies": 2,
+    "materials": 29
+  },
+  {
+    "key": "harbour/military",
+    "name": "military_harbour",
+    "blocks": 2779,
+    "supplies": 2,
+    "materials": 29
+  },
+  {
+    "key": "harbour/abyss",
+    "name": "abyss_harbour",
+    "blocks": 3538,
+    "supplies": 2,
+    "materials": 29
+  },
+  {
+    "key": "harbour/inferno",
+    "name": "inferno_harbour",
+    "blocks": 3105,
+    "supplies": 2,
+    "materials": 29
+  },
+  {
+    "key": "harbour/forsaken",
+    "name": "forsaken_harbour",
+    "blocks": 2789,
+    "supplies": 2,
+    "materials": 28
+  },
+  {
+    "key": "harbour/crystal",
+    "name": "crystal_harbour",
+    "blocks": 3854,
+    "supplies": 2,
+    "materials": 30
+  },
+  {
+    "key": "harbour/swamp",
+    "name": "swamp_harbour",
+    "blocks": 2877,
+    "supplies": 2,
+    "materials": 30
+  },
+  {
+    "key": "harbour/mesa",
+    "name": "mesa_harbour",
+    "blocks": 2779,
+    "supplies": 2,
+    "materials": 30
+  },
+  {
+    "key": "harbour/ashen",
+    "name": "ashen_harbour",
+    "blocks": 3538,
+    "supplies": 2,
+    "materials": 28
+  },
+  {
+    "key": "harbour/sculk",
+    "name": "sculk_harbour",
+    "blocks": 3105,
+    "supplies": 2,
+    "materials": 30
+  },
+  {
+    "key": "harbour/diamond",
+    "name": "diamond_harbour",
+    "blocks": 3115,
+    "supplies": 2,
+    "materials": 30
+  },
+  {
+    "key": "harbour/salt_dock",
+    "name": "salt_dock_harbour",
+    "blocks": 3528,
+    "supplies": 2,
+    "materials": 28
+  },
+  {
+    "key": "harbour/reclaimed_farm",
+    "name": "reclaimed_farm_harbour",
+    "blocks": 2877,
+    "supplies": 2,
+    "materials": 30
+  },
+  {
+    "key": "harbour/wind_farm",
+    "name": "wind_farm_harbour",
+    "blocks": 2779,
+    "supplies": 2,
+    "materials": 28
+  },
+  {
+    "key": "harbour/quarantine_ship",
+    "name": "quarantine_ship_harbour",
+    "blocks": 3538,
+    "supplies": 2,
+    "materials": 30
+  },
+  {
+    "key": "harbour/evacuation",
+    "name": "evacuation_harbour",
+    "blocks": 2769,
+    "supplies": 0,
+    "materials": 28
+  },
+  {
+    "key": "harbour/nuclear",
+    "name": "nuclear_harbour",
+    "blocks": 3115,
+    "supplies": 2,
+    "materials": 29
+  },
+  {
+    "key": "harbour/sunken_city",
+    "name": "sunken_city_harbour",
+    "blocks": 3528,
+    "supplies": 2,
+    "materials": 28
+  },
+  {
+    "key": "harbour/flesh_mountain",
+    "name": "flesh_mountain_harbour",
+    "blocks": 2789,
+    "supplies": 2,
+    "materials": 30
   }
 ]

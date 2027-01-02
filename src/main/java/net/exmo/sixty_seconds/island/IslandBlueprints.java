@@ -32,11 +32,17 @@ final class IslandBlueprints {
         return load(key,wet);
     }
     static RuinPlan.Layout load(String key,boolean wet) {
-        String path="/data/sixty_seconds/island_blueprints/"+key+".json";
+        boolean compact=key.endsWith("#compact");
+        String path="/data/sixty_seconds/island_blueprints/"+(compact?key.substring(0,key.length()-8):key)+".json";
         try(var stream=IslandBlueprints.class.getResourceAsStream(path)) {
             if(stream==null) throw new IllegalStateException("Missing island blueprint "+key);
             var data=JsonParser.parseReader(new InputStreamReader(stream,StandardCharsets.UTF_8)).getAsJsonObject();
+            if(compact) data=data.getAsJsonObject("compact");
             var p=new RuinPlan.Layout();
+            if(data.has("foundation")) {
+                if(data.get("foundation").getAsString().equals("harbour")) p.allowHarbour();
+                else p.useFootprintFoundation();
+            }
             var materials=new HashMap<String,BlockState>();
             for(var value:data.getAsJsonArray("blocks")) {
                 var row=value.getAsJsonArray();int y=row.get(1).getAsInt(),z=row.get(2).getAsInt();

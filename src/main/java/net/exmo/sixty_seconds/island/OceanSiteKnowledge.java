@@ -9,7 +9,8 @@ final class OceanSiteKnowledge {
     record Site(String key,int x,int y,int z,int template,boolean seabed,boolean locator) {
         boolean valid() {
             return key!=null && !key.isEmpty() && key.length()<=256 && Math.abs((long)x)<=30_000_000
-                    && Math.abs((long)z)<=30_000_000 && y>=-2048 && y<=2048 && template>=0 && template<1024;
+                    && Math.abs((long)z)<=30_000_000 && y>=-2048 && y<=2048 && template>=0
+                    && (template<10_001 || IslandDistricts.definition(template)!=null);
         }
         BlockPos position() {return new BlockPos(x,y,z);}
     }
@@ -23,7 +24,7 @@ final class OceanSiteKnowledge {
     static Site describe(RuinPlan plan,OceanGeneration world) {
         var at=plan.entrance();boolean seabed=plan.siteKey().seabed();
         boolean core=seabed && (plan.template()==CoastalSites.STATION || ExpeditionTheme.template(plan.template())!=null
-                || world.modern() && plan.template()==20);
+                || world.modern() && plan.template()==20 || plan.template()>=61000 && plan.template()<61100);
         return new Site(plan.siteKey().storageKey()+"/"+plan.template()+"/"+at.asLong(),at.getX(),at.getY(),at.getZ(),plan.template(),seabed,core);
     }
     synchronized void load(List<Site> saved,Set<Long> surveyed) {

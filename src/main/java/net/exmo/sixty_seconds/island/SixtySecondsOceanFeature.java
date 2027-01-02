@@ -95,9 +95,9 @@ public final class SixtySecondsOceanFeature extends Feature<NoneFeatureConfigura
                             .reserve(landMask, cx, cz);
                 }
                 var landColumns = SixtySecondsIslandGenerator.buildPatchPrimer(bsa, columns, cx, cz);
+                OceanRuinPlanner.trails(bsa, cx, cz, islands, world, columns, landMask);
                 if (world.version() >= 6) for (var island : islands)
                     ShoreHabitats.decorate(bsa, island, cx, cz, columns, landMask, world.version());
-                OceanRuinPlanner.trails(bsa, cx, cz, islands, world, columns, landMask);
                 if (world.version() >= 8) OceanLandscapes.ground(bsa, cx, cz, columns, landMask);
                 landColumns.forEach((island, owned) -> SixtySecondsIslandGenerator.decorate(
                         new SixtySecondsIslandGenerator.PrimerPlacer(bsa, cx, cz, owned, landMask), island));

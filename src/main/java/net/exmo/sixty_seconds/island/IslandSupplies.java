@@ -39,7 +39,8 @@ final class IslandSupplies {
             if(used.contains(column) || Math.abs(x)<=14 && Math.abs(z)<=14
                     || Math.abs(x-island.dockX)<=10 && Math.abs(z-island.dockZ)<=10) continue;
             var bounds=new RuinPlan.Bounds(x-1,z-1,x+1,z+1);
-            if(buildings.stream().anyMatch(p->p.bounds().intersects(x-2,z-2,x+2,z+2)) || onTrail(buildings,island,x,z)) continue;
+            if(buildings.stream().anyMatch(p->p.bounds().intersects(x-2,z-2,x+2,z+2))
+                    || IslandRoads.network(island,world,buildings).contains(x,z,3)) continue;
             if(island.hasShelterDoor() && Math.abs(x-island.shelterDoorX)<=6 && Math.abs(z-island.shelterDoorZ)<=6) continue;
             var col=SixtySecondsIslandGenerator.columnAt(local,x,z);
             if(col==null || !col.isLand() || col.surface()<=island.seaY) continue;
@@ -64,16 +65,5 @@ final class IslandSupplies {
             used.add(column);
         }
         return List.copyOf(out);
-    }
-    private static boolean onTrail(List<RuinPlan> buildings,SixtySecondsIsland island,int x,int z) {
-        if(buildings.isEmpty()) return false;
-        var start=buildings.getFirst().entrance();
-        for(int n=0;n<buildings.size();n++) {
-            var end=n==0?island.dockPos():buildings.get(n).entrance();
-            double dx=end.getX()-start.getX(),dz=end.getZ()-start.getZ(),length=dx*dx+dz*dz;
-            double t=length==0?0:Math.clamp(((x-start.getX())*dx+(z-start.getZ())*dz)/length,0,1);
-            if(Math.hypot(x-start.getX()-dx*t,z-start.getZ()-dz*t)<2.5) return true;
-        }
-        return false;
     }
 }

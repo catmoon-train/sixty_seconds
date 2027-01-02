@@ -32,7 +32,7 @@ public final class IslandBlueprintCheck {
                     count++;
                 } catch(Throwable e) {failed++;System.out.println("FAIL "+key+" / "+e);}
             }
-            if(count+failed!=213) throw new AssertionError("incomplete architecture catalogue "+(count+failed));
+            if(count+failed!=322) throw new AssertionError("incomplete architecture catalogue "+(count+failed));
         }
         System.out.println("Blueprints passed="+count+" failed="+failed);
         if(failed>0) throw new AssertionError("Blueprint failures "+failed);

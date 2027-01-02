@@ -108,7 +108,8 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
     void writeChunk(int x0, int z0, BiConsumer<BlockPos, BlockState> blockWriter,
                     BiConsumer<BlockPos, Supply> boxWriter) {
         if (!bounds.intersects(x0, z0, x0 + 15, z0 + 15)) return;
-        blocks.forEach((pos, state) -> {
+        var localBlocks = blocks instanceof ChunkIndexedMap<BlockState> indexed ? indexed.chunk(x0,z0) : blocks;
+        localBlocks.forEach((pos, state) -> {
             if (inside(pos, x0, z0)) blockWriter.accept(pos, state);
         });
         boxes.forEach((pos, supply) -> {
@@ -170,6 +171,10 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
 
         /** 仅局部 +X 方向从第三格起可伸入浅水，岸端、箱位和门外不允许悬空。 */
         void allowPier() { pier = true; }
+
+        private boolean footprintFoundation, harbour;
+        void useFootprintFoundation() { footprintFoundation = true; }
+        void allowHarbour() { pier = true; harbour = true; footprintFoundation = true; }
 
         private boolean clear(BlockPos pos) {
             BlockState state = getBlockState(pos);
@@ -288,6 +293,17 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
                 int approach = height.applyAsInt(x + outside.getX(), z + outside.getZ());
                 if (approach == UNSUITABLE || Math.abs(approach - entryY) > 1) return null;
             }
+            Set<Long> footprint = new HashSet<>();
+            if(footprintFoundation) blocks.forEach((pos,state) -> {
+                if(!state.isAir() && !state.is(Blocks.WATER)) {
+                    var at=pos.rotate(rotation);
+                    footprint.add(net.minecraft.world.level.ChunkPos.asLong(x+at.getX(),z+at.getZ()));
+                }
+            });
+            if(harbour) for(var box:boxes.keySet()) {
+                var at=box.rotate(rotation);int top=height.applyAsInt(x+at.getX(),z+at.getZ());
+                if(top<seaY) return null;
+            }
             int low = entryY, high = entryY;
             int[] tops = new int[(b.x1 - b.x0 + 1) * (b.z1 - b.z0 + 1)];
             int i = 0;
@@ -295,16 +311,17 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
                 for (int wz = b.z0; wz <= b.z1; wz++) {
                     int y = height.applyAsInt(wx, wz);
                     if (y == UNSUITABLE) return null;
+                    if(harbour && !footprint.contains(net.minecraft.world.level.ChunkPos.asLong(wx,wz))) {tops[i++]=y;continue;}
                     if (!submerged && y < seaY) {
                         int along = (wx - x) * extension.getX() + (wz - z) * extension.getZ();
-                        if (!pier || along < 3 || entryY > seaY + 1 || y < seaY - 4) return null;
+                        if (!pier || !harbour && along < 3 || entryY > seaY + (harbour ? 18 : 1) || y < seaY - (harbour ? 128 : 4)) return null;
                         tops[i++] = y;
                         continue;
                     }
                     low = Math.min(low, y);
                     high = Math.max(high, y);
                     if (high - low > (submerged ? 6 : relief)) return null;
-                    if (!submerged && relief > 3 && Math.abs(y - entryY) > 5) return null;
+                    if (!submerged && relief > 3 && Math.abs(y - entryY) > (footprintFoundation ? relief : 5)) return null;
                     tops[i++] = y;
                 }
             }
@@ -319,6 +336,7 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
             for (int wx = b.x0; wx <= b.x1; wx++) {
                 for (int wz = b.z0; wz <= b.z1; wz++) {
                     int top = tops[i++];
+                    if(footprintFoundation && !footprint.contains(net.minecraft.world.level.ChunkPos.asLong(wx,wz))) continue;
                     if (!submerged && top < seaY) {
                         // 只延长已有桩柱，不把整片海面铺成实心平台。
                         int dx = wx - x, dz = wz - z;
@@ -327,14 +345,17 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
                         BlockState pile = blocks.get(base);
                         if (pile != null && (pile.is(Blocks.OAK_LOG) || pile.is(Blocks.OAK_FENCE) || pile.is(Blocks.IRON_BLOCK))) {
                             for (int y = top + 1; y <= floor; y++) world.put(new BlockPos(wx, y, wz), pile);
+                        } else if(harbour && pile!=null && pile.isSolidRender(null,base)
+                                && Math.floorMod(base.getX(),4)==0 && Math.floorMod(base.getZ(),4)==0) {
+                            for(int y=top+1;y<floor;y++) world.put(new BlockPos(wx,y,wz),Blocks.OAK_LOG.defaultBlockState());
                         }
                         continue;
                     }
                     for (int y = top + 1; y <= floor; y++) {
                         world.put(new BlockPos(wx, y, wz), Blocks.COBBLESTONE.defaultBlockState());
                     }
-                    for (int y = floor + 1; y <= top; y++) {
-                        world.put(new BlockPos(wx, y, wz), Blocks.AIR.defaultBlockState());
+                    for (int y = floor + 1; y <= (footprintFoundation ? Math.max(top, floor+3) : top); y++) {
+                        world.put(new BlockPos(wx, y, wz), (submerged?Blocks.WATER:Blocks.AIR).defaultBlockState());
                     }
                 }
             }
@@ -346,7 +367,7 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
                 supplies.put(at, supply);
             });
             return new RuinPlan(siteKey, template, seed, rotation, origin, origin.offset(door), b,
-                    Collections.unmodifiableMap(world), Collections.unmodifiableMap(supplies),
+                    new ChunkIndexedMap<>(world), Collections.unmodifiableMap(supplies),
                     encounters(access, origin, rotation, OceanGeneration.mix(seed ^ 0xEAC01L)));
         }
     }

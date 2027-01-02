@@ -26,7 +26,7 @@ final class OceanRuinPlanner {
     private static final Cache<CellKey, Optional<RuinPlan>> SEABED = CacheBuilder.newBuilder().maximumSize(256).build();
     // planRegion 按世界种子、海平面和撤离概率隔离了岛实例，不使用可能冲突的 island.id。
     private record LandKey(SixtySecondsIsland island,OceanGeneration world) {}
-    private static final Cache<LandKey, List<RuinPlan>> LAND = CacheBuilder.newBuilder().maximumWeight(700_000)
+    private static final Cache<LandKey, List<RuinPlan>> LAND = CacheBuilder.newBuilder().maximumWeight(32_000_000)
             .weigher((LandKey key,List<RuinPlan> plans) -> Math.max(1,
                     plans.stream().mapToInt(plan -> plan.blocks().size()+plan.boxes().size()).sum())).build();
 
@@ -55,34 +55,22 @@ final class OceanRuinPlanner {
         return plans;
     }
 
-    /** 按真实入口铺设碎石路标。支线用氧化铜区分，遇到水道、建筑和码头留空。 */
+    /** Replay terrain-routed local roads; supplies and scenery share the same network. */
     static void trails(BulkSectionAccess bsa, int cx, int cz, List<SixtySecondsIsland> islands,
                        OceanGeneration world, SixtySecondsIslandGenerator.TerrainColumn[] columns, BitSet reserved) {
         if (!world.modern()) return;
         for (var island : islands) {
             var plans = sites(island, world);
             if (plans.isEmpty()) continue;
-            BlockPos hub = plans.getFirst().entrance();
-            for (int n = 0; n < plans.size(); n++) {
-                BlockPos target = n == 0 ? island.dockPos() : plans.get(n).entrance();
-                boolean spur = island.size == SixtySecondsIsland.Size.LARGE && n == plans.size() - 1;
-                int dx = target.getX() - hub.getX(), dz = target.getZ() - hub.getZ();
-                if (cx > Math.max(hub.getX(), target.getX()) + 2 || cx + 17 < Math.min(hub.getX(), target.getX())
-                        || cz > Math.max(hub.getZ(), target.getZ()) + 2 || cz + 17 < Math.min(hub.getZ(), target.getZ())) continue;
-                double length = Math.hypot(dx, dz);
-                if (length < 1) continue;
-                for (int i = 0; i < columns.length; i++) {
-                    var col = columns[i];
-                    if (reserved.get(i) || col == null || !col.isLand() || col.island() != island) continue;
-                    int x = cx + i % 16, z = cz + i / 16;
-                    int u = x - hub.getX(), v = z - hub.getZ();
-                    double along = (u * dx + v * dz) / length;
-                    if (along < 0 || along > length || Math.abs(u * dz - v * dx) > length * (spur ? 0.78 : 1.1)) continue;
-                    var material = (int) along % 13 == 0 ? Blocks.SEA_LANTERN
-                            : spur ? Blocks.OXIDIZED_CUT_COPPER : Blocks.COBBLESTONE;
-                    SixtySecondsIslandGenerator.setPrimer(bsa, x, col.surface(), z, material.defaultBlockState());
-                    reserved.set(i);
-                }
+            var network=IslandRoads.network(island,world,plans);
+            for (int i = 0; i < columns.length; i++) {
+                var col = columns[i];
+                if (reserved.get(i) || col == null || !col.isLand() || col.island() != island) continue;
+                int x = cx + i % 16, z = cz + i / 16;
+                if(!network.contains(x,z,1)) continue;
+                var material=IslandRoads.material(IslandRoads.style(island),island,x,z);
+                SixtySecondsIslandGenerator.setPrimer(bsa, x, col.surface(), z, material.defaultBlockState());
+                reserved.set(i);
             }
         }
     }
@@ -118,8 +106,9 @@ final class OceanRuinPlanner {
         List<RuinPlan> plans = new ArrayList<>();
         int spacing = OceanSeabedRuins.SPACING;
         // 所有模板的外沿小于一格网距，邻格仅作索引，最终裁剪用旋转后的真实占地。
-        for (int gx = Math.floorDiv(x, spacing) - 1; gx <= Math.floorDiv(x + 15, spacing) + 1; gx++) {
-            for (int gz = Math.floorDiv(z, spacing) - 1; gz <= Math.floorDiv(z + 15, spacing) + 1; gz++) {
+        int reach=world.version()>=11?2:1;
+        for (int gx = Math.floorDiv(x, spacing) - reach; gx <= Math.floorDiv(x + 15, spacing) + reach; gx++) {
+            for (int gz = Math.floorDiv(z, spacing) - reach; gz <= Math.floorDiv(z + 15, spacing) + reach; gz++) {
                 RuinPlan plan = candidate(gx, gz, world);
                 if (plan != null && plan.bounds().intersects(x, z, x + 15, z + 15)
                         && wins(gx, gz, plan.bounds(), world)) {
@@ -135,8 +124,9 @@ final class OceanRuinPlanner {
         // v5 成对核心优先，平级仍按原来的坐标顺序。只查询原始候选，不递归比较胜负。
         var self = world.version() >= 5 ? candidate(gx, gz, world) : null;
         boolean paired = paired(self, world);
-        for (int x = gx - 1; x <= gx + 1; x++) {
-            for (int z = gz - 1; z <= gz + 1; z++) {
+        int reach=world.version()>=11?3:1;
+        for (int x = gx - reach; x <= gx + reach; x++) {
+            for (int z = gz - reach; z <= gz + reach; z++) {
                 boolean earlier = x < gx || x == gx && z < gz;
                 if (!earlier) {
                     if (world.version() < 5 || paired || x == gx && z == gz) continue;
@@ -168,6 +158,11 @@ final class OceanRuinPlanner {
             var paired = ExpeditionRoutes.candidate(site, world);
             if (paired != null) return Optional.of(paired);
             Rotation rotation = Rotation.getRandom(RandomSource.create(site.seed ^ 0xD1AEL));
+            if(world.version()>=11 && site.kind==OceanSeabedRuins.Kind.CORE
+                    && Math.floorMod(OceanGeneration.mix(site.seed^0x43414d505553L),4)==0) {
+                var campus=IslandDistricts.seabed(site,rotation,world);
+                if(campus!=null) return Optional.of(campus);
+            }
             if (world.version() >= 8 && site.kind == OceanSeabedRuins.Kind.WRECK) {
                 boolean common = (site.seed & 3) == 0;
                 int variant = (int) Long.remainderUnsigned(site.seed >>> 8, 3);

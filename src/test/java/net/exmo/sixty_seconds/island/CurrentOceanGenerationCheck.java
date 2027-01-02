@@ -21,6 +21,8 @@ public final class CurrentOceanGenerationCheck {
                     var dock=SixtySecondsIslandGenerator.columnAt(nearby,island.dockX,island.dockZ);
                     require(dock!=null && dock.island()==island && dock.isLand() && dock.surface()+1==island.dockY,"unsafe dock "+island.type);
                     var sites=OceanRuinPlanner.sites(island,world);buildings+=sites.size();
+                    long harbours=sites.stream().filter(IslandDistricts::harbour).count();
+                    require(harbours>=1 && harbours<=2,"missing coastal harbour "+island.type+" radius="+island.radius+" seed="+island.seed);
                     var keys=new HashSet<RuinPlan.SiteKey>();
                     for(var site:sites) {
                         require(keys.add(site.siteKey()),"duplicate site identity");
