@@ -11,12 +11,21 @@ public record UseTimeline(double total, double seconds) {
     public double workLength() { return workEnd() - prepareEnd(); }
     public int cycles() { return Math.max(1, (int) Math.ceil(workLength() / .85)); }
     public double work() { return Math.clamp((seconds - prepareEnd()) / workLength(), 0, 1); }
-    public double cycle() { return Math.min(cycles() - .000001, work() * cycles()) % 1; }
+    public double cycle() { return work() == 1 ? 1 : work() * cycles() % 1; }
     public int completed() { return Math.min(cycles(), (int) (work() * cycles())); }
-    public double pulse() {
-        if (seconds <= prepareEnd() || seconds >= workEnd()) return 0;
-        double t = cycle();
-        return ActionRenderer.smooth(t / .43) - ActionRenderer.smooth((t - .62) / .38);
+    /** Independent ease-in, contact/hold and recovery windows inside each action. */
+    public double window(double start, double contact, double release, double finish) {
+        return envelope(cycle(), start, contact, release, finish);
+    }
+    public static double envelope(double phase, double start, double contact, double release, double finish) {
+        return ActionRenderer.ramp(phase, start, contact) * (1 - ActionRenderer.ramp(phase, release, finish));
+    }
+    public double pulse() { return window(0, .43, .62, 1); }
+    public double preparation() { return Math.min(1, seconds / prepareEnd()); }
+    public double recovery() { return ActionRenderer.ramp(seconds, workEnd(), total); }
+    /** Fraction consumed at the contact phase rather than at the end of the reset. */
+    public double consumed(double contact, double release) {
+        return (completed() + (work() < 1 ? ActionRenderer.ramp(cycle(), contact, release) : 0)) / cycles();
     }
     public double opening() { return ActionRenderer.ramp(seconds, prepareEnd() * .25, prepareEnd()); }
     public double lowering() {
