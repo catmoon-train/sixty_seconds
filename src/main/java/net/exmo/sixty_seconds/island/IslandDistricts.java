@@ -34,6 +34,10 @@ final class IslandDistricts {
         if(radius<(mega?440:100)) return 0;
         return Math.max(1,(int)Math.floor(Math.PI*radius*(double)radius/(mega?1_100_000:115_000)));
     }
+    static int cityTarget(int radius) {
+        if(radius<100) return 0;
+        return Math.max(1,(int)Math.floor(Math.PI*radius*(double)radius/55_000));
+    }
     /** Flooded major campuses retain their rooms and waterlogged circulation. */
     static RuinPlan seabed(OceanSeabedRuins.Placement site,Rotation rotation,OceanGeneration world) {
         var type=switch(site.habitat) {
@@ -61,7 +65,8 @@ final class IslandDistricts {
             var pool=DEFINITIONS.stream().filter(d->d.kind.equals(mega?"mega":"large")
                     && d.types.contains(island.type==null?SixtySecondsIsland.Type.TROPICAL:island.type)).toList();
             if(pool.isEmpty()) continue;
-            int wanted=target(island.radius,mega);
+            int wanted=mega?target(island.radius,true):island.type==SixtySecondsIsland.Type.SUNKEN_CITY
+                    ?cityTarget(island.radius):target(island.radius,false);
             for(int slot=0;slot<wanted;slot++) {
                 int persistentSlot=(mega?200_000:100_000)+slot;
                 long seed=OceanGeneration.mix(island.seed^persistentSlot);
@@ -86,12 +91,13 @@ final class IslandDistricts {
                                  Definition d,int slot,long seed) {
         var random=new Random(seed);var layout=IslandBlueprints.load(d.key,false);
         for(int attempt=0;attempt<72;attempt++) {
-            double a=random.nextDouble()*Math.PI*2,r=island.radius*Math.sqrt(random.nextDouble()*.72);
+            boolean sunkenCity=island.type==SixtySecondsIsland.Type.SUNKEN_CITY;
+            double a=random.nextDouble()*Math.PI*2,r=island.radius*Math.sqrt(random.nextDouble()*(sunkenCity?.48:.72));
             int x=island.centerX+(int)Math.round(Math.cos(a)*r),z=island.centerZ+(int)Math.round(Math.sin(a)*r);
             Rotation rotation=Rotation.values()[random.nextInt(4)];
             var b=layout.bounds(x,z,rotation);
-            if(overlaps(b,island,plans,14)) continue;
-            // Cheap coarse rejection before checking every footprint column.
+            // Denser, core-focused placement makes sunken-city buildings read as one urban district.
+            if(overlaps(b,island,plans,sunkenCity && !d.kind.equals("mega")?5:14)) continue;
             int min=Integer.MAX_VALUE,max=Integer.MIN_VALUE;
             boolean valid=true;
             for(int u=b.x0();u<=b.x1() && valid;u+=Math.max(1,(b.x1()-b.x0())/6))

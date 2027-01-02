@@ -23,6 +23,13 @@ public final class IslandExpansionCheck {
                 require(inaccessible.isEmpty(),"inaccessible "+inaccessible.size()+" / "+inaccessible.stream().limit(5).toList());
                 var p=layout.fit(new RuinPlan.SiteKey(false,0,0,73,d.template()),d.template(),73,Rotation.NONE,1000,1000,(x,z)->83,80);
                 require(p!=null,"cannot fit on level terrain");
+                if(d.kind().equals("mega")) {
+                    var raised=new HashSet<Long>();
+                    for(var entry:p.blocks().entrySet()) if(entry.getKey().getY()>=p.origin().getY()+24 && !entry.getValue().isAir()) {
+                        long column=((long)entry.getKey().getX()<<32)^(entry.getKey().getZ()&0xffffffffL);raised.add(column);
+                    }
+                    require(raised.size()>=d.width()*d.depth()*.90,"mega main-building coverage below 90% "+d.key()+" raised columns="+raised.size());
+                }
                 require(OceanSiteKnowledge.describe(p,new OceanGeneration(73,80,.02F,11)).valid(),"persistent metadata rejects new template");
                 // Whole maps must survive packed storage and chunk replay without missing or extra blocks.
                 int count=0;
@@ -47,6 +54,7 @@ public final class IslandExpansionCheck {
         require(failures==0,"blueprint failures="+failures);
         require(IslandDistricts.target(1600,false)>IslandDistricts.target(800,false),"large buildings do not scale");
         require(IslandDistricts.target(3200,true)>IslandDistricts.target(1600,true),"monuments do not scale");
+        require(IslandDistricts.cityTarget(600)>IslandDistricts.target(600,false),"sunken city lacks a denser building target");
         System.out.println("IslandExpansionCheck passed: 30 mega, 50 major, 29 harbours");
     }
 }

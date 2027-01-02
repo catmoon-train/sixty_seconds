@@ -1493,212 +1493,212 @@
   {
     "key": "mega/tropical_botanical_arcology",
     "name": "\u70ed\u5e26\u690d\u7269\u751f\u6001\u57ce",
-    "blocks": 277094,
-    "supplies": 194,
-    "materials": 28
+    "blocks": 805689,
+    "supplies": 2,
+    "materials": 9
   },
   {
     "key": "mega/monsoon_resort_palace",
     "name": "\u5b63\u98ce\u6d77\u666f\u884c\u5bab",
-    "blocks": 306156,
-    "supplies": 198,
-    "materials": 26
+    "blocks": 927280,
+    "supplies": 2,
+    "materials": 9
   },
   {
     "key": "mega/mangrove_water_city",
     "name": "\u7ea2\u6811\u6797\u6c34\u5de5\u57ce",
-    "blocks": 301085,
-    "supplies": 170,
-    "materials": 29
+    "blocks": 1096859,
+    "supplies": 2,
+    "materials": 9
   },
   {
     "key": "mega/volcanic_geothermal_citadel",
     "name": "\u706b\u5c71\u5730\u70ed\u8981\u585e",
-    "blocks": 308168,
-    "supplies": 186,
-    "materials": 27
+    "blocks": 1271648,
+    "supplies": 2,
+    "materials": 8
   },
   {
     "key": "mega/caldera_foundry",
     "name": "\u7834\u706b\u5c71\u53e3\u51b6\u70bc\u603b\u5382",
-    "blocks": 334125,
-    "supplies": 194,
-    "materials": 33
+    "blocks": 1472578,
+    "supplies": 2,
+    "materials": 8
   },
   {
     "key": "mega/coral_oceanarium",
     "name": "\u73ca\u745a\u6d77\u6d0b\u7814\u7a76\u5bab",
-    "blocks": 289212,
-    "supplies": 186,
-    "materials": 29
+    "blocks": 802948,
+    "supplies": 2,
+    "materials": 9
   },
   {
     "key": "mega/glacial_research_metropolis",
     "name": "\u51b0\u5ddd\u79d1\u8003\u57ce",
-    "blocks": 341893,
-    "supplies": 246,
-    "materials": 26
+    "blocks": 926572,
+    "supplies": 2,
+    "materials": 9
   },
   {
     "key": "mega/polar_winter_palace",
     "name": "\u6781\u5730\u8d8a\u51ac\u5bab",
-    "blocks": 286639,
-    "supplies": 170,
-    "materials": 26
+    "blocks": 1093024,
+    "supplies": 2,
+    "materials": 9
   },
   {
     "key": "mega/plateau_sky_observatory",
     "name": "\u9ad8\u539f\u5929\u6587\u89c2\u6d4b\u57ce",
-    "blocks": 294825,
-    "supplies": 186,
-    "materials": 29
+    "blocks": 1264741,
+    "supplies": 2,
+    "materials": 9
   },
   {
     "key": "mega/mesa_stepwell_palace",
     "name": "\u7ea2\u53f0\u5730\u9636\u4e95\u5bab",
-    "blocks": 339808,
-    "supplies": 202,
-    "materials": 29
+    "blocks": 1469903,
+    "supplies": 2,
+    "materials": 9
   },
   {
     "key": "mega/jungle_stepped_acropolis",
     "name": "\u5bc6\u6797\u9636\u68af\u536b\u57ce",
-    "blocks": 259376,
-    "supplies": 166,
-    "materials": 26
+    "blocks": 811120,
+    "supplies": 2,
+    "materials": 9
   },
   {
     "key": "mega/wasteland_freight_exchange",
     "name": "\u8352\u539f\u8d27\u8fd0\u67a2\u7ebd\u57ce",
-    "blocks": 280069,
-    "supplies": 174,
-    "materials": 32
+    "blocks": 930509,
+    "supplies": 2,
+    "materials": 9
   },
   {
     "key": "mega/ruined_civic_megacity",
     "name": "\u5e9f\u589f\u5e02\u653f\u5de8\u57ce",
-    "blocks": 312605,
-    "supplies": 214,
-    "materials": 22
+    "blocks": 1086702,
+    "supplies": 2,
+    "materials": 8
   },
   {
     "key": "mega/quarantine_medical_city",
     "name": "\u68c0\u75ab\u533b\u7597\u57ce",
-    "blocks": 342360,
-    "supplies": 218,
-    "materials": 26
+    "blocks": 1268850,
+    "supplies": 2,
+    "materials": 9
   },
   {
     "key": "mega/oil_petrochemical_megaplant",
     "name": "\u77f3\u6cb9\u5316\u5de5\u8054\u5408\u4f53",
-    "blocks": 309290,
-    "supplies": 162,
-    "materials": 26
+    "blocks": 1456092,
+    "supplies": 2,
+    "materials": 8
   },
   {
     "key": "mega/military_joint_command",
     "name": "\u8054\u5408\u519b\u4e8b\u6307\u6325\u57ce",
-    "blocks": 276676,
-    "supplies": 178,
-    "materials": 30
+    "blocks": 808925,
+    "supplies": 2,
+    "materials": 8
   },
   {
     "key": "mega/abyssal_archive_fortress",
     "name": "\u6df1\u6e0a\u6863\u6848\u5821",
-    "blocks": 295548,
-    "supplies": 186,
-    "materials": 24
+    "blocks": 929959,
+    "supplies": 2,
+    "materials": 8
   },
   {
     "key": "mega/infernal_smelter_bastion",
     "name": "\u70bc\u72f1\u7194\u7089\u5821",
-    "blocks": 298126,
-    "supplies": 178,
-    "materials": 33
+    "blocks": 1094311,
+    "supplies": 2,
+    "materials": 8
   },
   {
     "key": "mega/forsaken_transit_city",
     "name": "\u9057\u5f03\u4ea4\u901a\u57ce",
-    "blocks": 349873,
-    "supplies": 238,
-    "materials": 30
+    "blocks": 1270752,
+    "supplies": 2,
+    "materials": 8
   },
   {
     "key": "mega/crystal_resonance_cathedral",
     "name": "\u6676\u7c07\u5171\u9e23\u5927\u6559\u5802",
-    "blocks": 322372,
-    "supplies": 190,
-    "materials": 26
+    "blocks": 1470212,
+    "supplies": 2,
+    "materials": 9
   },
   {
     "key": "mega/mycelium_biological_campus",
     "name": "\u83cc\u6cbc\u751f\u7269\u7814\u7a76\u57ce",
-    "blocks": 290075,
-    "supplies": 206,
-    "materials": 28
+    "blocks": 807823,
+    "supplies": 2,
+    "materials": 9
   },
   {
     "key": "mega/ashen_memorial_necropolis",
     "name": "\u7070\u70ec\u7eaa\u5ff5\u9675\u57ce",
-    "blocks": 300592,
-    "supplies": 194,
-    "materials": 23
+    "blocks": 928436,
+    "supplies": 2,
+    "materials": 8
   },
   {
     "key": "mega/sculk_echo_labyrinth",
     "name": "\u5e7d\u533f\u56de\u54cd\u8ff7\u5bab\u57ce",
-    "blocks": 270446,
-    "supplies": 158,
-    "materials": 26
+    "blocks": 1091768,
+    "supplies": 2,
+    "materials": 9
   },
   {
     "key": "mega/salt_evaporation_exchange",
     "name": "\u76d0\u7530\u4ea4\u6613\u603b\u57ce",
-    "blocks": 298082,
-    "supplies": 166,
-    "materials": 27
+    "blocks": 1261171,
+    "supplies": 2,
+    "materials": 8
   },
   {
     "key": "mega/agricultural_seed_arcology",
     "name": "\u590d\u57a6\u79cd\u6e90\u751f\u6001\u57ce",
-    "blocks": 320068,
-    "supplies": 174,
-    "materials": 28
+    "blocks": 1456092,
+    "supplies": 2,
+    "materials": 9
   },
   {
     "key": "mega/wind_energy_gigafactory",
     "name": "\u98ce\u80fd\u603b\u88c5\u57fa\u5730",
-    "blocks": 297511,
-    "supplies": 194,
-    "materials": 26
+    "blocks": 816552,
+    "supplies": 2,
+    "materials": 8
   },
   {
     "key": "mega/nuclear_reactor_campus",
     "name": "\u591a\u5806\u6838\u80fd\u57ce",
-    "blocks": 339831,
-    "supplies": 242,
-    "materials": 26
+    "blocks": 926572,
+    "supplies": 2,
+    "materials": 8
   },
   {
     "key": "mega/sunken_royal_forum",
     "name": "\u6c89\u57ce\u5e02\u6c11\u5e7f\u573a\u5bab",
-    "blocks": 309566,
-    "supplies": 218,
-    "materials": 22
+    "blocks": 1098979,
+    "supplies": 2,
+    "materials": 8
   },
   {
     "key": "mega/ossuary_basilica",
     "name": "\u8840\u8089\u5c71\u767d\u9aa8\u5927\u5723\u6bbf",
-    "blocks": 323357,
-    "supplies": 194,
-    "materials": 26
+    "blocks": 1271487,
+    "supplies": 2,
+    "materials": 9
   },
   {
     "key": "mega/diamond_prismatic_palace",
     "name": "\u94bb\u77f3\u6298\u5149\u5bab",
-    "blocks": 302546,
-    "supplies": 162,
-    "materials": 29
+    "blocks": 1454147,
+    "supplies": 2,
+    "materials": 9
   },
   {
     "key": "large/canopy_hotel",

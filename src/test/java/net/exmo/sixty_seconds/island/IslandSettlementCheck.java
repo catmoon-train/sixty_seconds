@@ -54,7 +54,7 @@ public final class IslandSettlementCheck {
         },districts);
         long majors=districts.stream().filter(p->p.template()>=61000 && p.template()<61100).count();
         long monuments=districts.stream().filter(p->p.template()>=62000 && p.template()<62100).count();
-        require(majors>5 && monuments>1,"large island still restricted to one building "+majors+" / "+monuments);
+        require(majors>5 && monuments>1,"large island building/monument counts "+majors+" / "+monuments);
         require(districts.stream().map(RuinPlan::siteKey).distinct().count()==districts.size(),"repeated building identities collide");
         System.out.println("HUGE radius=1200 large="+majors+" mega="+monuments);
         // A chain of neighbours plus an isolated satellite must not collapse into a hub-and-spoke graph.

@@ -8,9 +8,9 @@
       "JUNGLE",
       "RECLAIMED_FARM"
     ],
-    "width": 361,
-    "depth": 361,
-    "height": 54
+    "width": 363,
+    "depth": 363,
+    "height": 102
   },
   {
     "key": "mega/monsoon_resort_palace",
@@ -20,9 +20,9 @@
       "TROPICAL",
       "CORAL"
     ],
-    "width": 393,
-    "depth": 393,
-    "height": 59
+    "width": 395,
+    "depth": 395,
+    "height": 102
   },
   {
     "key": "mega/mangrove_water_city",
@@ -32,9 +32,9 @@
       "MARSH",
       "SWAMP"
     ],
-    "width": 425,
-    "depth": 425,
-    "height": 64
+    "width": 427,
+    "depth": 427,
+    "height": 102
   },
   {
     "key": "mega/volcanic_geothermal_citadel",
@@ -44,9 +44,9 @@
       "VOLCANIC",
       "INFERNO"
     ],
-    "width": 457,
-    "depth": 457,
-    "height": 69
+    "width": 459,
+    "depth": 459,
+    "height": 102
   },
   {
     "key": "mega/caldera_foundry",
@@ -57,9 +57,9 @@
       "INFERNO",
       "ASHEN"
     ],
-    "width": 489,
-    "depth": 489,
-    "height": 74
+    "width": 491,
+    "depth": 491,
+    "height": 102
   },
   {
     "key": "mega/coral_oceanarium",
@@ -69,9 +69,9 @@
       "CORAL",
       "TROPICAL"
     ],
-    "width": 361,
-    "depth": 361,
-    "height": 79
+    "width": 363,
+    "depth": 363,
+    "height": 102
   },
   {
     "key": "mega/glacial_research_metropolis",
@@ -80,9 +80,9 @@
     "types": [
       "FROST"
     ],
-    "width": 393,
-    "depth": 393,
-    "height": 84
+    "width": 395,
+    "depth": 395,
+    "height": 102
   },
   {
     "key": "mega/polar_winter_palace",
@@ -91,9 +91,9 @@
     "types": [
       "FROST"
     ],
-    "width": 425,
-    "depth": 425,
-    "height": 54
+    "width": 427,
+    "depth": 427,
+    "height": 102
   },
   {
     "key": "mega/plateau_sky_observatory",
@@ -103,9 +103,9 @@
       "PLATEAU",
       "WIND_FARM"
     ],
-    "width": 457,
-    "depth": 457,
-    "height": 59
+    "width": 459,
+    "depth": 459,
+    "height": 102
   },
   {
     "key": "mega/mesa_stepwell_palace",
@@ -116,9 +116,9 @@
       "PLATEAU",
       "BARREN"
     ],
-    "width": 489,
-    "depth": 489,
-    "height": 64
+    "width": 491,
+    "depth": 491,
+    "height": 102
   },
   {
     "key": "mega/jungle_stepped_acropolis",
@@ -128,9 +128,9 @@
       "JUNGLE",
       "TROPICAL"
     ],
-    "width": 361,
-    "depth": 361,
-    "height": 69
+    "width": 363,
+    "depth": 363,
+    "height": 102
   },
   {
     "key": "mega/wasteland_freight_exchange",
@@ -141,9 +141,9 @@
       "FORSAKEN",
       "ASHEN"
     ],
-    "width": 393,
-    "depth": 393,
-    "height": 74
+    "width": 395,
+    "depth": 395,
+    "height": 102
   },
   {
     "key": "mega/ruined_civic_megacity",
@@ -153,9 +153,9 @@
       "RUINS",
       "SUNKEN_CITY"
     ],
-    "width": 425,
-    "depth": 425,
-    "height": 79
+    "width": 427,
+    "depth": 427,
+    "height": 102
   },
   {
     "key": "mega/quarantine_medical_city",
@@ -165,9 +165,9 @@
       "QUARANTINE",
       "QUARANTINE_SHIP"
     ],
-    "width": 457,
-    "depth": 457,
-    "height": 84
+    "width": 459,
+    "depth": 459,
+    "height": 102
   },
   {
     "key": "mega/oil_petrochemical_megaplant",
@@ -177,9 +177,9 @@
       "OIL",
       "NUCLEAR"
     ],
-    "width": 489,
-    "depth": 489,
-    "height": 54
+    "width": 491,
+    "depth": 491,
+    "height": 102
   },
   {
     "key": "mega/military_joint_command",
@@ -188,9 +188,9 @@
     "types": [
       "MILITARY"
     ],
-    "width": 361,
-    "depth": 361,
-    "height": 59
+    "width": 363,
+    "depth": 363,
+    "height": 102
   },
   {
     "key": "mega/abyssal_archive_fortress",
@@ -200,9 +200,9 @@
       "ABYSS",
       "FORSAKEN"
     ],
-    "width": 393,
-    "depth": 393,
-    "height": 64
+    "width": 395,
+    "depth": 395,
+    "height": 102
   },
   {
     "key": "mega/infernal_smelter_bastion",
@@ -212,9 +212,9 @@
       "INFERNO",
       "VOLCANIC"
     ],
-    "width": 425,
-    "depth": 425,
-    "height": 69
+    "width": 427,
+    "depth": 427,
+    "height": 102
   },
   {
     "key": "mega/forsaken_transit_city",
@@ -224,9 +224,9 @@
       "FORSAKEN",
       "RUINS"
     ],
-    "width": 457,
-    "depth": 457,
-    "height": 74
+    "width": 459,
+    "depth": 459,
+    "height": 102
   },
   {
     "key": "mega/crystal_resonance_cathedral",
@@ -236,9 +236,9 @@
       "CRYSTAL",
       "DIAMOND"
     ],
-    "width": 489,
-    "depth": 489,
-    "height": 79
+    "width": 491,
+    "depth": 491,
+    "height": 102
   },
   {
     "key": "mega/mycelium_biological_campus",
@@ -248,9 +248,9 @@
       "SWAMP",
       "MARSH"
     ],
-    "width": 361,
-    "depth": 361,
-    "height": 84
+    "width": 363,
+    "depth": 363,
+    "height": 102
   },
   {
     "key": "mega/ashen_memorial_necropolis",
@@ -260,9 +260,9 @@
       "ASHEN",
       "BARREN"
     ],
-    "width": 393,
-    "depth": 393,
-    "height": 54
+    "width": 395,
+    "depth": 395,
+    "height": 102
   },
   {
     "key": "mega/sculk_echo_labyrinth",
@@ -272,9 +272,9 @@
       "SCULK",
       "ABYSS"
     ],
-    "width": 425,
-    "depth": 425,
-    "height": 59
+    "width": 427,
+    "depth": 427,
+    "height": 102
   },
   {
     "key": "mega/salt_evaporation_exchange",
@@ -284,9 +284,9 @@
       "SALT_DOCK",
       "BARREN"
     ],
-    "width": 457,
-    "depth": 457,
-    "height": 64
+    "width": 459,
+    "depth": 459,
+    "height": 102
   },
   {
     "key": "mega/agricultural_seed_arcology",
@@ -296,9 +296,9 @@
       "RECLAIMED_FARM",
       "TROPICAL"
     ],
-    "width": 489,
-    "depth": 489,
-    "height": 69
+    "width": 491,
+    "depth": 491,
+    "height": 102
   },
   {
     "key": "mega/wind_energy_gigafactory",
@@ -308,9 +308,9 @@
       "WIND_FARM",
       "PLATEAU"
     ],
-    "width": 361,
-    "depth": 361,
-    "height": 74
+    "width": 363,
+    "depth": 363,
+    "height": 102
   },
   {
     "key": "mega/nuclear_reactor_campus",
@@ -319,9 +319,9 @@
     "types": [
       "NUCLEAR"
     ],
-    "width": 393,
-    "depth": 393,
-    "height": 79
+    "width": 395,
+    "depth": 395,
+    "height": 102
   },
   {
     "key": "mega/sunken_royal_forum",
@@ -331,9 +331,9 @@
       "SUNKEN_CITY",
       "RUINS"
     ],
-    "width": 425,
-    "depth": 425,
-    "height": 84
+    "width": 427,
+    "depth": 427,
+    "height": 102
   },
   {
     "key": "mega/ossuary_basilica",
@@ -343,9 +343,9 @@
       "FLESH_MOUNTAIN",
       "ABYSS"
     ],
-    "width": 457,
-    "depth": 457,
-    "height": 54
+    "width": 459,
+    "depth": 459,
+    "height": 102
   },
   {
     "key": "mega/diamond_prismatic_palace",
@@ -355,9 +355,9 @@
       "DIAMOND",
       "CRYSTAL"
     ],
-    "width": 489,
-    "depth": 489,
-    "height": 59
+    "width": 491,
+    "depth": 491,
+    "height": 102
   },
   {
     "key": "large/canopy_hotel",
