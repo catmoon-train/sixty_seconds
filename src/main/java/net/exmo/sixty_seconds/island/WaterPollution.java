@@ -45,7 +45,23 @@ public enum WaterPollution {
     public final int color, depth, dose;
     public final Hazard hazard;
     WaterPollution(int color, int depth, int dose, Hazard hazard) {
-        this.color=color; this.depth=depth; this.dose=dose; this.hazard=hazard;
+        this.color=shaderCompatibleColor(color); this.depth=depth; this.dose=dose; this.hazard=hazard;
+    }
+
+    /** Compensate for Spooklementary v2.0.4's default 0.50/0.75/0.60 water multipliers. */
+    public static int shaderCompatibleColor(int intendedColor) {
+        double red=((intendedColor>>16)&0xff)/255.0;
+        double green=((intendedColor>>8)&0xff)/255.0;
+        double blue=(intendedColor&0xff)/255.0;
+        double compensatedRed=red/(0.50*0.50);
+        double compensatedGreen=green/(0.75*0.75);
+        double compensatedBlue=blue/(0.60*0.60);
+        double peak=Math.max(compensatedRed,Math.max(compensatedGreen,compensatedBlue));
+        double scale=peak>1.0?1.0/peak:1.0;
+        int r=(int)Math.round(Math.min(1.0,compensatedRed*scale)*255.0);
+        int g=(int)Math.round(Math.min(1.0,compensatedGreen*scale)*255.0);
+        int b=(int)Math.round(Math.min(1.0,compensatedBlue*scale)*255.0);
+        return (r<<16)|(g<<8)|b;
     }
     public String id() { return name().toLowerCase(Locale.ROOT); }
     public String translation() { return "pollution.sixty_seconds."+id(); }
