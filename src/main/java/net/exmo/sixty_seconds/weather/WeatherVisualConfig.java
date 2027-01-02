@@ -54,16 +54,16 @@ public final class WeatherVisualConfig {
         ECHO_MOTION=BUILDER.comment("启用回声雨动态波纹；关闭以降低视觉运动，不影响实体信号闪灯")
                 .define("echoMotion",true);
         REGIONAL_ENABLED=BUILDER.define("regionalEnabled",true);
-        REGIONAL_RAIN_CURTAINS=BUILDER.comment("显示云底至海面的区域降雨幕，远处自动降低细节。")
+        REGIONAL_RAIN_CURTAINS=BUILDER.comment("显示云底至海面的体积降雨，远处自动降低采样质量。")
                 .define("regionalRainCurtainsEnabled",true);
         REGIONAL_CLOUDS=BUILDER.comment("显示区域云层、飓风风眼和螺旋云带，可在远处辨认天气范围。")
                 .define("regionalCloudsEnabled",true);
-        CLOUD_QUALITY=BUILDER.comment("区域云层与雨幕的网格质量，0至3；远处自动降低细节。")
+        CLOUD_QUALITY=BUILDER.comment("区域体积云质量，0至3；分别使用28/40/56/80步采样，远处自动降低。")
                 .defineInRange("regionalCloudQuality",2,0,3);
         CLOUD_DISTANCE=BUILDER.comment("从区域边缘计算的云层与雨幕可见距离，不会加载地形区块。")
                 .defineInRange("regionalCloudDistance",768,128,2048);
         REGIONAL_DISTANCE=BUILDER.defineInRange("regionalMaxDistance",384,96,1024);
-        FUNNEL_QUALITY=BUILDER.comment("漏斗质量：0=远景面片，1=低，2=中，3=高；不改变危险范围").defineInRange("funnelQuality",2,0,3);
+        FUNNEL_QUALITY=BUILDER.comment("水龙卷体积采样质量上限：0至3；不改变危险范围").defineInRange("funnelQuality",2,0,3);
         REGIONAL_PARTICLES=BUILDER.defineInRange("regionalParticleBudget",24,0,24);
         SPEC = BUILDER.build();
     }

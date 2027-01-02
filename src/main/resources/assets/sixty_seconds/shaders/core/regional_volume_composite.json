@@ -1,0 +1,49 @@
+{
+  "samplers": [
+    {
+      "name": "VolumeTexture"
+    },
+    {
+      "name": "SceneDepth"
+    }
+  ],
+  "uniforms": [
+    {
+      "name": "InverseProjection",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "Texel",
+      "type": "float",
+      "count": 2,
+      "values": [
+        0,
+        0
+      ]
+    }
+  ],
+  "vertex": "sixty_seconds:regional_volume",
+  "fragment": "sixty_seconds:regional_volume_composite",
+  "attributes": [
+    "Position"
+  ]
+}

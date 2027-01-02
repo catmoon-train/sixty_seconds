@@ -1,50 +1,58 @@
 package net.exmo.sixty_seconds.client.weather;
 
 import net.exmo.sixty_seconds.weather.*;
+import com.google.gson.JsonParser;
 import javax.imageio.ImageIO;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 
-/** Bounds, distant LOD, movement reuse and finite geometry for every regional weather shape. */
+/** Volume bounds, warning fade, distance budgets and atlas slice continuity. */
 public final class RegionalCloudCheck {
+    private static int assertions;
+    private static void require(boolean value,String message) {assertions++;if(!value) throw new AssertionError(message);}
     public static void main(String[] args) throws Exception {
-        int meshes=0,vertices=0;
-        for(var type:RegionalWeatherType.values()) for(int radius:new int[]{32,64,128})
-            for(int quality=0;quality<=3;quality++) {
-                var region=new RegionalWeatherRegion(1,type,120,81,-300,radius,400,4000,type.warning,73,.08F,.02F,1,false);
-                var mesh=RegionalCloudMesh.get(region,quality);
-                require(!mesh.vertices().isEmpty() && mesh.vertices().size()%4==0,"empty cloud");
-                require(mesh.patches()==RegionalCloudMesh.patchBudget(quality),"unbounded cloud patches");
-                require(mesh.vertices().size()<=RegionalCloudMesh.vertexBudget(quality),"vertex budget");
-                require(mesh==RegionalCloudMesh.get(region.predict(20),quality),"moving weather rebuilt cloud mesh");
-                for(var vertex:mesh.vertices()) {
-                    require(Float.isFinite(vertex.x()+vertex.y()+vertex.z()+vertex.u()+vertex.v()),"invalid vertex");
-                    require(vertex.y()>=1 && vertex.y()<=120,"cloud outside sea-relative altitude bounds");
-                    if(type==RegionalWeatherType.SEA_FOG) require(vertex.y()<=16,"sea fog floated at storm-cloud altitude");
-                    if(type==RegionalWeatherType.GEOTHERMAL_STEAM) require(vertex.y()<=45,"steam detached from its surface source");
-                    if(type==RegionalWeatherType.CYCLONE) require(vertex.y()>=82,"cyclone cloud base");
-                    require(Math.hypot(vertex.x(),vertex.z())<=radius+24,"cloud exaggerates weather boundary");
-                    require(vertex.shade()>=.5 && vertex.shade()<=1,"invalid lighting");
-                    if(type==RegionalWeatherType.SQUALL_LINE) {
-                        double a=region.angle(),across=-vertex.x()*Math.sin(a)+vertex.z()*Math.cos(a);
-                        require(Math.abs(across)<=7.01,"squall cloud widened into a disk");
-                    }
-                    if(type.anchored()) require(Math.hypot(vertex.x(),vertex.z())>=radius-24.01,"ring cloud filled safe island interior");
-                }
-                require(RegionalCloudMesh.cacheSize()<=8,"unbounded mesh cache");
-                require(RegionalCloudMesh.appearance(region.visibility(false,true))==0,"suppressed cloud");
-                meshes++;vertices+=mesh.vertices().size();
-            }
+        for(var type:RegionalWeatherType.values()) for(int radius:new int[]{32,64,128,256}) {
+            var region=new RegionalWeatherRegion(1,type,120,81,-300,radius,400,4000,type.warning,73,.08F,.02F,1,false);
+            var profile=RegionalVolumeProfile.of(region);
+            require(profile.equals(RegionalVolumeProfile.of(region.predict(20))),"movement changes volume bounds");
+            require(profile.radius()>=radius && profile.radius()<=radius+4,"exaggerated weather bounds");
+            require(profile.bottom()==0 && profile.top()<=132 && profile.top()>0,"invalid volume altitude");
+            if(type==RegionalWeatherType.SEA_FOG) require(profile.top()<=19,"sea fog detached from sea");
+            if(type==RegionalWeatherType.GEOTHERMAL_STEAM) require(profile.top()<=46 && profile.shape()==5,"steam detached from source");
+            if(type==RegionalWeatherType.REEF_BREAKERS) require(profile.shape()==10 && profile.top()<=10,"reef spray lost safe ring");
+            if(type==RegionalWeatherType.CYCLONE) require(profile.shape()==1,"cyclone confused with funnel");
+            if(type==RegionalWeatherType.WATERSPOUT) require(profile.shape()==2,"missing condensation funnel");
+            require(RegionalVolumeProfile.appearance(region.visibility(false,true))==0,"suppressed volume");
+        }
         for(int q=0;q<=3;q++) {
-            require(RegionalCloudMesh.quality(q,100)==q,"near quality setting");
-            require(RegionalCloudMesh.quality(q,300)<=1 && RegionalCloudMesh.quality(q,600)==0,"missing distance LOD");
+            require(RegionalVolumeProfile.steps(q)>=28 && RegionalVolumeProfile.steps(q)<=80,"unbounded ray steps");
+            require(RegionalVolumeProfile.quality(q,-200)==q,"storm interior loses detail");
+            require(RegionalVolumeProfile.quality(q,300)<=1 && RegionalVolumeProfile.quality(q,600)==0,"missing distant LOD");
+            require(RegionalVolumeProfile.downsample(q)>=2,"full resolution ray march");
         }
         var warning=new RegionalWeatherRegion(1,RegionalWeatherType.RAINSTORM,0,81,0,64,60,4000,200,0,0,0,1,false);
-        require(warning.strength()==0 && RegionalCloudMesh.appearance(warning)>0,"warning cloud invisible");
-        try(var stream=RegionalCloudCheck.class.getResourceAsStream("/assets/sixty_seconds/textures/environment/regional_clouds.png")) {
-            require(stream!=null,"missing cloud atlas");var texture=ImageIO.read(stream);
-            require(texture.getWidth()==64 && texture.getHeight()==64 && texture.getColorModel().hasAlpha(),"cloud atlas size");
+        require(warning.strength()==0 && RegionalVolumeProfile.appearance(warning)>0,"warning clouds invisible");
+        String base="/assets/sixty_seconds/";
+        try(var stream=RegionalCloudCheck.class.getResourceAsStream(base+"textures/environment/regional_volume_noise.png")) {
+            require(stream!=null,"missing noise atlas");var texture=ImageIO.read(stream);
+            require(texture.getWidth()==272 && texture.getHeight()==136,"noise atlas dimensions");
+            for(int z=0;z<32;z++) for(int n=0;n<32;n++) {
+                int x=(z%8)*34,y=(z/8)*34;
+                require(texture.getRGB(x,y+n+1)==texture.getRGB(x+32,y+n+1),"x wrap gutter");
+                require(texture.getRGB(x+33,y+n+1)==texture.getRGB(x+1,y+n+1),"x opposite gutter");
+                require(texture.getRGB(x+n+1,y)==texture.getRGB(x+n+1,y+32),"y wrap gutter");
+                require(texture.getRGB(x+n+1,y+33)==texture.getRGB(x+n+1,y+1),"y opposite gutter");
+            }
         }
-        RegionalCloudMesh.clear();require(RegionalCloudMesh.cacheSize()==0,"world cleanup");
-        System.out.println("RegionalCloudCheck passed: meshes="+meshes+", vertices="+vertices+", distant LOD and warning clouds");
+        for(String shader:new String[]{"regional_volume","regional_volume_composite"}) {
+            try(var stream=RegionalCloudCheck.class.getResourceAsStream(base+"shaders/core/"+shader+".json")) {
+                require(stream!=null,"missing core shader");
+                var json=JsonParser.parseReader(new InputStreamReader(stream,StandardCharsets.UTF_8)).getAsJsonObject();
+                require(json.getAsJsonArray("attributes").get(0).getAsString().equals("Position"),"wrong vertex format");
+                for(var uniform:json.getAsJsonArray("uniforms")) {var u=uniform.getAsJsonObject();
+                    require(u.getAsJsonArray("values").size()==u.get("count").getAsInt(),"invalid uniform defaults");}
+            }
+        }
+        System.out.println("RegionalCloudCheck passed: 15 volume profiles, LOD, shader descriptors, periodic noise; "+assertions+" assertions");
     }
-    private static void require(boolean value,String message) {if(!value) throw new AssertionError(message);}
 }

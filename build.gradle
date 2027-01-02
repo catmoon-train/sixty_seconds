@@ -257,6 +257,17 @@ tasks.register('checkHandoff') {
     dependsOn 'checkResourceText', 'checkPerformanceSafety', 'checkCreaturePoses'
 }
 
+// Separate from headless handoff checks: compiles and draws the real shaders on a hidden GL context.
+tasks.register('checkRegionalVolumeShaders', JavaExec) {
+    group = 'verification'
+    description = 'Compile regional GLSL, validate Minecraft shader loading, and export offscreen frames.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
+    mainClass = 'net.exmo.sixty_seconds.client.weather.RegionalVolumeShaderCheck'
+    args file('src/main/resources/assets/sixty_seconds').absolutePath,
+            layout.buildDirectory.dir('volume-weather/frames').get().asFile.absolutePath
+}
+
 tasks.register('exportCreatureMeshes', JavaExec) {
     group = 'verification'
     description = 'Bake creature geometry and UVs for the texture tools.'
