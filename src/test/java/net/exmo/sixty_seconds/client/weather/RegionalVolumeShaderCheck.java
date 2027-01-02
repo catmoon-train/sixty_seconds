@@ -25,6 +25,8 @@ public final class RegionalVolumeShaderCheck {
     private static final int W=800,H=500;
     private static int program,depth,vao;
     private static int marchSteps=56;
+    private static float daylight=1;
+    private static int cloudsEnabled=1,surfaceEnabled=1;
     private static Path resources,output;
     private static int assertions;
     private static void require(boolean value,String message) {assertions++;if(!value) throw new AssertionError(message);}
@@ -83,12 +85,31 @@ public final class RegionalVolumeShaderCheck {
                 require(coverage(render(2,64,new Vector3f(100,8,150),new Vector3f(0,65,0),8,1))>W*H*.03,"funnel disappears at quality "+steps);
             }
             marchSteps=56;
-            for(int shape:new int[]{0,3,4,5,6,7,8,9,10}) {
-                float top=shape==4?19:shape==5?46:shape==6?8:shape==7?112:shape>=9?10:132;
-                var camera=new Vector3f(120,shape==4 || shape==5 || shape==6 || shape>=9?6:24,160);
-                byte[] frame=render(shape,96,camera,new Vector3f(0,top*.5F,0),8,1);
-                require(coverage(frame)>50,"invisible volume shape "+shape);save(frame,"shape-"+shape);
+            var signatures=new HashSet<Integer>();
+            for(var type:net.exmo.sixty_seconds.weather.RegionalWeatherType.values()) {
+                var region=new net.exmo.sixty_seconds.weather.RegionalWeatherRegion(1,type,0,81,0,96,400,4000,200,73,0,0,1,false);
+                int shape=RegionalVolumeProfile.of(region).shape();float top=RegionalVolumeProfile.top(shape);
+                var camera=new Vector3f(120,top<53?32:24,160);
+                byte[] frame=render(shape,96,camera,new Vector3f(0,top*.40F,0),8,1);
+                require(coverage(frame)>50,"invisible volume shape "+type);save(frame,type.key);
+                require(signatures.add(Arrays.hashCode(frame)),"weather still has an identical appearance "+type);
+                require(Arrays.equals(frame,render(shape,96,camera,new Vector3f(0,top*.40F,0),8,1)),"weather flickers while paused "+type);
+                require(!Arrays.equals(frame,render(shape,96,camera,new Vector3f(0,top*.40F,0),18,1)),"weather does not animate "+type);
+                setDepth(.01F);require(coverage(render(shape,96,camera,new Vector3f(0,top*.40F,0),8,1))==0,"weather ignores foreground depth "+type);setDepth(1);
             }
+            float gapX=(float)Math.cos(.35)*84,gapZ=(float)Math.sin(.35)*84;
+            byte[] gap=render(10,96,new Vector3f(gapX,24,gapZ),new Vector3f(gapX,0,gapZ-.001F),8,1);
+            require((gap[((H/2)*W+W/2)*4+3]&255)==0,"reef spray fills navigation gap");
+            byte[] steamCenter=render(5,96,new Vector3f(0,24,0),new Vector3f(0,0,-.001F),8,1);
+            require((steamCenter[((H/2)*W+W/2)*4+3]&255)==0,"steam fills protected island interior");
+            daylight=0;save(render(14,96,new Vector3f(100,42,140),new Vector3f(0,0,0),8,1),"bioluminescence-night");daylight=1;
+            cloudsEnabled=0;surfaceEnabled=0;
+            require(coverage(render(13,96,new Vector3f(100,42,140),new Vector3f(0,0,0),8,1))==0,"visual toggles ignored");
+            surfaceEnabled=1;
+            require(coverage(render(13,96,new Vector3f(100,42,140),new Vector3f(0,0,0),8,1))>50,"cloud toggle also hides surface details");
+            surfaceEnabled=0;cloudsEnabled=1;
+            require(coverage(render(0,96,new Vector3f(100,42,140),new Vector3f(0,80,0),8,1))>50,"surface toggle also hides clouds");
+            surfaceEnabled=1;
             require(glGetError()==GL_NO_ERROR,"OpenGL error during volume draws");
             glDeleteTextures(new int[]{color,noise,depth});glDeleteFramebuffers(fbo);glDeleteBuffers(vbo);glDeleteVertexArrays(vao);glDeleteProgram(program);
             System.out.println("RegionalVolumeShaderCheck passed: "+assertions+" assertions; actual GLSL frames in "+output);
@@ -130,11 +151,12 @@ public final class RegionalVolumeShaderCheck {
         matrix("InverseProjection",new Matrix4f().perspective((float)Math.toRadians(65),(float)W/H,.05F,2048).invert());
         matrix("InverseView",new Matrix4f().lookAt(camera,look,new Vector3f(0,1,0)).invert());
         glUniform3f(location("CameraLocal"),camera.x,camera.y,camera.z);
-        glUniform3f(location("Bounds"),radius+4,0,shape==4?19:shape==5?46:shape==6?8:shape==7?112:shape>=9?10:132);
+        glUniform3f(location("Bounds"),radius+4,0,RegionalVolumeProfile.top(shape));
         glUniform3f(location("Tint"),.36F,.385F,.43F);glUniform1f(location("Radius"),radius);
         glUniform1f(location("Time"),time);glUniform1f(location("Seed"),1);glUniform1f(location("Rotation"),.35F);
-        glUniform1f(location("Opacity"),1);glUniform1f(location("RainStrength"),1);glUniform1f(location("Daylight"),1);
+        glUniform1f(location("Opacity"),1);glUniform1f(location("RainStrength"),1);glUniform1f(location("Daylight"),daylight);
         glUniform1i(location("Shape"),shape);glUniform1i(location("Steps"),marchSteps);glUniform1i(location("RainEnabled"),rain);
+        glUniform1i(location("CloudsEnabled"),cloudsEnabled);glUniform1i(location("SurfaceEnabled"),surfaceEnabled);
         glDrawArrays(GL_TRIANGLES,0,6);
         ByteBuffer data=MemoryUtil.memAlloc(W*H*4);glReadPixels(0,0,W,H,GL_RGBA,GL_UNSIGNED_BYTE,data);
         byte[] result=new byte[data.remaining()];data.get(result);MemoryUtil.memFree(data);return result;

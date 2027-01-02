@@ -108,6 +108,7 @@ public final class WeatherParticleSpawner {
     private static void tickRegional(Minecraft client) {
         var r=net.exmo.sixty_seconds.weather.RegionalWeatherClient.current();
         if(r==null || !WeatherVisualConfig.REGIONAL_ENABLED.get() || r.sheltered() || client.options.particles().get()==net.minecraft.client.ParticleStatus.MINIMAL) {clearParticles();return;}
+        if(net.exmo.sixty_seconds.weather.RegionalWeatherClient.animationPartial(1)==0) return;
         var pos=client.player.blockPosition().above();long now=client.level.getGameTime();
         if(client.level!=exposureLevel || exposureColumn==null || !exposureColumn.equals(pos) || now-exposureCheckedAt>=10) {
             exposureLevel=client.level;exposureColumn=pos;exposureCheckedAt=now;playerExposed=client.level.canSeeSky(pos);

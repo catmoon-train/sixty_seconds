@@ -28,6 +28,7 @@ public final class WeatherVisualConfig {
     public static final ModConfigSpec.IntValue FUNNEL_QUALITY;
     public static final ModConfigSpec.IntValue REGIONAL_PARTICLES;
     public static final ModConfigSpec.BooleanValue REGIONAL_CLOUDS;
+    public static final ModConfigSpec.BooleanValue REGIONAL_SURFACES;
     public static final ModConfigSpec.BooleanValue REGIONAL_RAIN_CURTAINS;
     public static final ModConfigSpec.IntValue CLOUD_QUALITY;
     public static final ModConfigSpec.IntValue CLOUD_DISTANCE;
@@ -58,6 +59,8 @@ public final class WeatherVisualConfig {
                 .define("regionalRainCurtainsEnabled",true);
         REGIONAL_CLOUDS=BUILDER.comment("显示区域云层、飓风风眼和螺旋云带，可在远处辨认天气范围。")
                 .define("regionalCloudsEnabled",true);
+        REGIONAL_SURFACES=BUILDER.comment("显示区域海面细节：漩涡泡沫、浮冰、礁浪、雨圈与磷光潮纹，可独立于体积云开关。")
+                .define("regionalSurfaceDetailsEnabled",true);
         CLOUD_QUALITY=BUILDER.comment("区域体积云质量，0至3；分别使用28/40/56/80步采样，远处自动降低。")
                 .defineInRange("regionalCloudQuality",2,0,3);
         CLOUD_DISTANCE=BUILDER.comment("从区域边缘计算的云层与雨幕可见距离，不会加载地形区块。")

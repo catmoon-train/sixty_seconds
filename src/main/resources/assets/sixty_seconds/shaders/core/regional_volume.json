@@ -163,6 +163,22 @@
       "values": [
         0
       ]
+    },
+    {
+      "name": "CloudsEnabled",
+      "type": "int",
+      "count": 1,
+      "values": [
+        0
+      ]
+    },
+    {
+      "name": "SurfaceEnabled",
+      "type": "int",
+      "count": 1,
+      "values": [
+        0
+      ]
     }
   ],
   "vertex": "sixty_seconds:regional_volume",

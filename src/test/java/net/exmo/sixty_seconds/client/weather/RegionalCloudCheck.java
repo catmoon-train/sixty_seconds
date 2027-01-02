@@ -11,19 +11,22 @@ public final class RegionalCloudCheck {
     private static int assertions;
     private static void require(boolean value,String message) {assertions++;if(!value) throw new AssertionError(message);}
     public static void main(String[] args) throws Exception {
+        var shapes=new java.util.HashSet<Integer>();
         for(var type:RegionalWeatherType.values()) for(int radius:new int[]{32,64,128,256}) {
             var region=new RegionalWeatherRegion(1,type,120,81,-300,radius,400,4000,type.warning,73,.08F,.02F,1,false);
             var profile=RegionalVolumeProfile.of(region);
+            shapes.add(profile.shape());
             require(profile.equals(RegionalVolumeProfile.of(region.predict(20))),"movement changes volume bounds");
             require(profile.radius()>=radius && profile.radius()<=radius+4,"exaggerated weather bounds");
             require(profile.bottom()==0 && profile.top()<=132 && profile.top()>0,"invalid volume altitude");
-            if(type==RegionalWeatherType.SEA_FOG) require(profile.top()<=19,"sea fog detached from sea");
-            if(type==RegionalWeatherType.GEOTHERMAL_STEAM) require(profile.top()<=46 && profile.shape()==5,"steam detached from source");
-            if(type==RegionalWeatherType.REEF_BREAKERS) require(profile.shape()==10 && profile.top()<=10,"reef spray lost safe ring");
+            if(type==RegionalWeatherType.SEA_FOG) require(profile.top()<=22,"sea fog detached from sea");
+            if(type==RegionalWeatherType.GEOTHERMAL_STEAM) require(profile.top()<=52 && profile.shape()==5,"steam detached from source");
+            if(type==RegionalWeatherType.REEF_BREAKERS) require(profile.shape()==10 && profile.top()<=16,"reef spray lost safe ring");
             if(type==RegionalWeatherType.CYCLONE) require(profile.shape()==1,"cyclone confused with funnel");
             if(type==RegionalWeatherType.WATERSPOUT) require(profile.shape()==2,"missing condensation funnel");
             require(RegionalVolumeProfile.appearance(region.visibility(false,true))==0,"suppressed volume");
         }
+        require(shapes.size()==RegionalWeatherType.values().length,"regional types still share generic volume shapes");
         for(int q=0;q<=3;q++) {
             require(RegionalVolumeProfile.steps(q)>=28 && RegionalVolumeProfile.steps(q)<=80,"unbounded ray steps");
             require(RegionalVolumeProfile.quality(q,-200)==q,"storm interior loses detail");

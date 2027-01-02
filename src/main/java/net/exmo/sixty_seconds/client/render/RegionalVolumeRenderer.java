@@ -42,7 +42,7 @@ public final class RegionalVolumeRenderer {
     public static void render(RenderLevelStageEvent event) {
         var mc=Minecraft.getInstance();
         if(mc.level==null || volume==null || composite==null || !WeatherVisualConfig.REGIONAL_ENABLED.get()
-                || !WeatherVisualConfig.REGIONAL_CLOUDS.get() || ClientWeatherState.hasPriorityWeather()
+                || (!WeatherVisualConfig.REGIONAL_CLOUDS.get() && !WeatherVisualConfig.REGIONAL_SURFACES.get()) || ClientWeatherState.hasPriorityWeather()
                 || event.getCamera().getFluidInCamera()!=FogType.NONE) return;
         var camera=event.getCamera().getPosition();
         double reach=WeatherVisualConfig.CLOUD_DISTANCE.get();
@@ -94,6 +94,8 @@ public final class RegionalVolumeRenderer {
             volume.safeGetUniform("InverseProjection").set(inverseProjection);
             volume.safeGetUniform("InverseView").set(inverseView);
             volume.safeGetUniform("RainEnabled").set(WeatherVisualConfig.REGIONAL_RAIN_CURTAINS.get()?1:0);
+            volume.safeGetUniform("CloudsEnabled").set(WeatherVisualConfig.REGIONAL_CLOUDS.get()?1:0);
+            volume.safeGetUniform("SurfaceEnabled").set(WeatherVisualConfig.REGIONAL_SURFACES.get()?1:0);
             float daylight=.22F+.78F*Math.max(0,(float)Math.cos(mc.level.getTimeOfDay(partial)*Math.PI*2));
             volume.safeGetUniform("Daylight").set(daylight);
             for(var r:visible) {

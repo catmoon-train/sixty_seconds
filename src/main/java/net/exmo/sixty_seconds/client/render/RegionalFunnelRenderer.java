@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
-/** Surface foam, ice, bioluminescence and hazard markers; atmospheric funnels use the volume pass. */
+/** Server-authoritative impact markers. Sea surfaces and atmosphere share the regional volume pass. */
 public final class RegionalFunnelRenderer {
     private static final RenderType LAYER=RenderType.entityTranslucent(SixtySeconds.id("textures/environment/regional_weather.png"));
     private RegionalFunnelRenderer() {}
@@ -18,37 +18,6 @@ public final class RegionalFunnelRenderer {
         if(mc.level==null || !WeatherVisualConfig.REGIONAL_ENABLED.get() || ClientWeatherState.hasPriorityWeather()) return;
         var camera=event.getCamera().getPosition();var poses=event.getPoseStack();var buffers=mc.renderBuffers().bufferSource();VertexConsumer out=null;
         double maxDistance=WeatherVisualConfig.REGIONAL_DISTANCE.get();
-        float partial=mc.isPaused()?0:RegionalWeatherClient.animationPartial(event.getPartialTick().getGameTimeDeltaPartialTick(true));
-        for(var r:RegionalWeatherClient.regions()) {
-            if(switch(r.type()) {case WHIRLPOOL,REEF_BREAKERS,DRIFT_ICE,BIOLUMINESCENCE->false;default->true;}) continue;
-            float strength=Math.min(1,r.strength());if(strength<=.001) continue;
-            double distance=Math.sqrt(r.distanceSquared(camera.x,camera.z));
-            if(distance>maxDistance*2 || Math.abs(camera.y-r.y())>160) continue;
-            float fade=(float)Math.clamp((maxDistance*2-distance)/maxDistance,0,1);
-            double motion=r.age()>=r.warning()?partial:0;
-            poses.pushPose();poses.translate(r.x()+r.vx()*motion-camera.x,r.y()-camera.y,r.z()+r.vz()*motion-camera.z);
-            var matrix=poses.last().pose();
-            if(out==null) out=buffers.getBuffer(LAYER);
-            double time=(r.age()+partial)*.045+r.seed()*.001;
-            if(r.type()==RegionalWeatherType.WHIRLPOOL || r.type()==RegionalWeatherType.REEF_BREAKERS) {
-                int n=24;double outer=r.type()==RegionalWeatherType.WHIRLPOOL?r.radius()*.7:r.radius();
-                for(int i=0;i<n;i++) {
-                    double a=i*Math.PI*2/n+(r.type()==RegionalWeatherType.WHIRLPOOL?time*.15:0);
-                    if(r.type()==RegionalWeatherType.REEF_BREAKERS && r.gap(r.x()+Math.cos(a)*outer,r.z()+Math.sin(a)*outer)) continue;
-                    arc(out,matrix,outer-(r.type()==RegionalWeatherType.WHIRLPOOL?14:24),outer,a,a+Math.PI*1.7/n,.10F,.5F,.75F,
-                            r.type()==RegionalWeatherType.WHIRLPOOL?.30F:.65F,.82F,.86F,strength*fade*.50F);
-                }
-            } else if(r.type()==RegionalWeatherType.DRIFT_ICE || r.type()==RegionalWeatherType.BIOLUMINESCENCE) {
-                boolean glow=r.type()==RegionalWeatherType.BIOLUMINESCENCE;int n=glow?16:24;
-                for(int i=0;i<n;i++) {
-                    double a=i*2.399963+r.angle(),d=r.radius()*Math.sqrt((i+.5)/n);
-                    float x=(float)(Math.cos(a)*d),z=(float)(Math.sin(a)*d),size=glow?2.8F:3.5F;
-                    quad(out,matrix,x-size,.08F,z-size,x-size,.08F,z+size,x+size,.08F,z+size,x+size,.08F,z-size,
-                            glow?.5F:0,.75F,glow?1:.5F,1,glow?.15F:.78F,glow?.95F:.89F,1,strength*fade*(glow?.55F:.7F));
-                }
-            }
-            poses.popPose();
-        }
         for(var marker:net.exmo.sixty_seconds.client.weather.RegionalWeatherEffects.markers()) {
             var p=marker.packet();if(Math.hypot(p.x()-camera.x,p.z()-camera.z)>maxDistance) continue;
             if(RegionalWeatherClient.regions().stream().noneMatch(r->r.id()==p.region() && !r.suppressed())) continue;

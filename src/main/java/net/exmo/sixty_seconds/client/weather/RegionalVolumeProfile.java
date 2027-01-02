@@ -7,13 +7,17 @@ public record RegionalVolumeProfile(int shape, float bottom, float top, float ra
     public static RegionalVolumeProfile of(RegionalWeatherRegion region) {
         int shape=switch(region.type()) {
             case CYCLONE->1; case WATERSPOUT->2; case SQUALL_LINE->3;
-            case SEA_FOG->4; case GEOTHERMAL_STEAM->5; case DEAD_CALM,BIOLUMINESCENCE->6;
-            case ASHFALL->7; case GALE->8; case WHIRLPOOL,DRIFT_ICE->9; case REEF_BREAKERS->10;
-            default->0;
+            case SEA_FOG->4; case GEOTHERMAL_STEAM->5; case DEAD_CALM->6;
+            case ASHFALL->7; case GALE->8; case WHIRLPOOL->9; case REEF_BREAKERS->10;
+            case HAIL->11; case THUNDERZONE->12; case DRIFT_ICE->13; case BIOLUMINESCENCE->14;
+            case RAINSTORM->0;
         };
-        float top=switch(shape) {case 4->19;case 5->46;case 6->8;case 7->112;case 9,10->10;default->132;};
+        float top=top(shape);
         return new RegionalVolumeProfile(shape,0,top,region.radius()+4);
     }
+    public static float top(int shape) {return switch(shape) {
+        case 4->22;case 5->52;case 6->8;case 7->128;case 9->12;case 10->16;case 13->18;case 14->9;default->132;
+    };}
     public static int steps(int quality) {return switch(Math.clamp(quality,0,3)) {case 0->28;case 1->40;case 2->56;default->80;};}
     public static int downsample(int quality) {return quality<=0?3:2;}
     public static int quality(int maximum,double edgeDistance) {
