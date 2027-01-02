@@ -219,6 +219,7 @@ def handoffChecks = [
         checkOceanWeatherVisuals: 'client.weather.OceanWeatherVisualCheck',
         checkRegionalWeather: 'logic.RegionalWeatherCheck',
         checkRegionalWeatherRendering: 'client.weather.RegionalWeatherRenderCheck',
+        checkRegionalParticles: 'client.weather.RegionalParticleBudgetCheck',
         checkRegionalClouds: 'client.weather.RegionalCloudCheck',
         checkRegionalStorms: 'client.weather.RegionalStormCheck',
         checkIslandContent: 'island.IslandContentCheck',
