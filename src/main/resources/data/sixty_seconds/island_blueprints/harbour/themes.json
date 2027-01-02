@@ -1,0 +1,1439 @@
+{
+  "TROPICAL": {
+    "palette": {
+      "wall": "mud_bricks",
+      "trim": "stripped_jungle_log",
+      "roof": "jungle_planks",
+      "deck": "mossy_cobblestone",
+      "wood": "jungle_planks",
+      "cloth": "orange_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "oak_fence",
+      "paving": "mossy_cobblestone"
+    },
+    "preferred": [
+      "netters_stage",
+      "reed_pier",
+      "fish_market",
+      "ferry_terminal",
+      "historic_dockyard"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "barrel"
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        "sea_pickle"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "composter[level=4]"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "potted_bamboo"
+      ]
+    ]
+  },
+  "MARSH": {
+    "palette": {
+      "wall": "mud_bricks",
+      "trim": "stripped_mangrove_log",
+      "roof": "mangrove_planks",
+      "deck": "mud_bricks",
+      "wood": "mangrove_planks",
+      "cloth": "brown_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "oak_fence",
+      "paving": "mud_bricks"
+    },
+    "preferred": [
+      "netters_stage",
+      "reed_pier",
+      "fish_market",
+      "ferry_terminal",
+      "historic_dockyard"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "water_cauldron[level=2]"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "composter[level=5]"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "mangrove_roots"
+      ]
+    ]
+  },
+  "VOLCANIC": {
+    "palette": {
+      "wall": "polished_blackstone_bricks",
+      "trim": "polished_basalt",
+      "roof": "deepslate_tiles",
+      "deck": "polished_blackstone",
+      "wood": "crimson_planks",
+      "cloth": "red_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "oak_fence",
+      "paving": "polished_blackstone"
+    },
+    "preferred": [
+      "salt_landing",
+      "rescue_post",
+      "supply_wharf",
+      "watch_quay",
+      "repair_slip",
+      "naval_depot",
+      "container_terminal"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "blast_furnace[facing=east]"
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        "basalt"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "cauldron"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "polished_basalt"
+      ]
+    ]
+  },
+  "CORAL": {
+    "palette": {
+      "wall": "prismarine_bricks",
+      "trim": "quartz_pillar",
+      "roof": "dark_prismarine",
+      "deck": "prismarine",
+      "wood": "birch_planks",
+      "cloth": "cyan_wool",
+      "glass": "cyan_stained_glass_pane",
+      "lamp": "sea_lantern",
+      "hanging_lamp": "sea_lantern",
+      "rail": "oak_fence",
+      "paving": "prismarine"
+    },
+    "preferred": [
+      "rescue_post",
+      "reed_pier",
+      "sample_station",
+      "supply_wharf",
+      "ferry_terminal",
+      "research_marina"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "water_cauldron[level=3]"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "tube_coral_block"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "brain_coral_block"
+      ]
+    ]
+  },
+  "FROST": {
+    "palette": {
+      "wall": "stone_bricks",
+      "trim": "stripped_spruce_log",
+      "roof": "spruce_planks",
+      "deck": "cobbled_deepslate",
+      "wood": "spruce_planks",
+      "cloth": "light_blue_wool",
+      "glass": "light_blue_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "oak_fence",
+      "paving": "cobbled_deepslate"
+    },
+    "preferred": [
+      "netters_stage",
+      "reed_pier",
+      "fish_market",
+      "ferry_terminal",
+      "historic_dockyard"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "powder_snow_cauldron"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "blue_ice"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "barrel"
+      ]
+    ]
+  },
+  "PLATEAU": {
+    "palette": {
+      "wall": "stone_bricks",
+      "trim": "polished_andesite",
+      "roof": "stone_brick_slab",
+      "deck": "andesite",
+      "wood": "spruce_planks",
+      "cloth": "white_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "oak_fence",
+      "paving": "andesite"
+    },
+    "preferred": [
+      "salt_landing",
+      "rescue_post",
+      "supply_wharf",
+      "watch_quay",
+      "repair_slip",
+      "naval_depot",
+      "container_terminal"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "cartography_table"
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        "flower_pot"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "lodestone"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "barrel"
+      ]
+    ]
+  },
+  "JUNGLE": {
+    "palette": {
+      "wall": "mossy_stone_bricks",
+      "trim": "stripped_jungle_log",
+      "roof": "jungle_planks",
+      "deck": "mossy_cobblestone",
+      "wood": "jungle_planks",
+      "cloth": "lime_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "oak_fence",
+      "paving": "mossy_cobblestone"
+    },
+    "preferred": [
+      "netters_stage",
+      "reed_pier",
+      "fish_market",
+      "ferry_terminal",
+      "historic_dockyard"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "composter[level=5]"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "potted_jungle_sapling"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "barrel"
+      ]
+    ]
+  },
+  "BARREN": {
+    "palette": {
+      "wall": "cut_sandstone",
+      "trim": "stripped_acacia_log",
+      "roof": "acacia_planks",
+      "deck": "sandstone",
+      "wood": "acacia_planks",
+      "cloth": "brown_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "oak_fence",
+      "paving": "sandstone"
+    },
+    "preferred": [
+      "netters_stage",
+      "reed_pier",
+      "fish_market",
+      "ferry_terminal",
+      "historic_dockyard"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "cauldron"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "potted_dead_bush"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "barrel"
+      ]
+    ]
+  },
+  "RUINS": {
+    "palette": {
+      "wall": "cracked_stone_bricks",
+      "trim": "polished_deepslate",
+      "roof": "stone_brick_slab",
+      "deck": "mossy_cobblestone",
+      "wood": "dark_oak_planks",
+      "cloth": "gray_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "oak_fence",
+      "paving": "mossy_cobblestone"
+    },
+    "preferred": [
+      "salt_landing",
+      "reed_pier",
+      "supply_wharf",
+      "salvage_cove",
+      "historic_dockyard"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "chipped_anvil"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "mossy_cobblestone"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "barrel"
+      ]
+    ]
+  },
+  "QUARANTINE": {
+    "palette": {
+      "wall": "white_concrete",
+      "trim": "iron_block",
+      "roof": "light_gray_concrete",
+      "deck": "smooth_stone",
+      "wood": "spruce_planks",
+      "cloth": "yellow_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "iron_bars",
+      "paving": "smooth_stone"
+    },
+    "preferred": [
+      "rescue_post",
+      "reed_pier",
+      "sample_station",
+      "supply_wharf",
+      "ferry_terminal",
+      "research_marina"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "water_cauldron[level=3]"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "yellow_concrete"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "brewing_stand"
+      ]
+    ]
+  },
+  "OIL": {
+    "palette": {
+      "wall": "gray_concrete",
+      "trim": "iron_block",
+      "roof": "iron_trapdoor",
+      "deck": "polished_andesite",
+      "wood": "dark_oak_planks",
+      "cloth": "black_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "iron_bars",
+      "paving": "polished_andesite"
+    },
+    "preferred": [
+      "salt_landing",
+      "rescue_post",
+      "supply_wharf",
+      "watch_quay",
+      "repair_slip",
+      "naval_depot",
+      "container_terminal"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "black_concrete"
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        "light_weighted_pressure_plate"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "cauldron"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "smoker[facing=east]"
+      ]
+    ]
+  },
+  "MILITARY": {
+    "palette": {
+      "wall": "green_terracotta",
+      "trim": "polished_deepslate",
+      "roof": "gray_concrete",
+      "deck": "smooth_stone",
+      "wood": "dark_oak_planks",
+      "cloth": "green_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "iron_bars",
+      "paving": "smooth_stone"
+    },
+    "preferred": [
+      "salt_landing",
+      "rescue_post",
+      "supply_wharf",
+      "watch_quay",
+      "repair_slip",
+      "naval_depot",
+      "container_terminal"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "smithing_table"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "green_concrete"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "barrel"
+      ]
+    ]
+  },
+  "ABYSS": {
+    "palette": {
+      "wall": "deepslate_bricks",
+      "trim": "polished_blackstone",
+      "roof": "deepslate_tiles",
+      "deck": "cobbled_deepslate",
+      "wood": "dark_oak_planks",
+      "cloth": "black_wool",
+      "glass": "tinted_glass",
+      "lamp": "soul_lantern",
+      "hanging_lamp": "soul_lantern[hanging=true]",
+      "rail": "oak_fence",
+      "paving": "cobbled_deepslate"
+    },
+    "preferred": [
+      "rescue_post",
+      "reed_pier",
+      "sample_station",
+      "supply_wharf",
+      "ferry_terminal",
+      "research_marina"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "lodestone"
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        "amethyst_cluster"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "tinted_glass"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "polished_blackstone"
+      ]
+    ]
+  },
+  "INFERNO": {
+    "palette": {
+      "wall": "cracked_deepslate_bricks",
+      "trim": "basalt",
+      "roof": "polished_blackstone",
+      "deck": "blackstone",
+      "wood": "crimson_planks",
+      "cloth": "red_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "soul_lantern",
+      "hanging_lamp": "soul_lantern[hanging=true]",
+      "rail": "oak_fence",
+      "paving": "blackstone"
+    },
+    "preferred": [
+      "salt_landing",
+      "rescue_post",
+      "supply_wharf",
+      "watch_quay",
+      "repair_slip",
+      "naval_depot",
+      "container_terminal"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "respawn_anchor[charges=0]"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "polished_basalt"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "blast_furnace[facing=east]"
+      ]
+    ]
+  },
+  "FORSAKEN": {
+    "palette": {
+      "wall": "cracked_stone_bricks",
+      "trim": "exposed_cut_copper",
+      "roof": "dark_oak_planks",
+      "deck": "mossy_stone_bricks",
+      "wood": "dark_oak_planks",
+      "cloth": "gray_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "oak_fence",
+      "paving": "mossy_stone_bricks"
+    },
+    "preferred": [
+      "reed_pier",
+      "salt_landing",
+      "supply_wharf",
+      "salvage_cove",
+      "historic_dockyard"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "cauldron"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "exposed_copper"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "barrel"
+      ]
+    ]
+  },
+  "CRYSTAL": {
+    "palette": {
+      "wall": "smooth_quartz",
+      "trim": "quartz_pillar",
+      "roof": "amethyst_block",
+      "deck": "calcite",
+      "wood": "birch_planks",
+      "cloth": "purple_wool",
+      "glass": "purple_stained_glass_pane",
+      "lamp": "sea_lantern",
+      "hanging_lamp": "sea_lantern",
+      "rail": "oak_fence",
+      "paving": "calcite"
+    },
+    "preferred": [
+      "rescue_post",
+      "reed_pier",
+      "sample_station",
+      "supply_wharf",
+      "ferry_terminal",
+      "research_marina"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "calcite"
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        "amethyst_cluster"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "amethyst_block"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "tinted_glass"
+      ]
+    ]
+  },
+  "SWAMP": {
+    "palette": {
+      "wall": "mud_bricks",
+      "trim": "mangrove_wood",
+      "roof": "mangrove_planks",
+      "deck": "mud_bricks",
+      "wood": "mangrove_planks",
+      "cloth": "purple_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "soul_lantern",
+      "hanging_lamp": "soul_lantern[hanging=true]",
+      "rail": "oak_fence",
+      "paving": "mud_bricks"
+    },
+    "preferred": [
+      "netters_stage",
+      "reed_pier",
+      "fish_market",
+      "ferry_terminal",
+      "historic_dockyard"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "composter[level=7]"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "brown_mushroom_block"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "cauldron"
+      ]
+    ]
+  },
+  "MESA": {
+    "palette": {
+      "wall": "cut_red_sandstone",
+      "trim": "stripped_acacia_log",
+      "roof": "red_sandstone",
+      "deck": "red_sandstone",
+      "wood": "acacia_planks",
+      "cloth": "orange_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "oak_fence",
+      "paving": "red_sandstone"
+    },
+    "preferred": [
+      "netters_stage",
+      "reed_pier",
+      "fish_market",
+      "ferry_terminal",
+      "historic_dockyard"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "barrel"
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        "flower_pot"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "terracotta"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "potted_dead_bush"
+      ]
+    ]
+  },
+  "ASHEN": {
+    "palette": {
+      "wall": "gray_concrete",
+      "trim": "basalt",
+      "roof": "deepslate_tiles",
+      "deck": "tuff",
+      "wood": "dark_oak_planks",
+      "cloth": "gray_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "oak_fence",
+      "paving": "tuff"
+    },
+    "preferred": [
+      "salt_landing",
+      "rescue_post",
+      "supply_wharf",
+      "watch_quay",
+      "repair_slip",
+      "naval_depot",
+      "container_terminal"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "blast_furnace[facing=east]"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "coal_block"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "cauldron"
+      ]
+    ]
+  },
+  "SCULK": {
+    "palette": {
+      "wall": "deepslate_bricks",
+      "trim": "polished_deepslate",
+      "roof": "deepslate_tiles",
+      "deck": "deepslate_bricks",
+      "wood": "dark_oak_planks",
+      "cloth": "cyan_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "soul_lantern",
+      "hanging_lamp": "soul_lantern[hanging=true]",
+      "rail": "oak_fence",
+      "paving": "deepslate_bricks"
+    },
+    "preferred": [
+      "rescue_post",
+      "reed_pier",
+      "sample_station",
+      "supply_wharf",
+      "ferry_terminal",
+      "research_marina"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "sculk"
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        "amethyst_cluster"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "sculk"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "tinted_glass"
+      ]
+    ]
+  },
+  "EVACUATION": {
+    "palette": {
+      "wall": "white_concrete",
+      "trim": "stripped_birch_log",
+      "roof": "prismarine_bricks",
+      "deck": "smooth_stone",
+      "wood": "birch_planks",
+      "cloth": "orange_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "oak_fence",
+      "paving": "smooth_stone"
+    },
+    "preferred": [
+      "rescue_post",
+      "netters_stage",
+      "sample_station",
+      "fish_market",
+      "ferry_terminal",
+      "research_marina"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "white_concrete"
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        "flower_pot"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "red_concrete"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "water_cauldron[level=3]"
+      ]
+    ]
+  },
+  "DIAMOND": {
+    "palette": {
+      "wall": "smooth_quartz",
+      "trim": "diamond_block",
+      "roof": "dark_prismarine",
+      "deck": "polished_diorite",
+      "wood": "birch_planks",
+      "cloth": "light_blue_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "sea_lantern",
+      "hanging_lamp": "sea_lantern",
+      "rail": "oak_fence",
+      "paving": "polished_diorite"
+    },
+    "preferred": [
+      "rescue_post",
+      "reed_pier",
+      "sample_station",
+      "supply_wharf",
+      "ferry_terminal",
+      "research_marina"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "diamond_block"
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        "light_weighted_pressure_plate"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "quartz_pillar"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "barrel"
+      ]
+    ]
+  },
+  "SALT_DOCK": {
+    "palette": {
+      "wall": "cut_sandstone",
+      "trim": "stripped_spruce_log",
+      "roof": "spruce_planks",
+      "deck": "sandstone",
+      "wood": "spruce_planks",
+      "cloth": "white_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "oak_fence",
+      "paving": "sandstone"
+    },
+    "preferred": [
+      "salt_landing",
+      "netters_stage",
+      "fish_market",
+      "supply_wharf",
+      "customs_basin",
+      "container_terminal"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "composter[level=8]"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "white_concrete_powder"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "barrel"
+      ]
+    ]
+  },
+  "RECLAIMED_FARM": {
+    "palette": {
+      "wall": "mud_bricks",
+      "trim": "stripped_oak_log",
+      "roof": "mossy_stone_bricks",
+      "deck": "mossy_cobblestone",
+      "wood": "oak_planks",
+      "cloth": "green_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "oak_fence",
+      "paving": "mossy_cobblestone"
+    },
+    "preferred": [
+      "netters_stage",
+      "reed_pier",
+      "fish_market",
+      "ferry_terminal",
+      "historic_dockyard"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "composter[level=6]"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "hay_block"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "potted_azalea_bush"
+      ]
+    ]
+  },
+  "WIND_FARM": {
+    "palette": {
+      "wall": "white_concrete",
+      "trim": "iron_block",
+      "roof": "light_gray_concrete",
+      "deck": "smooth_stone",
+      "wood": "birch_planks",
+      "cloth": "light_blue_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "iron_bars",
+      "paving": "smooth_stone"
+    },
+    "preferred": [
+      "salt_landing",
+      "rescue_post",
+      "supply_wharf",
+      "watch_quay",
+      "repair_slip",
+      "naval_depot",
+      "container_terminal"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "lodestone"
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        "lightning_rod"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "daylight_detector"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "observer[facing=east]"
+      ]
+    ]
+  },
+  "QUARANTINE_SHIP": {
+    "palette": {
+      "wall": "white_concrete",
+      "trim": "iron_block",
+      "roof": "oxidized_cut_copper",
+      "deck": "smooth_stone",
+      "wood": "spruce_planks",
+      "cloth": "yellow_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "iron_bars",
+      "paving": "smooth_stone"
+    },
+    "preferred": [
+      "rescue_post",
+      "reed_pier",
+      "sample_station",
+      "supply_wharf",
+      "ferry_terminal",
+      "research_marina"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "white_concrete"
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        "brewing_stand"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "yellow_concrete"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "water_cauldron[level=3]"
+      ]
+    ]
+  },
+  "NUCLEAR": {
+    "palette": {
+      "wall": "light_gray_concrete",
+      "trim": "iron_block",
+      "roof": "green_terracotta",
+      "deck": "polished_andesite",
+      "wood": "dark_oak_planks",
+      "cloth": "yellow_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "lantern",
+      "hanging_lamp": "lantern[hanging=true]",
+      "rail": "iron_bars",
+      "paving": "polished_andesite"
+    },
+    "preferred": [
+      "rescue_post",
+      "reed_pier",
+      "sample_station",
+      "supply_wharf",
+      "ferry_terminal",
+      "research_marina"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "yellow_concrete"
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        "heavy_weighted_pressure_plate"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "black_concrete"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "brewing_stand"
+      ]
+    ]
+  },
+  "SUNKEN_CITY": {
+    "palette": {
+      "wall": "cracked_stone_bricks",
+      "trim": "oxidized_cut_copper",
+      "roof": "dark_prismarine",
+      "deck": "mossy_stone_bricks",
+      "wood": "dark_oak_planks",
+      "cloth": "cyan_wool",
+      "glass": "gray_stained_glass_pane",
+      "lamp": "sea_lantern",
+      "hanging_lamp": "sea_lantern",
+      "rail": "oak_fence",
+      "paving": "mossy_stone_bricks"
+    },
+    "preferred": [
+      "reed_pier",
+      "salt_landing",
+      "fish_market",
+      "sample_station",
+      "salvage_cove",
+      "ferry_terminal",
+      "historic_dockyard"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "oxidized_copper"
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        "sea_pickle"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "prismarine"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "barrel"
+      ]
+    ]
+  },
+  "FLESH_MOUNTAIN": {
+    "palette": {
+      "wall": "red_nether_bricks",
+      "trim": "bone_block",
+      "roof": "nether_wart_block",
+      "deck": "crimson_nylium",
+      "wood": "crimson_planks",
+      "cloth": "red_wool",
+      "glass": "red_stained_glass_pane",
+      "lamp": "shroomlight",
+      "hanging_lamp": "shroomlight",
+      "rail": "oak_fence",
+      "paving": "crimson_nylium"
+    },
+    "preferred": [
+      "rescue_post",
+      "reed_pier",
+      "sample_station",
+      "supply_wharf",
+      "ferry_terminal",
+      "research_marina"
+    ],
+    "details": [
+      [
+        0,
+        0,
+        0,
+        0,
+        "red_nether_bricks"
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        "red_mushroom"
+      ],
+      [
+        -1,
+        0,
+        0,
+        -1,
+        "bone_block"
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        "redstone_block"
+      ]
+    ]
+  }
+}

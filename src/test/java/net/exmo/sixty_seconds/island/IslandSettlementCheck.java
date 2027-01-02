@@ -21,10 +21,8 @@ public final class IslandSettlementCheck {
                 if(ports<1 || ports>2) failures++;
                 for(var port:sites.stream().filter(IslandDistricts::harbour).toList()) {
                     boolean wet=false;
-                    boolean compact=Math.max(port.bounds().x1()-port.bounds().x0(),port.bounds().z1()-port.bounds().z0())<40;
-                    for(int side:new int[]{-11,9}) {
-                        var water=port.origin().offset(new BlockPos(compact?15:22,-1,compact?0:side).rotate(port.rotation()));
-                        var col=SixtySecondsIslandGenerator.columnAt(List.of(island),water.getX(),water.getZ());
+                    for(var e:port.blocks().entrySet()) if(e.getKey().getY()==port.origin().getY()-1 && !e.getValue().isAir()) {
+                        var col=SixtySecondsIslandGenerator.columnAt(List.of(island),e.getKey().getX(),e.getKey().getZ());
                         wet|=col==null || !col.isLand();
                     }
                     require(wet,"harbour pier does not reach water "+island.type);

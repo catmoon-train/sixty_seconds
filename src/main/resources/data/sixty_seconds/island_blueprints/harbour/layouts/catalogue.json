@@ -1,0 +1,20 @@
+{
+  "layouts": [
+    "netters_stage",
+    "rescue_post",
+    "salt_landing",
+    "reed_pier",
+    "fish_market",
+    "watch_quay",
+    "sample_station",
+    "supply_wharf",
+    "customs_basin",
+    "repair_slip",
+    "ferry_terminal",
+    "salvage_cove",
+    "container_terminal",
+    "naval_depot",
+    "research_marina",
+    "historic_dockyard"
+  ]
+}

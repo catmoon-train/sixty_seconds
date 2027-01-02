@@ -179,8 +179,9 @@ public final class ConsumableAnimation extends ConsumableGeometry {
     }
 
     private void drawBarStrip(AnimFrame strip) {
-        box(strip, 0, -.05, 0, .93, .22, .45, spec.accent());
-        motif(strip.translate(0, -.05, .228), .82, .18);
+        // Keep the wrapper visually attached to the bar; accent-colored full boxes read as floating yellow chunks.
+        box(strip, 0, -.05, 0, .93, .22, .45, shade(spec.body(), .72));
+        box(strip, 0, .066, 0, .83, .018, .39, shade(spec.body(), .9));
     }
 
     private double pouchWidth() {

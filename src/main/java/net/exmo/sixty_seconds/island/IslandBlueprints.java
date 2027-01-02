@@ -38,34 +38,39 @@ final class IslandBlueprints {
             if(stream==null) throw new IllegalStateException("Missing island blueprint "+key);
             var data=JsonParser.parseReader(new InputStreamReader(stream,StandardCharsets.UTF_8)).getAsJsonObject();
             if(compact) data=data.getAsJsonObject("compact");
-            var p=new RuinPlan.Layout();
-            if(data.has("foundation")) {
-                if(data.get("foundation").getAsString().equals("harbour")) p.allowHarbour();
-                else p.useFootprintFoundation();
-            }
-            var materials=new HashMap<String,BlockState>();
-            for(var value:data.getAsJsonArray("blocks")) {
-                var row=value.getAsJsonArray();int y=row.get(1).getAsInt(),z=row.get(2).getAsInt();
-                String material=row.get(4).getAsString();
-                var state=materials.computeIfAbsent(material,id->state(id,wet));
-                for(int x=row.get(0).getAsInt();x<=row.get(3).getAsInt();x++) p.set(new BlockPos(x,y,z),state);
-            }
-            for(var value:data.getAsJsonArray("steps")) {
-                var a=value.getAsJsonArray();
-                var at=new BlockPos(a.get(0).getAsInt(),a.get(1).getAsInt(),a.get(2).getAsInt());
-                p.step(at,Direction.byName(a.get(3).getAsString()));
-                if(wet) p.set(at,p.getBlockState(at).setValue(
-                        net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED,true));
-            }
-            for(var value:data.getAsJsonArray("stocks")) {
-                var a=value.getAsJsonArray();
-                if(!p.stock(a.get(0).getAsInt(),a.get(1).getAsInt(),a.get(2).getAsInt(),
-                        new RuinPlan.Supply(a.get(4).getAsBoolean(),false,a.get(5).getAsBoolean(),a.get(3).getAsString())))
-                    throw new IllegalStateException("Invalid blueprint stock "+key+" / "+a);
-            }
-            for(var value:data.getAsJsonArray("guards")) {var a=value.getAsJsonArray();p.guard(a.get(0).getAsInt(),a.get(1).getAsInt());}
-            return p;
+            return decode(data,wet,key,Map.of(),false);
         } catch(IOException e) {throw new IllegalStateException("Cannot load island blueprint "+key,e);}
+    }
+    static RuinPlan.Layout decode(JsonObject data,boolean wet,String key,Map<String,String> palette,boolean noSupplies) {
+        var p=new RuinPlan.Layout();
+        if(data.has("foundation")) {
+            if(data.get("foundation").getAsString().equals("harbour")) p.allowHarbour();
+            else p.useFootprintFoundation();
+        }
+        var materials=new HashMap<String,BlockState>();
+        for(var value:data.getAsJsonArray("blocks")) {
+            var row=value.getAsJsonArray();int y=row.get(1).getAsInt(),z=row.get(2).getAsInt();
+            String material=row.get(4).getAsString();
+            if(material.startsWith("$")) material=Objects.requireNonNull(palette.get(material),"Missing harbour palette entry "+material);
+            var state=materials.computeIfAbsent(material,id->state(id,wet));
+            for(int x=row.get(0).getAsInt();x<=row.get(3).getAsInt();x++) p.set(new BlockPos(x,y,z),state);
+        }
+        for(var value:data.getAsJsonArray("steps")) {
+            var a=value.getAsJsonArray();
+            var at=new BlockPos(a.get(0).getAsInt(),a.get(1).getAsInt(),a.get(2).getAsInt());
+            p.step(at,Direction.byName(a.get(3).getAsString()));
+            if(wet) p.set(at,p.getBlockState(at).setValue(
+                    net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED,true));
+        }
+        for(var value:data.getAsJsonArray("stocks")) {
+            if(noSupplies) break;
+            var a=value.getAsJsonArray();
+            if(!p.stock(a.get(0).getAsInt(),a.get(1).getAsInt(),a.get(2).getAsInt(),
+                    new RuinPlan.Supply(a.get(4).getAsBoolean(),false,a.get(5).getAsBoolean(),a.get(3).getAsString())))
+                throw new IllegalStateException("Invalid blueprint stock "+key+" / "+a);
+        }
+        for(var value:data.getAsJsonArray("guards")) {var a=value.getAsJsonArray();p.guard(a.get(0).getAsInt(),a.get(1).getAsInt());}
+        return p;
     }
     private static BlockState state(String input,boolean wet) {
         int start=input.indexOf('[');String id=start<0?input:input.substring(0,start);

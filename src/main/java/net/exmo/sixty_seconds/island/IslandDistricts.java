@@ -119,19 +119,24 @@ final class IslandDistricts {
         var d=DEFINITIONS.stream().filter(v->v.kind.equals("harbour") && v.types.contains(type)).findFirst().orElseThrow();
         int wanted=island.radius>=180 && (OceanGeneration.mix(island.seed^0x504f5254L)&1)==0?2:1;
         for(int port=0;port<wanted;port++) {
-            var p=findPort(island,world,terrain,plans,d,port,island.radius<85);
-            if(p==null && island.radius>=85) p=findPort(island,world,terrain,plans,d,port,true);
+            RuinPlan p=null;
+            for(var design:IslandHarbours.choices(island,port)) {
+                var layout=IslandHarbours.layout(design,type,island.isEvacuation);
+                p=findPort(island,world,terrain,plans,d,port,layout,design.berths(),48);
+                if(p!=null) break;
+            }
+            // Retain a small, already-tested rescue landing for particularly narrow or steep shores.
+            if(p==null) p=findPort(island,world,terrain,plans,d,port,IslandBlueprints.load(d.key+"#compact",false),List.of(new BlockPos(15,0,0)),120);
             if(p==null) break;
             plans.add(p);
         }
     }
     private static RuinPlan findPort(SixtySecondsIsland island,OceanGeneration world,IntBinaryOperator terrain,
-                                     List<RuinPlan> plans,Definition d,int port,boolean compact) {
-            var layout=IslandBlueprints.load(d.key+(compact?"#compact":""),false);
+                                     List<RuinPlan> plans,Definition d,int port,RuinPlan.Layout layout,List<BlockPos> berths,int angles) {
             var local=List.of(island);
             double start=(OceanGeneration.mix(island.seed^0x53484f5245L)&65535)*Math.PI*2/65536+port*Math.PI;
-            for(int angle=0;angle<120;angle++) {
-                double a=start+angle*Math.PI*2/120;
+            for(int angle=0;angle<angles;angle++) {
+                double a=start+angle*Math.PI*2/angles;
                 for(double distance=island.radius*1.45;distance>island.radius*.12;distance-=4) {
                     int shoreX=island.centerX+(int)Math.round(Math.cos(a)*distance),shoreZ=island.centerZ+(int)Math.round(Math.sin(a)*distance);
                     var col=SixtySecondsIslandGenerator.columnAt(local,shoreX,shoreZ);
@@ -140,19 +145,19 @@ final class IslandDistricts {
                     int dz=dx==0?(Math.sin(a)>0?1:-1):0;
                     var sea=SixtySecondsIslandGenerator.columnAt(local,shoreX+dx*8,shoreZ+dz*8);
                     if(sea!=null && sea.isLand()) continue;
-                    // Keep the access quay on shore and project both fingers seaward.
+                    // Keep the access quay on shore and project the selected piers seaward.
                     int x=shoreX-dx*7,z=shoreZ-dz*7;
                     Rotation rot=dx==1?Rotation.NONE:dx==-1?Rotation.CLOCKWISE_180:dz==1?Rotation.CLOCKWISE_90:Rotation.COUNTERCLOCKWISE_90;
                     var b=layout.bounds(x,z,rot);
                     if(overlaps(b,island,plans,8)) continue;
                     // Radial shore samples alone are insufficient in coves: verify the actual pier tips.
-                    boolean water=false;int boardingZ=0;
-                    for(int side:new int[]{-11,9}) {
-                        var tip=new BlockPos(compact?15:22,0,compact?0:side).rotate(rot).offset(x,0,z);
+                    BlockPos boarding=null;
+                    for(var berth:berths) {
+                        var tip=berth.rotate(rot).offset(x,0,z);
                         var tipCol=SixtySecondsIslandGenerator.columnAt(local,tip.getX(),tip.getZ());
-                        if(tipCol==null || !tipCol.isLand()) {water=true;boardingZ=compact?0:side;}
+                        if(tipCol==null || !tipCol.isLand()) boarding=berth;
                     }
-                    if(!water) continue;
+                    if(boarding==null) continue;
                     IntBinaryOperator shore=(u,v)-> {
                         int original=terrain.applyAsInt(u,v);
                         if(original!=RuinPlan.UNSUITABLE) return original;
@@ -162,15 +167,15 @@ final class IslandDistricts {
                         return OceanSeabedTerrain.topAt(world,u,v);
                     };
                     var p=layout.fit(RuinPlan.SiteKey.land(island,300_000+port),d.template,island.seed^port,rot,x,z,shore,island.seaY,16);
-                    if(p!=null) return landing(p,island.seaY,compact,boardingZ);
+                    if(p!=null) return landing(p,island.seaY,boarding);
                 }
             }
             return null;
     }
     /** High coasts use a supported boarding pontoon and ladder down from the quay. */
-    private static RuinPlan landing(RuinPlan plan,int seaY,boolean compact,int z) {
+    static RuinPlan landing(RuinPlan plan,int seaY,BlockPos berth) {
         if(plan.origin().getY()<=seaY+2) return plan;
-        var blocks=new LinkedHashMap<>(plan.blocks());int tip=compact?15:22;
+        var blocks=new LinkedHashMap<>(plan.blocks());int tip=berth.getX(),z=berth.getZ();
         var facing=net.minecraft.core.Direction.WEST;
         for(int n=0;n<plan.rotation().ordinal();n++) facing=facing.getClockWise();
         for(int y=seaY+1;y<=plan.origin().getY()+1;y++) {
@@ -184,6 +189,11 @@ final class IslandDistricts {
         for(int x=tip-3;x<=tip;x++) for(int dz=z-2;dz<=z+2;dz++) {
             var at=plan.origin().offset(new BlockPos(x,seaY-plan.origin().getY(),dz).rotate(plan.rotation()));
             blocks.put(at,net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS.defaultBlockState());
+            // Foundation piles must not occupy the headroom on the water-level boarding platform.
+            if(dz!=z-1 || x!=tip && x!=tip-1) {
+                blocks.put(at.above(),net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                blocks.put(at.above(2),net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            }
         }
         return new RuinPlan(plan.siteKey(),plan.template(),plan.seed(),plan.rotation(),plan.origin(),plan.entrance(),plan.bounds(),
                 new ChunkIndexedMap<>(blocks),plan.boxes(),plan.encounterPoints());

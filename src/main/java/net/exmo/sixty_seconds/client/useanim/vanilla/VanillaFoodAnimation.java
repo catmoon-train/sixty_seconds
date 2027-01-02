@@ -82,16 +82,62 @@ public final class VanillaFoodAnimation extends ActionRenderer {
     private void drawVessel(AnimFrame frame,int eaten,boolean bucket) {
         double w=bucket?1.7:2.0,h=bucket?1.8:.8,d=bucket?1.5:1.6;
         int shell=bucket?0xA6ADB4:0x80502B;
-        box(frame,0,-h*.5,0,w*.72,.18,d*.72,shell);
-        box(frame,-w*.46,0,0,.16,h,d,shell);box(frame,w*.46,0,0,.16,h,d,shell);
-        box(frame,0,0,-d*.46,w,h,.16,shell);box(frame,0,0,d*.46,w,h,.16,shell);
+        if (bucket) {
+            box(frame,0,-h*.5,0,w*.72,.18,d*.72,shell);
+            box(frame,-w*.46,0,0,.16,h,d,shell);box(frame,w*.46,0,0,.16,h,d,shell);
+            box(frame,0,0,-d*.46,w,h,.16,shell);box(frame,0,0,d*.46,w,h,.16,shell);
+        } else {
+            // Closed foot, layered bowl wall, and a rolled rim replace the generic open-sided crate bowl.
+            box(frame,0,-.34,0,1.34,.16,1.12,0x68401F);
+            box(frame,0,-.25,0,1.66,.12,1.40,0x80502B);
+            box(frame,-.82,-.02,0,.16,.50,1.56,0x80502B);box(frame,.82,-.02,0,.16,.50,1.56,0x80502B);
+            box(frame,0,-.02,-.64,1.60,.50,.16,0x80502B);box(frame,0,-.02,.64,1.60,.50,.16,0x80502B);
+            box(frame,0,.235,0,1.92,.09,1.52,0x9A6638);
+            box(frame,0,.17,0,1.58,.04,1.20,0xD4B68A);
+        }
         double fraction=1-eaten/(double)Math.max(1,spec.maxBites());
-        if(fraction>0) box(frame,0,-h*.4+h*.7*fraction,0,w*.8,.07,d*.78,
-                bucket?0xF3EFD8:spec.itemId().contains("beetroot")?0xA23639:0xB58A50);
+        if(fraction>0) {
+            int broth=bucket?0xF3EFD8:spec.itemId().contains("beetroot")?0xA23639:
+                    spec.itemId().contains("suspicious")?0x677540:0xB58A50;
+            double soupY=bucket?-.4+h*.7*fraction:.10;
+            box(frame,0,soupY,0,w*(bucket?.8:.72),.07,d*(bucket?.78:.60),broth);
+            if (!bucket) drawStewIngredients(frame, soupY);
+        }
         if(bucket) {
             for(int side:new int[]{-1,1}) box(frame,side*w*.58,.6,0,.10,1.4,.10,0x555C63);
             box(frame,0,1.25,0,w*1.15,.12,.12,0x555C63);
         }
+    }
+
+    private void drawStewIngredients(AnimFrame frame,double y) {
+        String id=spec.itemId();
+        if (id.endsWith("mushroom_stew")) {
+            oval(frame,-.34,y+.07,-.13,.38,.10,.29,0xD8D0B4);
+            oval(frame,.28,y+.075,.16,.34,.10,.27,0x80543A);
+            box(frame,.28,y+.13,.16,.07,.09,.07,0xE9DAB7);
+        } else if (id.endsWith("rabbit_stew")) {
+            oval(frame,-.38,y+.07,-.14,.31,.10,.24,0xC8874B);
+            oval(frame,.02,y+.08,.15,.28,.10,.22,0xD7B879);
+            box(frame,.37,y+.09,-.10,.28,.11,.20,0xE1C873);
+            oval(frame,-.05,y+.10,-.18,.22,.10,.18,0x6F8C48);
+        } else if (id.endsWith("beetroot_soup")) {
+            for (int n=0;n<5;n++) {
+                double x=((n*3)%5-2)*.20,z=((n*2)%5-2)*.11;
+                oval(frame,x,y+.075,z,.22,.09,.20,n%2==0?0xBE4545:0x8D3039);
+            }
+        } else if (id.endsWith("suspicious_stew")) {
+            oval(frame,-.31,y+.08,-.10,.25,.10,.22,0x5D793B);
+            oval(frame,.05,y+.08,.15,.24,.10,.22,0x9A7A35);
+            oval(frame,.34,y+.08,-.08,.20,.10,.19,0x657D45);
+            for (int n=0;n<3;n++) box(frame,-.22+n*.21,y+.13,.25,.035,.10,.035,0xB5C474);
+        }
+    }
+
+    /** Small voxel-rounded ingredient built from stacked, progressively narrower cubes. */
+    private void oval(AnimFrame frame,double x,double y,double z,double w,double h,double d,int color) {
+        box(frame,x,y-h*.24,z,w*.68,h*.52,d*.68,color);
+        box(frame,x,y+h*.12,z,w*.88,h*.24,d*.88,color);
+        box(frame,x,y-h*.38,z,w*.46,h*.24,d*.46,shade(color,.86));
     }
 
     private void drawVoxel(AnimFrame frame, int eaten, double shrink) {
