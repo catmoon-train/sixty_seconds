@@ -24,4 +24,8 @@ public interface UseAnimCanvas {
     /** 手部位置回调，当前渲染器无需处理。 */
     default void handPosition(int side, AnimPoint palm, AnimPoint elbow) {
     }
+
+    /** Actual vessel frame, observed by geometry checks to verify the rim tips toward the camera. */
+    default void vesselPose(AnimFrame frame) {
+    }
 }

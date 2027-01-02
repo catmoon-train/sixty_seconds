@@ -210,6 +210,7 @@ public final class VanillaBottleAnimation extends ActionRenderer {
                         heldSide * (3.0 - 5.0 * drink - 8.0 * twist)
                 )
                 .translate(heldSide * (-halfWidth + 0.044), -gripBase + 0.22 * (1.0 - drink), 0.0);
+        canvas.vesselPose(bottleFrame);
         renderBody(bottleFrame);
 
         double capBob = (stoppered ? 0.84 : 0.56) * (tilt - capOpen) + (stoppered ? 0.05 : 0.177) * closeAmount;

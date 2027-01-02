@@ -227,6 +227,7 @@ def handoffChecks = [
         checkIslandSettlement: 'island.IslandSettlementCheck',
         checkIslandSupplies: 'island.IslandSuppliesCheck',
         checkVanillaFoodAnimations: 'client.useanim.VanillaFoodAnimationCheck',
+        checkConsumableAnimations: 'client.useanim.ConsumableAnimationCheck',
         checkVehicles: 'client.render.VehicleModelCheck',
         checkOceanLandscapes: 'island.OceanLandscapeCheck',
         checkOceanExpeditions: 'island.ExpeditionCheck',
@@ -245,6 +246,9 @@ handoffChecks.each { taskName, entryPoint ->
         mainClass = 'net.exmo.sixty_seconds.' + entryPoint
         if (taskName == 'checkVehicles') {
             args layout.buildDirectory.file('vehicle-art/mesh.txt').get().asFile.absolutePath
+        }
+        if (taskName == 'checkConsumableAnimations') {
+            systemProperty 'consumable.output', layout.buildDirectory.dir('consumable-art').get().asFile.absolutePath
         }
         def outputDirectory = layout.buildDirectory.dir('handoff-tests/' + taskName).get().asFile
         workingDir = outputDirectory

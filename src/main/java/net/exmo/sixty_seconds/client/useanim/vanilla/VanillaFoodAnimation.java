@@ -47,13 +47,15 @@ public final class VanillaFoodAnimation extends ActionRenderer {
         boolean meat=spec.group()==4 || spec.group()==5,fish=spec.group()==6;
         double transfer=bowl || berries?pulse*.12:pulse;
         double turn=eaten*(fish?24:spec.group()==10?32:9);
-        double tilt=bucket?-62:pulse*(fish?24:meat?-14:18);
+        // Camera is at z=0, objects are at negative z: a positive X tilt brings the rim inward.
+        double tilt=bucket?62:pulse*(fish?24:meat?-14:18);
         AnimPoint rest=new AnimPoint(heldSide*(bowl?.6:1.7),bowl?-3.6:-3.2,-8.0);
         AnimPoint mouth=new AnimPoint(heldSide*.18,-2.15,-3.75);
         AnimPoint origin=AnimPoint.mix(rest,mouth,transfer)
                 .add(new AnimPoint(heldSide*lowering*2.2,-lowering*4.5,-lowering*1.3));
         AnimFrame frame=new AnimFrame(origin,X,Y,Z)
                 .rotate(12+(bucket?tilt*pulse:tilt),heldSide*(-18+turn),heldSide*(fish?24:5));
+        if(bucket) canvas.vesselPose(frame);
         if(bowl || bucket) drawVessel(frame,eaten,bucket);
         else if(model!=null) drawVoxel(frame,eaten,1);
         else drawTexturedSlab(frame,Math.max(.1,1-eaten/(double)Math.max(1,spec.maxBites())));

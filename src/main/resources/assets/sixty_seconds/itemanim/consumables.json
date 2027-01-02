@@ -1,0 +1,586 @@
+[
+  {
+    "id": "sixty_seconds:sixty_seconds_water_small",
+    "kind": "BOTTLE",
+    "body": "BBDDE6",
+    "accent": "629AAF",
+    "food": "91C6D5",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_water_medium",
+    "kind": "BOTTLE",
+    "body": "B0D4DC",
+    "accent": "537C85",
+    "food": "82BAC6",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_water_high",
+    "kind": "BOTTLE",
+    "body": "9DBEC3",
+    "accent": "314D5E",
+    "food": "639AAC",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_medicine",
+    "kind": "PILLS",
+    "body": "DED9C4",
+    "accent": "A84E45",
+    "food": "EEE4C7",
+    "ticks": 100
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_alcohol",
+    "kind": "BOTTLE",
+    "body": "9FB9AD",
+    "accent": "A9956F",
+    "food": "C3C98B",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_bandage",
+    "kind": "BANDAGE",
+    "body": "DFD7BE",
+    "accent": "A89B7B",
+    "food": "F4EEDC",
+    "ticks": 160
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_canned_food",
+    "kind": "CAN",
+    "body": "9EAEB0",
+    "accent": "A23E31",
+    "food": "C99549",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_mre",
+    "kind": "POUCH",
+    "body": "737C46",
+    "accent": "E6D7AB",
+    "food": "CCA36B",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_biscuit",
+    "kind": "BISCUIT",
+    "body": "D7A254",
+    "accent": "8F5B2B",
+    "food": "F0CD87",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_jerky",
+    "kind": "MEAT",
+    "body": "BD7861",
+    "accent": "EBC8A3",
+    "food": "A86745",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_instant_noodles",
+    "kind": "NOODLES",
+    "body": "EEE2BD",
+    "accent": "BA4D37",
+    "food": "EFCC74",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_chocolate_bar",
+    "kind": "BAR",
+    "body": "815238",
+    "accent": "D8B76C",
+    "food": "593327",
+    "ticks": 16
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_energy_bar",
+    "kind": "BAR",
+    "body": "815238",
+    "accent": "D8B76C",
+    "food": "593327",
+    "ticks": 16
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_seeds_pack",
+    "kind": "POUCH",
+    "body": "737C46",
+    "accent": "E6D7AB",
+    "food": "CCA36B",
+    "ticks": 16
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_raw_shark_steak",
+    "kind": "MEAT",
+    "body": "CA8580",
+    "accent": "EAC8B0",
+    "food": "BA5C5F",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_cooked_shark_steak",
+    "kind": "MEAT",
+    "body": "AF7048",
+    "accent": "E6BA7C",
+    "food": "7B4A2F",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_raw_tentacle_meat",
+    "kind": "TENTACLE",
+    "body": "B77B8A",
+    "accent": "EBC8BC",
+    "food": "B56E64",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_cooked_tentacle_meat",
+    "kind": "TENTACLE",
+    "body": "9B6857",
+    "accent": "DDA778",
+    "food": "965438",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_water_pack",
+    "kind": "CARTON",
+    "body": "E2DFCA",
+    "accent": "6C9C5A",
+    "food": "E7B65D",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_juice",
+    "kind": "CARTON",
+    "body": "EEE3BC",
+    "accent": "C47C38",
+    "food": "E6AE49",
+    "ticks": 50
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_coffee",
+    "kind": "CUP",
+    "body": "E3D4B3",
+    "accent": "86745B",
+    "food": "68432D",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_sedative",
+    "kind": "TONIC",
+    "body": "A4B8AF",
+    "accent": "885B8F",
+    "food": "9474A7",
+    "ticks": 60
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_antibiotics",
+    "kind": "PILLS",
+    "body": "DED9C4",
+    "accent": "A84E45",
+    "food": "EEE4C7",
+    "ticks": 140
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_painkillers",
+    "kind": "PILLS",
+    "body": "DED9C4",
+    "accent": "A84E45",
+    "food": "EEE4C7",
+    "ticks": 100
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_purification_tablet",
+    "kind": "PILLS",
+    "body": "DED9C4",
+    "accent": "A84E45",
+    "food": "EEE4C7",
+    "ticks": 60
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_vitamin",
+    "kind": "PILLS",
+    "body": "DED9C4",
+    "accent": "A84E45",
+    "food": "EEE4C7",
+    "ticks": 50
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_charcoal_pill",
+    "kind": "PILLS",
+    "body": "B7B4A8",
+    "accent": "515552",
+    "food": "333A37",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_detox_tea",
+    "kind": "CUP",
+    "body": "C4D4B3",
+    "accent": "52856B",
+    "food": "8CA875",
+    "ticks": 50
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_purified_water",
+    "kind": "BOTTLE",
+    "body": "B8D9DF",
+    "accent": "4D829D",
+    "food": "66AAC7",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_medkit",
+    "kind": "MEDKIT",
+    "body": "805B45",
+    "accent": "D9D5BA",
+    "food": "AE4438",
+    "ticks": 80
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_adrenaline",
+    "kind": "SYRINGE",
+    "body": "D4DED8",
+    "accent": "528D7B",
+    "food": "79B8A6",
+    "ticks": 60
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_dried_fruit",
+    "kind": "POUCH",
+    "body": "737C46",
+    "accent": "E6D7AB",
+    "food": "CCA36B",
+    "ticks": 16
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_trail_mix",
+    "kind": "POUCH",
+    "body": "737C46",
+    "accent": "E6D7AB",
+    "food": "CCA36B",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_fresh_vegetables",
+    "kind": "VEGETABLE",
+    "body": "69A04D",
+    "accent": "BFE080",
+    "food": "DE853D",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_band_aid",
+    "kind": "PATCH",
+    "body": "DEBC8D",
+    "accent": "EEE5CB",
+    "food": "C59F73",
+    "ticks": 160
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_bamboo_rice",
+    "kind": "BAMBOO",
+    "body": "68804A",
+    "accent": "BACB73",
+    "food": "EEE1AC",
+    "ticks": 100
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_shimmer_berry",
+    "kind": "BERRY",
+    "body": "6F689F",
+    "accent": "B6DA9B",
+    "food": "A99CE3",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_bagged_dried_fruit",
+    "kind": "POUCH",
+    "body": "737C46",
+    "accent": "E6D7AB",
+    "food": "CCA36B",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_bagged_biscuit",
+    "kind": "POUCH",
+    "body": "737C46",
+    "accent": "E6D7AB",
+    "food": "CCA36B",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_canned_soup",
+    "kind": "CAN",
+    "body": "B0B6A1",
+    "accent": "657B41",
+    "food": "C58C4D",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_sports_drink",
+    "kind": "BOTTLE",
+    "body": "B8D8CB",
+    "accent": "DD8E39",
+    "food": "D9AC43",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_herbal_tea",
+    "kind": "CUP",
+    "body": "BAC69C",
+    "accent": "78975A",
+    "food": "A2AC63",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_blood_bag",
+    "kind": "BLOOD_BAG",
+    "body": "D4D5C2",
+    "accent": "AF4245",
+    "food": "903438",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_anti_pollution_serum",
+    "kind": "SYRINGE",
+    "body": "C0D5C0",
+    "accent": "76A054",
+    "food": "91BC5C",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_thermos",
+    "kind": "THERMOS",
+    "body": "7C9B9E",
+    "accent": "D7DDD4",
+    "food": "B98B4B",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_stew",
+    "kind": "BOWL",
+    "body": "845632",
+    "accent": "D3B37D",
+    "food": "BA813D",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_medicinal_fern",
+    "kind": "HERB",
+    "body": "56844C",
+    "accent": "B6CB7B",
+    "food": "789A55",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_rice_soup",
+    "kind": "BOWL",
+    "body": "845632",
+    "accent": "D3B37D",
+    "food": "BA813D",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_cooked_noodles",
+    "kind": "NOODLES",
+    "body": "EEE2BD",
+    "accent": "BA4D37",
+    "food": "EFCC74",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_doomsday_cake",
+    "kind": "CAKE",
+    "body": "D4965A",
+    "accent": "F5DEC3",
+    "food": "B85654",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_luxury_stew",
+    "kind": "BOWL",
+    "body": "845632",
+    "accent": "D3B37D",
+    "food": "BA813D",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_one_pot_stew",
+    "kind": "BOWL",
+    "body": "845632",
+    "accent": "D3B37D",
+    "food": "BA813D",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_sushi",
+    "kind": "SUSHI",
+    "body": "F1E7CB",
+    "accent": "284C38",
+    "food": "E98F78",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_bone_soup",
+    "kind": "BOWL",
+    "body": "845632",
+    "accent": "D3B37D",
+    "food": "BA813D",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_haiman_meatball",
+    "kind": "MEATBALL",
+    "body": "AE7147",
+    "accent": "DED096",
+    "food": "6B8E46",
+    "ticks": 50
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_catmooncake",
+    "kind": "CAKE",
+    "body": "C68B48",
+    "accent": "E0B675",
+    "food": "875A35",
+    "ticks": 50
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_soothing_tea",
+    "kind": "CUP",
+    "body": "D6C4D7",
+    "accent": "8C6E96",
+    "food": "B493A9",
+    "ticks": 50
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_simple_bandage",
+    "kind": "BANDAGE",
+    "body": "DFD7BE",
+    "accent": "A89B7B",
+    "food": "F4EEDC",
+    "ticks": 160
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_splint",
+    "kind": "SPLINT",
+    "body": "AC8152",
+    "accent": "E3D5B6",
+    "food": "815D38",
+    "ticks": 100
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_medical_box",
+    "kind": "MEDKIT",
+    "body": "D8D7C2",
+    "accent": "74928B",
+    "food": "A3493D",
+    "ticks": 200
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_sanity_pill",
+    "kind": "PILLS",
+    "body": "DED9C4",
+    "accent": "A84E45",
+    "food": "EEE4C7",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_sanity_med",
+    "kind": "TONIC",
+    "body": "A4B8AF",
+    "accent": "885B8F",
+    "food": "9474A7",
+    "ticks": 60
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_mental_fortifier",
+    "kind": "TONIC",
+    "body": "A4B8AF",
+    "accent": "885B8F",
+    "food": "9474A7",
+    "ticks": 100
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_cognitive_booster",
+    "kind": "PILLS",
+    "body": "DED9C4",
+    "accent": "A84E45",
+    "food": "EEE4C7",
+    "ticks": 160
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_anti_infection",
+    "kind": "PILLS",
+    "body": "DED9C4",
+    "accent": "A84E45",
+    "food": "EEE4C7",
+    "ticks": 100
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_health_booster",
+    "kind": "TONIC",
+    "body": "A4B8AF",
+    "accent": "885B8F",
+    "food": "9474A7",
+    "ticks": 100
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_pollution_resistance",
+    "kind": "TONIC",
+    "body": "A4B8AF",
+    "accent": "885B8F",
+    "food": "9474A7",
+    "ticks": 100
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_nutrient_booster",
+    "kind": "TONIC",
+    "body": "A4B8AF",
+    "accent": "885B8F",
+    "food": "9474A7",
+    "ticks": 100
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_omni_tonic",
+    "kind": "TONIC",
+    "body": "A4B8AF",
+    "accent": "885B8F",
+    "food": "9474A7",
+    "ticks": 60
+  },
+  {
+    "id": "sixty_seconds:sixty_seconds_potion_cleanser",
+    "kind": "TONIC",
+    "body": "A4B8AF",
+    "accent": "885B8F",
+    "food": "9474A7",
+    "ticks": 40
+  },
+  {
+    "id": "sixty_seconds:raw_crab_meat",
+    "kind": "MEAT",
+    "body": "BD7861",
+    "accent": "EBC8A3",
+    "food": "A86745",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:cooked_crab_meat",
+    "kind": "MEAT",
+    "body": "BD7861",
+    "accent": "EBC8A3",
+    "food": "A86745",
+    "ticks": 32
+  },
+  {
+    "id": "sixty_seconds:shore_ration",
+    "kind": "POUCH",
+    "body": "737C46",
+    "accent": "E6D7AB",
+    "food": "CCA36B",
+    "ticks": 32
+  }
+]

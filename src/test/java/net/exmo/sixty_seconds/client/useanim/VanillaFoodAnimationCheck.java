@@ -10,12 +10,14 @@ public final class VanillaFoodAnimationCheck {
     private static final class Capture implements UseAnimCanvas {
         int faces;
         AnimPoint hand;
+        AnimFrame vessel;
         public void face(AnimPoint a,AnimPoint b,AnimPoint c,AnimPoint d,int color) {
             for(var p:List.of(a,b,c,d)) if(!Double.isFinite(p.x()+p.y()+p.z())) throw new AssertionError("nonfinite geometry");
             faces++;
         }
         public void texturedFace(AnimPoint a,AnimPoint b,AnimPoint c,AnimPoint d,int color,float u,float v,float w,float h) {}
         public void handPosition(int side,AnimPoint palm,AnimPoint elbow) {if(side==1) hand=palm;}
+        public void vesselPose(AnimFrame frame) {vessel=frame;}
     }
     public static void main(String[] args) {
         SharedConstants.tryDetectVersion();Bootstrap.bootStrap();
@@ -38,6 +40,20 @@ public final class VanillaFoodAnimationCheck {
             // Bowl and berry pickups animate their second hand independently of the holding hand.
             var motion=before.hand.subtract(peak.hand);
             if(spec.group()!=13 && spec.group()!=9) require(motion.dot(motion)>.0025,"stuck eating pose "+spec.itemId());
+            if(spec.group()==17) for(int side:new int[]{-1,1}) {
+                var tilted=new Capture();
+                var drinking=new VanillaFoodAnimation(spec,tilted,HandMesh.skin(false,true,true));
+                drinking.heldSide=side;
+                drinking.render(bite-.03);
+                require(tilted.vessel!=null && tilted.vessel.j().z()>.65,"milk bucket tips away from player");
+            }
+        }
+        for(var spec:VanillaBottleSpec.ALL) for(int side:new int[]{-1,1}) {
+            var tilted=new Capture();
+            var drinking=new VanillaBottleAnimation(spec,tilted,HandMesh.skin(false,true,true));
+            drinking.heldSide=side;
+            drinking.render(1.2);
+            require(tilted.vessel!=null && tilted.vessel.j().z()>.65,"bottle tips away from player "+spec.modelName());
         }
         require(models>=35,"food coverage");
         System.out.println("VanillaFoodAnimationCheck passed: "+models+" bite models, bowls and milk bucket");
