@@ -1,65 +1,221 @@
 {
-  "format": 1,
+  "format": 2,
   "name": "container_harbor",
   "interior": "cargo",
   "facade": "industrial",
   "decks": [
     [
-      -138,
-      -104,
-      138,
-      -54
+      -123,
+      -96,
+      -67,
+      -40
     ],
     [
-      -138,
-      -54,
-      -86,
-      112
+      -55,
+      -113,
+      1,
+      -57
     ],
     [
-      -26,
-      -54,
+      14,
+      -128,
+      70,
+      -62
+    ],
+    [
+      77,
+      -68,
+      133,
+      -2
+    ],
+    [
+      -110,
+      7,
+      -70,
+      53
+    ],
+    [
+      -8,
+      7,
+      32,
+      53
+    ],
+    [
+      94,
+      56,
+      120,
+      76
+    ],
+    [
+      -53,
+      71,
+      3,
+      119
+    ],
+    [
+      -115,
+      33,
+      -105,
+      43
+    ],
+    [
+      105,
+      33,
+      115,
+      43
+    ],
+    [
+      -100,
+      -90,
+      -90,
+      -63
+    ],
+    [
+      -100,
+      -90,
+      -22,
+      -80
+    ],
+    [
+      -31,
+      -89,
+      46,
+      -81
+    ],
+    [
+      38,
+      -99,
+      46,
+      -81
+    ],
+    [
+      -100,
+      -73,
+      -85,
+      -63
+    ],
+    [
+      -95,
+      -73,
+      -85,
+      35
+    ],
+    [
+      -114,
       26,
-      132
+      -86,
+      34
     ],
     [
-      86,
-      -54,
-      138,
-      112
+      -114,
+      26,
+      -106,
+      42
+    ],
+    [
+      -94,
+      26,
+      -86,
+      34
+    ],
+    [
+      -94,
+      26,
+      16,
+      34
+    ],
+    [
+      8,
+      26,
+      16,
+      99
+    ],
+    [
+      -29,
+      91,
+      16,
+      99
+    ],
+    [
+      9,
+      27,
+      15,
+      41
+    ],
+    [
+      9,
+      35,
+      113,
+      41
+    ],
+    [
+      103,
+      34,
+      114,
+      42
+    ],
+    [
+      103,
+      34,
+      111,
+      70
+    ],
+    [
+      106,
+      -39,
+      114,
+      42
+    ],
+    [
+      101,
+      -39,
+      114,
+      -31
+    ],
+    [
+      -5,
+      -128,
+      5,
+      -80
+    ],
+    [
+      -31,
+      -89,
+      4,
+      -81
     ]
   ],
   "landmarks": [
     {
       "form": "containers",
       "args": [
-        -110,
-        0,
+        -90,
+        30,
         3
       ]
     },
     {
       "form": "containers",
       "args": [
-        110,
-        0,
+        12,
+        30,
         3
       ]
     },
     {
       "form": "crane",
       "args": [
-        0,
-        70,
+        100,
+        66,
         32,
         1
       ]
     },
     {
-      "form": "hall",
+      "form": "frame",
       "args": [
-        0,
-        -80,
+        -25,
+        95,
         22,
         18,
         3
@@ -69,51 +225,55 @@
   "buildings": [
     {
       "at": [
-        -110,
-        -80
+        -95,
+        -68
       ],
       "half_size": [
         15,
         15
       ],
       "floors": 3,
-      "interior": "customs"
+      "interior": "customs",
+      "form": "frame"
     },
     {
       "at": [
-        110,
-        -80
+        -27,
+        -85
       ],
       "half_size": [
         15,
         15
       ],
       "floors": 3,
-      "interior": "workshop"
+      "interior": "workshop",
+      "form": "frame"
     },
     {
       "at": [
-        -110,
-        76
+        42,
+        -95
       ],
       "half_size": [
         15,
         20
       ],
       "floors": 2,
-      "interior": "cargo"
+      "interior": "cargo",
+      "form": "frame"
     },
     {
       "at": [
-        110,
-        76
+        105,
+        -35
       ],
       "half_size": [
         15,
         20
       ],
       "floors": 2,
-      "interior": "cargo"
+      "interior": "cargo",
+      "form": "frame"
     }
   ],
   "details": [
@@ -130,12 +290,301 @@
         110,
         38
       ]
+    },
+    {
+      "module": "customs",
+      "at": [
+        -118,
+        -76
+      ],
+      "infill": true
+    },
+    {
+      "module": "workshop",
+      "at": [
+        -118,
+        -61
+      ],
+      "infill": true
+    },
+    {
+      "module": "cargo",
+      "at": [
+        -72,
+        -76
+      ],
+      "infill": true
+    },
+    {
+      "module": "loading_rack",
+      "at": [
+        -72,
+        -61
+      ],
+      "infill": true
+    },
+    {
+      "module": "customs",
+      "at": [
+        -103,
+        -91
+      ],
+      "infill": true
+    },
+    {
+      "module": "workshop",
+      "at": [
+        -88,
+        -91
+      ],
+      "infill": true
+    },
+    {
+      "module": "cargo",
+      "at": [
+        -103,
+        -45
+      ],
+      "infill": true
+    },
+    {
+      "module": "loading_rack",
+      "at": [
+        -88,
+        -45
+      ],
+      "infill": true
+    },
+    {
+      "module": "customs",
+      "at": [
+        -50,
+        -93
+      ],
+      "infill": true
+    },
+    {
+      "module": "workshop",
+      "at": [
+        -50,
+        -78
+      ],
+      "infill": true
+    },
+    {
+      "module": "cargo",
+      "at": [
+        -35,
+        -108
+      ],
+      "infill": true
+    },
+    {
+      "module": "loading_rack",
+      "at": [
+        -20,
+        -108
+      ],
+      "infill": true
+    },
+    {
+      "module": "customs",
+      "at": [
+        -35,
+        -62
+      ],
+      "infill": true
+    },
+    {
+      "module": "workshop",
+      "at": [
+        -20,
+        -62
+      ],
+      "infill": true
+    },
+    {
+      "module": "cargo",
+      "at": [
+        19,
+        -105
+      ],
+      "infill": true
+    },
+    {
+      "module": "loading_rack",
+      "at": [
+        19,
+        -85
+      ],
+      "infill": true
+    },
+    {
+      "module": "customs",
+      "at": [
+        65,
+        -105
+      ],
+      "infill": true
+    },
+    {
+      "module": "workshop",
+      "at": [
+        65,
+        -85
+      ],
+      "infill": true
+    },
+    {
+      "module": "cargo",
+      "at": [
+        34,
+        -123
+      ],
+      "infill": true
+    },
+    {
+      "module": "loading_rack",
+      "at": [
+        49,
+        -123
+      ],
+      "infill": true
+    },
+    {
+      "module": "customs",
+      "at": [
+        34,
+        -67
+      ],
+      "infill": true
+    },
+    {
+      "module": "workshop",
+      "at": [
+        49,
+        -67
+      ],
+      "infill": true
+    },
+    {
+      "module": "cargo",
+      "at": [
+        82,
+        -45
+      ],
+      "infill": true
+    },
+    {
+      "module": "loading_rack",
+      "at": [
+        82,
+        -25
+      ],
+      "infill": true
+    },
+    {
+      "module": "customs",
+      "at": [
+        128,
+        -45
+      ],
+      "infill": true
+    },
+    {
+      "module": "workshop",
+      "at": [
+        128,
+        -25
+      ],
+      "infill": true
+    },
+    {
+      "module": "cargo",
+      "at": [
+        97,
+        -63
+      ],
+      "infill": true
+    },
+    {
+      "module": "loading_rack",
+      "at": [
+        112,
+        -63
+      ],
+      "infill": true
+    },
+    {
+      "module": "customs",
+      "at": [
+        97,
+        -7
+      ],
+      "infill": true
+    },
+    {
+      "module": "workshop",
+      "at": [
+        112,
+        -7
+      ],
+      "infill": true
+    },
+    {
+      "module": "cargo",
+      "at": [
+        -73,
+        -87
+      ],
+      "infill": true
+    },
+    {
+      "module": "loading_rack",
+      "at": [
+        -50,
+        -65
+      ],
+      "infill": true
+    },
+    {
+      "module": "customs",
+      "at": [
+        61,
+        -68
+      ],
+      "infill": true
+    },
+    {
+      "module": "workshop",
+      "at": [
+        83,
+        -10
+      ],
+      "infill": true
+    },
+    {
+      "module": "cargo",
+      "at": [
+        113,
+        65
+      ],
+      "infill": true
+    },
+    {
+      "module": "loading_rack",
+      "at": [
+        127,
+        -10
+      ],
+      "infill": true
     }
   ],
   "materials": {
     "wall": "minecraft:light_gray_concrete",
     "accent": "minecraft:orange_concrete",
-    "glass": "minecraft:cyan_stained_glass"
+    "glass": "minecraft:cyan_stained_glass",
+    "pavement": "minecraft:polished_andesite"
   },
   "wear": [
     {

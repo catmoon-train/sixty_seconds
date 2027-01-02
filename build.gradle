@@ -96,6 +96,31 @@ neoForge {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 
+// A running dev client must not depend on loose JSON files while processResources replaces them.
+def oceanBundleOutput = layout.buildDirectory.dir('generated/oceanBlueprints')
+tasks.register('bundleOceanBlueprints') {
+    def source = file('src/main/resources/data/sixty_seconds')
+    inputs.files(fileTree(source) { include 'island_blueprints/**/*.json', 'megastructures/**/*.json' })
+    outputs.dir(oceanBundleOutput)
+    doLast {
+        def files = fileTree(source) { include 'island_blueprints/**/*.json', 'megastructures/**/*.json' }.files.sort { a,b -> a.path <=> b.path }
+        def target = oceanBundleOutput.get().file('data/sixty_seconds/ocean_blueprints.bin').asFile
+        target.parentFile.mkdirs()
+        target.withDataOutputStream { stream ->
+            stream.writeInt(0x36305342); stream.writeInt(files.size())
+            files.each { resource ->
+                def buffer = new ByteArrayOutputStream()
+                new java.util.zip.GZIPOutputStream(buffer).withCloseable { compressed -> compressed.write(resource.bytes) }
+                byte[] bytes = buffer.toByteArray()
+                stream.writeUTF(source.toPath().relativize(resource.toPath()).toString().replace('\\','/'))
+                stream.writeInt(bytes.length); stream.write(bytes)
+            }
+        }
+    }
+}
+sourceSets.main.resources.srcDir(oceanBundleOutput)
+tasks.named('processResources') { dependsOn 'bundleOceanBlueprints' }
+
 
 // LostCities 本地前置 jar（run/ 目录不入库，CI 上不存在）
 def lostCitiesLocalJar = file("run/mods/lostcities-${lostcities_version}.jar")
@@ -232,6 +257,7 @@ def handoffChecks = [
         checkIslandSupplies: 'island.IslandSuppliesCheck',
         checkVanillaFoodAnimations: 'client.useanim.VanillaFoodAnimationCheck',
         checkConsumableAnimations: 'client.useanim.ConsumableAnimationCheck',
+        checkBottleGeometry: 'client.useanim.BottleGeometryCheck',
         checkVehicles: 'client.render.VehicleModelCheck',
         checkOceanLandscapes: 'island.OceanLandscapeCheck',
         checkOceanExpeditions: 'island.ExpeditionCheck',

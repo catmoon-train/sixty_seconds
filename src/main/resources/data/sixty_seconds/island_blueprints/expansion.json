@@ -1246,5 +1246,313 @@
     "width": 45,
     "depth": 37,
     "height": 20
+  },
+  {
+    "key": "mega/shoulder_tropical",
+    "template": 62100,
+    "kind": "mega_fallback",
+    "types": [
+      "TROPICAL"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_marsh",
+    "template": 62101,
+    "kind": "mega_fallback",
+    "types": [
+      "MARSH"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_volcanic",
+    "template": 62102,
+    "kind": "mega_fallback",
+    "types": [
+      "VOLCANIC"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_coral",
+    "template": 62103,
+    "kind": "mega_fallback",
+    "types": [
+      "CORAL"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_frost",
+    "template": 62104,
+    "kind": "mega_fallback",
+    "types": [
+      "FROST"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_plateau",
+    "template": 62105,
+    "kind": "mega_fallback",
+    "types": [
+      "PLATEAU"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_jungle",
+    "template": 62106,
+    "kind": "mega_fallback",
+    "types": [
+      "JUNGLE"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_barren",
+    "template": 62107,
+    "kind": "mega_fallback",
+    "types": [
+      "BARREN"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_ruins",
+    "template": 62108,
+    "kind": "mega_fallback",
+    "types": [
+      "RUINS"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_quarantine",
+    "template": 62109,
+    "kind": "mega_fallback",
+    "types": [
+      "QUARANTINE"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_oil",
+    "template": 62110,
+    "kind": "mega_fallback",
+    "types": [
+      "OIL"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_military",
+    "template": 62111,
+    "kind": "mega_fallback",
+    "types": [
+      "MILITARY"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_abyss",
+    "template": 62112,
+    "kind": "mega_fallback",
+    "types": [
+      "ABYSS"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_inferno",
+    "template": 62113,
+    "kind": "mega_fallback",
+    "types": [
+      "INFERNO"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_forsaken",
+    "template": 62114,
+    "kind": "mega_fallback",
+    "types": [
+      "FORSAKEN"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_crystal",
+    "template": 62115,
+    "kind": "mega_fallback",
+    "types": [
+      "CRYSTAL"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_swamp",
+    "template": 62116,
+    "kind": "mega_fallback",
+    "types": [
+      "SWAMP"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_mesa",
+    "template": 62117,
+    "kind": "mega_fallback",
+    "types": [
+      "MESA"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_ashen",
+    "template": 62118,
+    "kind": "mega_fallback",
+    "types": [
+      "ASHEN"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_sculk",
+    "template": 62119,
+    "kind": "mega_fallback",
+    "types": [
+      "SCULK"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_diamond",
+    "template": 62121,
+    "kind": "mega_fallback",
+    "types": [
+      "DIAMOND"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_salt_dock",
+    "template": 62122,
+    "kind": "mega_fallback",
+    "types": [
+      "SALT_DOCK"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_reclaimed_farm",
+    "template": 62123,
+    "kind": "mega_fallback",
+    "types": [
+      "RECLAIMED_FARM"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_wind_farm",
+    "template": 62124,
+    "kind": "mega_fallback",
+    "types": [
+      "WIND_FARM"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_quarantine_ship",
+    "template": 62125,
+    "kind": "mega_fallback",
+    "types": [
+      "QUARANTINE_SHIP"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_nuclear",
+    "template": 62126,
+    "kind": "mega_fallback",
+    "types": [
+      "NUCLEAR"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_sunken_city",
+    "template": 62127,
+    "kind": "mega_fallback",
+    "types": [
+      "SUNKEN_CITY"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
+  },
+  {
+    "key": "mega/shoulder_flesh_mountain",
+    "template": 62128,
+    "kind": "mega_fallback",
+    "types": [
+      "FLESH_MOUNTAIN"
+    ],
+    "width": 153,
+    "depth": 123,
+    "height": 57
   }
 ]

@@ -1,0 +1,322 @@
+{
+  "format": 1,
+  "name": "abyss_lab",
+  "interior": "lab",
+  "facade": "sealed",
+  "decks": [
+    [
+      -160,
+      -108,
+      -72,
+      108
+    ],
+    [
+      72,
+      -108,
+      160,
+      108
+    ],
+    [
+      -72,
+      -24,
+      72,
+      24
+    ],
+    [
+      -38,
+      -144,
+      38,
+      -84
+    ],
+    [
+      -38,
+      84,
+      38,
+      144
+    ]
+  ],
+  "landmarks": [
+    {
+      "form": "dome",
+      "args": [
+        -116,
+        0,
+        34,
+        25
+      ]
+    },
+    {
+      "form": "dome",
+      "args": [
+        116,
+        0,
+        34,
+        25
+      ]
+    },
+    {
+      "form": "pipe",
+      "args": [
+        -116,
+        116,
+        0,
+        8
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        0,
+        -114,
+        26,
+        24,
+        6
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "at": [
+        -116,
+        -72
+      ],
+      "half_size": [
+        30,
+        22
+      ],
+      "floors": 5,
+      "interior": "aquarium_lab"
+    },
+    {
+      "at": [
+        116,
+        -72
+      ],
+      "half_size": [
+        30,
+        22
+      ],
+      "floors": 5,
+      "interior": "lab"
+    },
+    {
+      "at": [
+        -116,
+        72
+      ],
+      "half_size": [
+        30,
+        22
+      ],
+      "floors": 5,
+      "interior": "server_room"
+    },
+    {
+      "at": [
+        116,
+        72
+      ],
+      "half_size": [
+        30,
+        22
+      ],
+      "floors": 5,
+      "interior": "ward"
+    },
+    {
+      "at": [
+        0,
+        114
+      ],
+      "half_size": [
+        26,
+        20
+      ],
+      "floors": 5,
+      "interior": "command"
+    }
+  ],
+  "details": [
+    {
+      "module": "instrument_skid",
+      "at": [
+        -52,
+        0
+      ]
+    },
+    {
+      "module": "security_gate",
+      "at": [
+        52,
+        0
+      ]
+    }
+  ],
+  "materials": {
+    "wall": "minecraft:light_gray_concrete",
+    "accent": "minecraft:blue_concrete",
+    "glass": "minecraft:cyan_stained_glass"
+  },
+  "wear": [
+    {
+      "at": [
+        -86,
+        1,
+        -52
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -86,
+        2,
+        -52
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -86,
+        3,
+        -53
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -86,
+        4,
+        -53
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        146,
+        1,
+        -52
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        146,
+        2,
+        -52
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        146,
+        3,
+        -53
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        146,
+        4,
+        -53
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -86,
+        1,
+        92
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -86,
+        2,
+        92
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -86,
+        3,
+        91
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -86,
+        4,
+        91
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        146,
+        1,
+        92
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        146,
+        2,
+        92
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        146,
+        3,
+        91
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        146,
+        4,
+        91
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        26,
+        1,
+        132
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        26,
+        2,
+        132
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        26,
+        3,
+        131
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        26,
+        4,
+        131
+      ],
+      "block": "minecraft:air"
+    }
+  ]
+}

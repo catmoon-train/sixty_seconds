@@ -17,17 +17,21 @@ import java.util.*;
 final class MegastructureBlueprints {
     private MegastructureBlueprints() {}
     record Feature(String form,int[] args) {}
-    record Building(int x,int z,int rx,int rz,int floors,String room) {}
+    record Building(int x,int z,int rx,int rz,int floors,String room,String form) {}
     record Detail(String module,int x,int z) {}
     record Wear(int x,int y,int z,String block) {}
     record Blueprint(List<int[]> decks,List<Feature> features,List<Building> buildings,List<Detail> details,List<Wear> wear,
-                     String room,String facade,String wall,String accent,String glass) {}
+                     String room,String facade,String wall,String accent,String glass,String pavement) {}
     record Voxel(int x,int y,int z,BlockState state,boolean stock) {}
     private static final Map<MegastructureKind,Blueprint> PLANS=new EnumMap<>(MegastructureKind.class);
+    private static final Map<MegastructureKind,Blueprint> LEGACY_PLANS=new EnumMap<>(MegastructureKind.class);
     private static final Map<String,List<Voxel>> ROOMS=new HashMap<>();
     static synchronized Blueprint load(MegastructureKind kind) {
-        return PLANS.computeIfAbsent(kind,k->{
-            var json=read(k.key()+".json");
+        return load(kind,13);
+    }
+    static synchronized Blueprint load(MegastructureKind kind,int version) {
+        return (version>=13?PLANS:LEGACY_PLANS).computeIfAbsent(kind,k->{
+            var json=read((version>=13?"":"legacy_v12/")+k.key()+".json");
             var decks=new ArrayList<int[]>();for(var e:json.getAsJsonArray("decks")) {
                 int[] r=ints(e.getAsJsonArray());if(r.length!=4||r[0]>r[2]||r[1]>r[3])throw new IllegalArgumentException("Invalid megastructure deck "+k);
                 decks.add(r);
@@ -38,7 +42,7 @@ final class MegastructureBlueprints {
             var buildings=new ArrayList<Building>();for(var e:json.getAsJsonArray("buildings")) {
                 var a=e.getAsJsonObject();var at=ints(a.getAsJsonArray("at"));var size=ints(a.getAsJsonArray("half_size"));
                 int floors=a.get("floors").getAsInt();if(at.length!=2||size.length!=2||floors<1||floors>9)throw new IllegalArgumentException("Invalid authored building "+k);
-                buildings.add(new Building(at[0],at[1],size[0],size[1],floors,a.get("interior").getAsString()));
+                buildings.add(new Building(at[0],at[1],size[0],size[1],floors,a.get("interior").getAsString(),a.has("form")?a.get("form").getAsString():"hall"));
             }
             var details=new ArrayList<Detail>();for(var e:json.getAsJsonArray("details")) {
                 var a=e.getAsJsonObject();var at=ints(a.getAsJsonArray("at"));details.add(new Detail(a.get("module").getAsString(),at[0],at[1]));
@@ -48,7 +52,8 @@ final class MegastructureBlueprints {
             }
             var materials=json.getAsJsonObject("materials");
             return new Blueprint(List.copyOf(decks),List.copyOf(features),List.copyOf(buildings),List.copyOf(details),List.copyOf(wear),
-                    json.get("interior").getAsString(),json.get("facade").getAsString(),materials.get("wall").getAsString(),materials.get("accent").getAsString(),materials.get("glass").getAsString());
+                    json.get("interior").getAsString(),json.get("facade").getAsString(),materials.get("wall").getAsString(),materials.get("accent").getAsString(),materials.get("glass").getAsString(),
+                    materials.has("pavement")?materials.get("pavement").getAsString():"minecraft:light_gray_concrete");
         });
     }
     static synchronized List<Voxel> room(String key) {
@@ -71,11 +76,7 @@ final class MegastructureBlueprints {
         });
     }
     private static JsonObject read(String file) {
-        String path="/data/sixty_seconds/megastructures/"+file;
-        try(var input=MegastructureBlueprints.class.getResourceAsStream(path)) {
-            if(input==null)throw new IllegalStateException("Missing megastructure blueprint "+path);
-            return JsonParser.parseReader(new InputStreamReader(input,StandardCharsets.UTF_8)).getAsJsonObject();
-        } catch(IOException e) {throw new IllegalStateException(path,e);}
+        return OceanBlueprintResources.object("megastructures/"+file);
     }
     private static int[] ints(JsonArray array) {int[] out=new int[array.size()];for(int i=0;i<out.length;i++)out[i]=array.get(i).getAsInt();return out;}
     static BlockState state(String encoded) {

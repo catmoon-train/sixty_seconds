@@ -1,38 +1,314 @@
 {
-  "format": 1,
+  "format": 2,
   "name": "rescue_hub",
   "interior": "command",
   "facade": "civic",
   "decks": [
     [
-      -105,
-      -105,
+      -154,
+      -89,
+      -96,
+      -31
+    ],
+    [
+      -129,
+      -9,
+      -71,
+      49
+    ],
+    [
+      -59,
+      61,
+      -1,
+      119
+    ],
+    [
+      6,
+      56,
+      64,
+      114
+    ],
+    [
+      79,
+      37,
+      141,
+      93
+    ],
+    [
+      -20,
+      -49,
+      20,
+      -49
+    ],
+    [
+      -21,
+      -48,
+      21,
+      -48
+    ],
+    [
+      -22,
+      -47,
+      22,
+      -47
+    ],
+    [
+      -23,
+      -46,
+      23,
+      -46
+    ],
+    [
+      -24,
+      -45,
+      24,
+      -45
+    ],
+    [
+      -25,
+      -44,
+      25,
+      -44
+    ],
+    [
+      -26,
+      -43,
+      26,
+      -43
+    ],
+    [
+      -27,
+      -42,
+      27,
+      -42
+    ],
+    [
+      -28,
+      -41,
+      28,
+      -41
+    ],
+    [
+      -29,
+      -40,
+      29,
+      0
+    ],
+    [
+      -28,
+      1,
+      28,
+      1
+    ],
+    [
+      -27,
+      2,
+      27,
+      2
+    ],
+    [
+      -26,
+      3,
+      26,
+      3
+    ],
+    [
+      -25,
+      4,
+      25,
+      4
+    ],
+    [
+      -24,
+      5,
+      24,
+      5
+    ],
+    [
+      -23,
+      6,
+      23,
+      6
+    ],
+    [
+      -22,
+      7,
+      22,
+      7
+    ],
+    [
+      -21,
+      8,
+      21,
+      8
+    ],
+    [
+      -20,
+      9,
+      20,
+      9
+    ],
+    [
+      59,
+      -82,
+      111,
+      -38
+    ],
+    [
+      -138,
+      60,
+      -122,
+      80
+    ],
+    [
+      109,
+      0,
+      135,
+      20
+    ],
+    [
+      -85,
+      33,
+      -75,
+      43
+    ],
+    [
+      75,
+      33,
+      85,
+      43
+    ],
+    [
+      -128,
+      -63,
+      -122,
+      23
+    ],
+    [
+      -128,
+      17,
+      -97,
+      23
+    ],
+    [
+      -103,
+      17,
+      -97,
+      41
+    ],
+    [
+      -103,
+      35,
+      -77,
+      41
+    ],
+    [
+      -104,
+      16,
+      -96,
+      74
+    ],
+    [
+      -134,
+      66,
+      -96,
+      74
+    ],
+    [
+      -84,
+      34,
+      -26,
+      42
+    ],
+    [
+      -34,
+      34,
+      -26,
+      94
+    ],
+    [
+      -34,
+      81,
+      -26,
+      94
+    ],
+    [
+      -34,
+      81,
+      39,
+      89
+    ],
+    [
+      32,
+      82,
+      83,
+      88
+    ],
+    [
+      77,
+      35,
+      83,
+      88
+    ],
+    [
+      76,
+      34,
+      114,
+      42
+    ],
+    [
+      106,
+      34,
+      114,
+      69
+    ],
+    [
       105,
-      -55
+      60,
+      127,
+      70
     ],
     [
-      -105,
-      55,
-      105,
-      105
+      117,
+      5,
+      127,
+      70
     ],
     [
-      -105,
-      -55,
-      -55,
-      55
+      77,
+      35,
+      88,
+      41
     ],
     [
-      55,
-      -55,
-      105,
-      55
+      82,
+      -63,
+      88,
+      41
     ],
     [
-      -30,
-      -30,
-      30,
-      30
+      81,
+      -64,
+      89,
+      -16
+    ],
+    [
+      -4,
+      -24,
+      89,
+      -16
+    ],
+    [
+      -5,
+      -89,
+      5,
+      -15
+    ],
+    [
+      -4,
+      -24,
+      4,
+      -16
     ]
   ],
   "landmarks": [
@@ -40,15 +316,15 @@
       "form": "helipad",
       "args": [
         0,
-        0,
+        -20,
         24
       ]
     },
     {
-      "form": "hall",
+      "form": "gable",
       "args": [
-        0,
-        -80,
+        85,
+        -60,
         20,
         16,
         3
@@ -57,16 +333,16 @@
     {
       "form": "mast",
       "args": [
-        -80,
-        0,
+        -130,
+        70,
         35
       ]
     },
     {
       "form": "crane",
       "args": [
-        80,
-        0,
+        115,
+        10,
         27,
         1
       ]
@@ -75,63 +351,68 @@
   "buildings": [
     {
       "at": [
-        -80,
-        -80
+        -125,
+        -60
       ],
       "half_size": [
         16,
         16
       ],
       "floors": 3,
-      "interior": "ward"
+      "interior": "ward",
+      "form": "hangar"
     },
     {
       "at": [
-        80,
-        -80
+        -100,
+        20
       ],
       "half_size": [
         16,
         16
       ],
       "floors": 3,
-      "interior": "command"
+      "interior": "command",
+      "form": "gable"
     },
     {
       "at": [
-        -80,
-        80
+        -30,
+        90
       ],
       "half_size": [
         16,
         16
       ],
       "floors": 2,
-      "interior": "bunks"
+      "interior": "bunks",
+      "form": "hangar"
     },
     {
       "at": [
-        80,
-        80
+        35,
+        85
       ],
       "half_size": [
         16,
         16
       ],
       "floors": 2,
-      "interior": "workshop"
+      "interior": "workshop",
+      "form": "hangar"
     },
     {
       "at": [
-        0,
-        80
+        110,
+        65
       ],
       "half_size": [
         18,
         15
       ],
       "floors": 2,
-      "interior": "cargo"
+      "interior": "cargo",
+      "form": "gable"
     }
   ],
   "details": [
@@ -148,12 +429,325 @@
         80,
         38
       ]
+    },
+    {
+      "module": "bunks",
+      "at": [
+        -149,
+        -68
+      ],
+      "infill": true
+    },
+    {
+      "module": "mechanical_skid",
+      "at": [
+        -149,
+        -52
+      ],
+      "infill": true
+    },
+    {
+      "module": "triage",
+      "at": [
+        -101,
+        -68
+      ],
+      "infill": true
+    },
+    {
+      "module": "cargo",
+      "at": [
+        -101,
+        -52
+      ],
+      "infill": true
+    },
+    {
+      "module": "bunks",
+      "at": [
+        -133,
+        -84
+      ],
+      "infill": true
+    },
+    {
+      "module": "mechanical_skid",
+      "at": [
+        -117,
+        -84
+      ],
+      "infill": true
+    },
+    {
+      "module": "triage",
+      "at": [
+        -133,
+        -36
+      ],
+      "infill": true
+    },
+    {
+      "module": "cargo",
+      "at": [
+        -117,
+        -36
+      ],
+      "infill": true
+    },
+    {
+      "module": "bunks",
+      "at": [
+        -124,
+        12
+      ],
+      "infill": true
+    },
+    {
+      "module": "mechanical_skid",
+      "at": [
+        -124,
+        28
+      ],
+      "infill": true
+    },
+    {
+      "module": "triage",
+      "at": [
+        -76,
+        12
+      ],
+      "infill": true
+    },
+    {
+      "module": "cargo",
+      "at": [
+        -76,
+        28
+      ],
+      "infill": true
+    },
+    {
+      "module": "bunks",
+      "at": [
+        -108,
+        44
+      ],
+      "infill": true
+    },
+    {
+      "module": "mechanical_skid",
+      "at": [
+        -92,
+        44
+      ],
+      "infill": true
+    },
+    {
+      "module": "triage",
+      "at": [
+        -54,
+        82
+      ],
+      "infill": true
+    },
+    {
+      "module": "cargo",
+      "at": [
+        -54,
+        98
+      ],
+      "infill": true
+    },
+    {
+      "module": "bunks",
+      "at": [
+        -38,
+        66
+      ],
+      "infill": true
+    },
+    {
+      "module": "mechanical_skid",
+      "at": [
+        -22,
+        66
+      ],
+      "infill": true
+    },
+    {
+      "module": "triage",
+      "at": [
+        -38,
+        114
+      ],
+      "infill": true
+    },
+    {
+      "module": "cargo",
+      "at": [
+        -22,
+        114
+      ],
+      "infill": true
+    },
+    {
+      "module": "bunks",
+      "at": [
+        11,
+        77
+      ],
+      "infill": true
+    },
+    {
+      "module": "mechanical_skid",
+      "at": [
+        11,
+        93
+      ],
+      "infill": true
+    },
+    {
+      "module": "triage",
+      "at": [
+        59,
+        77
+      ],
+      "infill": true
+    },
+    {
+      "module": "cargo",
+      "at": [
+        59,
+        93
+      ],
+      "infill": true
+    },
+    {
+      "module": "bunks",
+      "at": [
+        27,
+        61
+      ],
+      "infill": true
+    },
+    {
+      "module": "mechanical_skid",
+      "at": [
+        43,
+        61
+      ],
+      "infill": true
+    },
+    {
+      "module": "triage",
+      "at": [
+        27,
+        109
+      ],
+      "infill": true
+    },
+    {
+      "module": "cargo",
+      "at": [
+        43,
+        109
+      ],
+      "infill": true
+    },
+    {
+      "module": "bunks",
+      "at": [
+        84,
+        57
+      ],
+      "infill": true
+    },
+    {
+      "module": "mechanical_skid",
+      "at": [
+        84,
+        72
+      ],
+      "infill": true
+    },
+    {
+      "module": "triage",
+      "at": [
+        136,
+        57
+      ],
+      "infill": true
+    },
+    {
+      "module": "cargo",
+      "at": [
+        136,
+        72
+      ],
+      "infill": true
+    },
+    {
+      "module": "bunks",
+      "at": [
+        101,
+        42
+      ],
+      "infill": true
+    },
+    {
+      "module": "mechanical_skid",
+      "at": [
+        119,
+        42
+      ],
+      "infill": true
+    },
+    {
+      "module": "triage",
+      "at": [
+        101,
+        88
+      ],
+      "infill": true
+    },
+    {
+      "module": "cargo",
+      "at": [
+        119,
+        88
+      ],
+      "infill": true
+    },
+    {
+      "module": "bunks",
+      "at": [
+        -148,
+        -37
+      ],
+      "infill": true
+    },
+    {
+      "module": "mechanical_skid",
+      "at": [
+        17,
+        61
+      ],
+      "infill": true
+    },
+    {
+      "module": "triage",
+      "at": [
+        59,
+        63
+      ],
+      "infill": true
     }
   ],
   "materials": {
     "wall": "minecraft:white_concrete",
     "accent": "minecraft:red_concrete",
-    "glass": "minecraft:cyan_stained_glass"
+    "glass": "minecraft:cyan_stained_glass",
+    "pavement": "minecraft:andesite"
   },
   "wear": [
     {

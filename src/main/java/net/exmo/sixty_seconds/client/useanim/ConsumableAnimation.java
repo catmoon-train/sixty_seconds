@@ -409,9 +409,8 @@ public final class ConsumableAnimation extends ConsumableGeometry {
 
 
     private void neck(AnimFrame f, double y, double w, int color) {
-        band(f, y - .18, y + .02, w, w, w, w, color);
-        band(f, y + .02, y + .04, w, w, w * .70, w * .70, shade(color, 1.15));
-        band(f, y + .04, y - .16, w * .70, w * .70, w * .70, w * .70, DARK);
+        band(f, y - .15, y + .02, w, w, w, w, color);
+        recessedMouth(f, y + .04, y - .16, w, w * .70, shade(color, 1.15), DARK);
         for (int i = 0; i < 2; i++) band(f, y - .13 + i * .07, y - .10 + i * .07,
                 w * 1.08, w * 1.08, w * 1.08, w * 1.08, shade(color, .76));
     }

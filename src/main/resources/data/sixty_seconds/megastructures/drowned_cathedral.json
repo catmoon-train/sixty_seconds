@@ -1,31 +1,505 @@
 {
-  "format": 1,
+  "format": 2,
   "name": "drowned_cathedral",
   "interior": "sanctuary",
   "facade": "gothic",
   "decks": [
     [
-      -46,
-      -160,
-      46,
-      160
+      -122,
+      -92,
+      -68,
+      -92
     ],
     [
-      -132,
+      -125,
+      -91,
+      -65,
+      -89
+    ],
+    [
+      -128,
+      -88,
       -62,
-      132,
-      10
+      -86
     ],
     [
-      -110,
-      66,
+      -131,
+      -85,
+      -59,
+      -25
+    ],
+    [
+      -128,
+      -24,
+      -62,
+      -22
+    ],
+    [
+      -125,
+      -21,
+      -65,
+      -19
+    ],
+    [
+      -122,
+      -18,
+      -68,
+      -18
+    ],
+    [
+      63,
+      -32,
+      117,
+      -32
+    ],
+    [
+      60,
+      -31,
+      120,
+      -29
+    ],
+    [
+      57,
+      -28,
+      123,
+      -26
+    ],
+    [
+      54,
+      -25,
+      126,
+      35
+    ],
+    [
+      57,
+      36,
+      123,
+      38
+    ],
+    [
+      60,
+      39,
+      120,
+      41
+    ],
+    [
+      63,
+      42,
+      117,
+      42
+    ],
+    [
+      -81,
+      85,
+      -29,
+      85
+    ],
+    [
+      -84,
+      86,
+      -26,
+      88
+    ],
+    [
+      -87,
+      89,
+      -23,
+      91
+    ],
+    [
+      -90,
+      92,
+      -20,
+      138
+    ],
+    [
+      -87,
+      139,
+      -23,
+      141
+    ],
+    [
+      -84,
+      142,
+      -26,
+      144
+    ],
+    [
+      -81,
+      145,
+      -29,
+      145
+    ],
+    [
+      49,
+      90,
+      101,
+      90
+    ],
+    [
+      46,
+      91,
+      104,
+      93
+    ],
+    [
+      43,
+      94,
+      107,
+      96
+    ],
+    [
+      40,
+      97,
       110,
-      118
+      143
+    ],
+    [
+      43,
+      144,
+      107,
+      146
+    ],
+    [
+      46,
+      147,
+      104,
+      149
+    ],
+    [
+      49,
+      150,
+      101,
+      150
+    ],
+    [
+      -26,
+      146,
+      26,
+      146
+    ],
+    [
+      -29,
+      147,
+      29,
+      149
+    ],
+    [
+      -32,
+      150,
+      32,
+      152
+    ],
+    [
+      -35,
+      153,
+      35,
+      207
+    ],
+    [
+      -32,
+      208,
+      32,
+      210
+    ],
+    [
+      -29,
+      211,
+      29,
+      213
+    ],
+    [
+      -26,
+      214,
+      26,
+      214
+    ],
+    [
+      -29,
+      -78,
+      29,
+      -78
+    ],
+    [
+      -32,
+      -77,
+      32,
+      -75
+    ],
+    [
+      -35,
+      -74,
+      35,
+      -72
+    ],
+    [
+      -38,
+      -71,
+      38,
+      71
+    ],
+    [
+      -35,
+      72,
+      35,
+      74
+    ],
+    [
+      -32,
+      75,
+      32,
+      77
+    ],
+    [
+      -29,
+      78,
+      29,
+      78
+    ],
+    [
+      -33,
+      -154,
+      -13,
+      -154
+    ],
+    [
+      -36,
+      -153,
+      -10,
+      -151
+    ],
+    [
+      -39,
+      -150,
+      -7,
+      -148
+    ],
+    [
+      -42,
+      -147,
+      -4,
+      -109
+    ],
+    [
+      -39,
+      -108,
+      -7,
+      -106
+    ],
+    [
+      -36,
+      -105,
+      -10,
+      -103
+    ],
+    [
+      -33,
+      -102,
+      -13,
+      -102
+    ],
+    [
+      13,
+      -154,
+      33,
+      -154
+    ],
+    [
+      10,
+      -153,
+      36,
+      -151
+    ],
+    [
+      7,
+      -150,
+      39,
+      -148
+    ],
+    [
+      4,
+      -147,
+      42,
+      -109
+    ],
+    [
+      7,
+      -108,
+      39,
+      -106
+    ],
+    [
+      10,
+      -105,
+      36,
+      -103
+    ],
+    [
+      13,
+      -102,
+      33,
+      -102
+    ],
+    [
+      -63,
+      -33,
+      -61,
+      -30
+    ],
+    [
+      -64,
+      -29,
+      -60,
+      -27
+    ],
+    [
+      -63,
+      -26,
+      -61,
+      -23
+    ],
+    [
+      61,
+      -33,
+      63,
+      -30
+    ],
+    [
+      60,
+      -29,
+      64,
+      -27
+    ],
+    [
+      61,
+      -26,
+      63,
+      -23
+    ],
+    [
+      -100,
+      -60,
+      -90,
+      -23
+    ],
+    [
+      -100,
+      -33,
+      -57,
+      -23
+    ],
+    [
+      -66,
+      -32,
+      4,
+      -24
+    ],
+    [
+      -4,
+      -32,
+      4,
+      4
+    ],
+    [
+      -5,
+      -5,
+      67,
+      5
+    ],
+    [
+      57,
+      -33,
+      67,
+      5
+    ],
+    [
+      58,
+      -32,
+      94,
+      -24
+    ],
+    [
+      86,
+      -32,
+      94,
+      9
+    ],
+    [
+      71,
+      1,
+      94,
+      9
+    ],
+    [
+      71,
+      1,
+      79,
+      124
+    ],
+    [
+      70,
+      110,
+      80,
+      125
+    ],
+    [
+      -60,
+      110,
+      80,
+      120
+    ],
+    [
+      -58,
+      112,
+      -52,
+      183
+    ],
+    [
+      -58,
+      177,
+      3,
+      183
+    ],
+    [
+      -67,
+      -133,
+      -57,
+      -23
+    ],
+    [
+      -67,
+      -133,
+      -18,
+      -123
+    ],
+    [
+      -27,
+      -132,
+      27,
+      -124
+    ],
+    [
+      19,
+      -132,
+      27,
+      -124
+    ],
+    [
+      -5,
+      -154,
+      5,
+      -123
+    ],
+    [
+      -27,
+      -132,
+      4,
+      -124
     ]
   ],
   "landmarks": [
     {
-      "form": "hall",
+      "form": "basilica",
       "args": [
         0,
         0,
@@ -35,7 +509,7 @@
       ]
     },
     {
-      "form": "hall",
+      "form": "arcade",
       "args": [
         -23,
         -128,
@@ -53,7 +527,7 @@
       ]
     },
     {
-      "form": "hall",
+      "form": "arcade",
       "args": [
         23,
         -128,
@@ -82,63 +556,68 @@
   "buildings": [
     {
       "at": [
-        -94,
-        -28
+        -95,
+        -55
       ],
       "half_size": [
         23,
         24
       ],
       "floors": 4,
-      "interior": "archive"
+      "interior": "archive",
+      "form": "basilica"
     },
     {
       "at": [
-        94,
-        -28
+        90,
+        5
       ],
       "half_size": [
         23,
         24
       ],
       "floors": 4,
-      "interior": "sanctuary"
+      "interior": "sanctuary",
+      "form": "arcade"
     },
     {
       "at": [
-        -76,
-        91
+        -55,
+        115
       ],
       "half_size": [
         22,
         17
       ],
       "floors": 4,
-      "interior": "bunks"
+      "interior": "bunks",
+      "form": "basilica"
     },
     {
       "at": [
-        76,
-        91
+        75,
+        120
       ],
       "half_size": [
         22,
         17
       ],
       "floors": 4,
-      "interior": "restoration"
+      "interior": "restoration",
+      "form": "basilica"
     },
     {
       "at": [
         0,
-        122
+        180
       ],
       "half_size": [
         22,
         21
       ],
       "floors": 4,
-      "interior": "sanctuary"
+      "interior": "sanctuary",
+      "form": "arcade"
     }
   ],
   "details": [
@@ -155,12 +634,349 @@
         62,
         -28
       ]
+    },
+    {
+      "module": "book_cart",
+      "at": [
+        -126,
+        -67
+      ],
+      "infill": true
+    },
+    {
+      "module": "sanctuary",
+      "at": [
+        -126,
+        -43
+      ],
+      "infill": true
+    },
+    {
+      "module": "memorial",
+      "at": [
+        -64,
+        -67
+      ],
+      "infill": true
+    },
+    {
+      "module": "book_cart",
+      "at": [
+        -64,
+        -43
+      ],
+      "infill": true
+    },
+    {
+      "module": "sanctuary",
+      "at": [
+        -107,
+        -87
+      ],
+      "infill": true
+    },
+    {
+      "module": "memorial",
+      "at": [
+        -84,
+        -87
+      ],
+      "infill": true
+    },
+    {
+      "module": "book_cart",
+      "at": [
+        -107,
+        -23
+      ],
+      "infill": true
+    },
+    {
+      "module": "sanctuary",
+      "at": [
+        -84,
+        -23
+      ],
+      "infill": true
+    },
+    {
+      "module": "memorial",
+      "at": [
+        59,
+        -7
+      ],
+      "infill": true
+    },
+    {
+      "module": "book_cart",
+      "at": [
+        59,
+        17
+      ],
+      "infill": true
+    },
+    {
+      "module": "sanctuary",
+      "at": [
+        121,
+        -7
+      ],
+      "infill": true
+    },
+    {
+      "module": "memorial",
+      "at": [
+        121,
+        17
+      ],
+      "infill": true
+    },
+    {
+      "module": "book_cart",
+      "at": [
+        78,
+        -27
+      ],
+      "infill": true
+    },
+    {
+      "module": "sanctuary",
+      "at": [
+        101,
+        -27
+      ],
+      "infill": true
+    },
+    {
+      "module": "memorial",
+      "at": [
+        78,
+        37
+      ],
+      "infill": true
+    },
+    {
+      "module": "book_cart",
+      "at": [
+        101,
+        37
+      ],
+      "infill": true
+    },
+    {
+      "module": "sanctuary",
+      "at": [
+        -85,
+        106
+      ],
+      "infill": true
+    },
+    {
+      "module": "memorial",
+      "at": [
+        -85,
+        123
+      ],
+      "infill": true
+    },
+    {
+      "module": "book_cart",
+      "at": [
+        -25,
+        106
+      ],
+      "infill": true
+    },
+    {
+      "module": "sanctuary",
+      "at": [
+        -25,
+        123
+      ],
+      "infill": true
+    },
+    {
+      "module": "memorial",
+      "at": [
+        -66,
+        90
+      ],
+      "infill": true
+    },
+    {
+      "module": "book_cart",
+      "at": [
+        -44,
+        90
+      ],
+      "infill": true
+    },
+    {
+      "module": "sanctuary",
+      "at": [
+        -66,
+        140
+      ],
+      "infill": true
+    },
+    {
+      "module": "memorial",
+      "at": [
+        -44,
+        140
+      ],
+      "infill": true
+    },
+    {
+      "module": "book_cart",
+      "at": [
+        45,
+        111
+      ],
+      "infill": true
+    },
+    {
+      "module": "sanctuary",
+      "at": [
+        45,
+        128
+      ],
+      "infill": true
+    },
+    {
+      "module": "memorial",
+      "at": [
+        105,
+        111
+      ],
+      "infill": true
+    },
+    {
+      "module": "book_cart",
+      "at": [
+        105,
+        128
+      ],
+      "infill": true
+    },
+    {
+      "module": "sanctuary",
+      "at": [
+        64,
+        95
+      ],
+      "infill": true
+    },
+    {
+      "module": "memorial",
+      "at": [
+        86,
+        95
+      ],
+      "infill": true
+    },
+    {
+      "module": "book_cart",
+      "at": [
+        64,
+        145
+      ],
+      "infill": true
+    },
+    {
+      "module": "sanctuary",
+      "at": [
+        86,
+        145
+      ],
+      "infill": true
+    },
+    {
+      "module": "memorial",
+      "at": [
+        -30,
+        169
+      ],
+      "infill": true
+    },
+    {
+      "module": "book_cart",
+      "at": [
+        -30,
+        190
+      ],
+      "infill": true
+    },
+    {
+      "module": "sanctuary",
+      "at": [
+        30,
+        169
+      ],
+      "infill": true
+    },
+    {
+      "module": "memorial",
+      "at": [
+        30,
+        190
+      ],
+      "infill": true
+    },
+    {
+      "module": "book_cart",
+      "at": [
+        -11,
+        151
+      ],
+      "infill": true
+    },
+    {
+      "module": "sanctuary",
+      "at": [
+        11,
+        151
+      ],
+      "infill": true
+    },
+    {
+      "module": "memorial",
+      "at": [
+        -11,
+        209
+      ],
+      "infill": true
+    },
+    {
+      "module": "book_cart",
+      "at": [
+        11,
+        209
+      ],
+      "infill": true
+    },
+    {
+      "module": "sanctuary",
+      "at": [
+        -14,
+        115
+      ],
+      "infill": true
+    },
+    {
+      "module": "memorial",
+      "at": [
+        20,
+        115
+      ],
+      "infill": true
     }
   ],
   "materials": {
     "wall": "minecraft:stone_bricks",
     "accent": "minecraft:oxidized_copper",
-    "glass": "minecraft:cyan_stained_glass"
+    "glass": "minecraft:cyan_stained_glass",
+    "pavement": "minecraft:deepslate_tiles"
   },
   "wear": [
     {

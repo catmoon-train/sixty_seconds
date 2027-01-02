@@ -21,7 +21,7 @@ public final class SixtySecondsOceanWorldGen {
     }
 
     /** Current island generation rules; old terrain layouts are no longer maintained. */
-    public static final int CURRENT_VERSION = 12;
+    public static final int CURRENT_VERSION = 13;
 
     /** 单区域边长（区块数，旧常量，保留以备兼容）。 */
     public static final int REGION = 32;
@@ -229,7 +229,7 @@ public final class SixtySecondsOceanWorldGen {
             }
             if (key.world.version() >= 12 && i > 0
                     && Math.floorMod(OceanGeneration.mix(island.seed ^ 0x4D454741524F4CL), 100) < 18) {
-                IslandMegastructures.configure(island);
+                IslandMegastructures.configure(island,key.world.version());
             }
             // 区域内拒绝采样：保证与已放置岛的最小边缘间隔（含 ISLAND_MIN_GAP 下限与倍数稀疏）。
             // 放不下时逐步缩小边距、扩大可放置域重试，避免直接堆到区域中心导致岛屿连片融合。

@@ -175,6 +175,7 @@ public final class SixtySecondsRuins {
     /** 第一处为地标，大岛末尾另设可放弃的支线。只在通过地形校验后占用名额。 */
     private static List<RuinPlan> settlement(SixtySecondsIsland island, IntBinaryOperator terrain, OceanGeneration world) {
         List<RuinPlan> plans = new ArrayList<>();
+        IslandDistricts.reserveMega(island,world,terrain,plans);
         IslandDistricts.reserveHarbours(island,world,terrain,plans);
         RandomSource layout = RandomSource.create(OceanGeneration.mix(island.seed ^ 0x521A5L));
         if (world.version() >= 9) {

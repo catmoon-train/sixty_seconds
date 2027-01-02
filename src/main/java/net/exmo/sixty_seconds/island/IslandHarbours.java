@@ -63,10 +63,7 @@ final class IslandHarbours {
     }
 
     private static JsonObject read(String path) {
-        try(var stream=IslandHarbours.class.getResourceAsStream(ROOT+path+".json")) {
-            if(stream==null) throw new IllegalStateException("Missing harbour resource "+path);
-            return JsonParser.parseReader(new InputStreamReader(stream,StandardCharsets.UTF_8)).getAsJsonObject();
-        } catch(IOException e) {throw new IllegalStateException("Cannot load harbour "+path,e);}
+        return OceanBlueprintResources.object("island_blueprints/harbour/"+path+".json");
     }
     private static List<Design> designsFromJson() {
         var out=new ArrayList<Design>();var keys=new HashSet<String>();

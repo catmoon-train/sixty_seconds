@@ -1,0 +1,259 @@
+{
+  "format": 1,
+  "name": "prison",
+  "interior": "cellblock",
+  "facade": "sealed",
+  "decks": [
+    [
+      -132,
+      -132,
+      132,
+      -80
+    ],
+    [
+      -132,
+      80,
+      132,
+      132
+    ],
+    [
+      -132,
+      -80,
+      -80,
+      80
+    ],
+    [
+      80,
+      -80,
+      132,
+      80
+    ],
+    [
+      -48,
+      -48,
+      48,
+      48
+    ]
+  ],
+  "landmarks": [
+    {
+      "form": "hall",
+      "args": [
+        0,
+        0,
+        38,
+        38,
+        5
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        -106,
+        -106,
+        17,
+        17,
+        5
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        -106,
+        106,
+        17,
+        17,
+        5
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        106,
+        -106,
+        17,
+        17,
+        5
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        106,
+        106,
+        17,
+        17,
+        5
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "at": [
+        -106,
+        0
+      ],
+      "half_size": [
+        17,
+        30
+      ],
+      "floors": 4,
+      "interior": "cellblock"
+    },
+    {
+      "at": [
+        106,
+        0
+      ],
+      "half_size": [
+        17,
+        30
+      ],
+      "floors": 4,
+      "interior": "cellblock"
+    },
+    {
+      "at": [
+        0,
+        -106
+      ],
+      "half_size": [
+        28,
+        16
+      ],
+      "floors": 4,
+      "interior": "command"
+    },
+    {
+      "at": [
+        0,
+        106
+      ],
+      "half_size": [
+        28,
+        16
+      ],
+      "floors": 3,
+      "interior": "dining"
+    }
+  ],
+  "details": [
+    {
+      "module": "security_gate",
+      "at": [
+        -106,
+        -50
+      ]
+    },
+    {
+      "module": "security_gate",
+      "at": [
+        106,
+        50
+      ]
+    }
+  ],
+  "materials": {
+    "wall": "minecraft:polished_deepslate",
+    "accent": "minecraft:red_concrete",
+    "glass": "minecraft:cyan_stained_glass"
+  },
+  "wear": [
+    {
+      "at": [
+        -89,
+        1,
+        28
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -89,
+        2,
+        28
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -89,
+        3,
+        27
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        123,
+        1,
+        28
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        123,
+        2,
+        28
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        123,
+        3,
+        27
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        28,
+        1,
+        -92
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        28,
+        2,
+        -92
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        28,
+        3,
+        -93
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        28,
+        1,
+        120
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        28,
+        2,
+        120
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        28,
+        3,
+        119
+      ],
+      "block": "minecraft:air"
+    }
+  ]
+}

@@ -17,7 +17,7 @@ import static net.minecraft.world.level.block.Blocks.*;
 public final class IslandMegastructures {
     private IslandMegastructures() {}
     private static final MegastructureKind[] KINDS=MegastructureKind.values();
-    private record Key(long seed,int x,int z,int seaY) {}
+    private record Key(long seed,int x,int z,int seaY,int version) {}
     private static final Cache<Key,RuinPlan> PLANS=CacheBuilder.newBuilder().maximumWeight(4_000_000)
             .weigher((Key k,RuinPlan p)->Math.max(1,p.blocks().size())).build();
     record Rect(int x0,int z0,int x1,int z1) {
@@ -31,14 +31,19 @@ public final class IslandMegastructures {
         }
     }
     private static final Map<MegastructureKind,Design> DESIGNS=new EnumMap<>(MegastructureKind.class);
-    static { for(var kind:KINDS) DESIGNS.put(kind,design(kind)); }
+    private static final Map<MegastructureKind,Design> LEGACY_DESIGNS=new EnumMap<>(MegastructureKind.class);
+    static { for(var kind:KINDS) {DESIGNS.put(kind,design(kind,13));LEGACY_DESIGNS.put(kind,design(kind,12));} }
 
     public static boolean is(SixtySecondsIsland i) {return i.type==SixtySecondsIsland.Type.MEGASTRUCTURE;}
     public static MegastructureKind kind(SixtySecondsIsland i) {
         return KINDS[Math.floorMod(OceanGeneration.mix(i.seed^0x4D45474154595045L),KINDS.length)];
     }
-    static Design design(SixtySecondsIsland i) {return DESIGNS.get(kind(i));}
+    static Design design(SixtySecondsIsland i) {return (i.terrainVersion>=13?DESIGNS:LEGACY_DESIGNS).get(kind(i));}
     static void configure(SixtySecondsIsland i) {
+        configure(i,SixtySecondsOceanWorldGen.CURRENT_VERSION);
+    }
+    static void configure(SixtySecondsIsland i,int version) {
+        i.applyTerrainVersion(version);
         i.type=SixtySecondsIsland.Type.MEGASTRUCTURE; i.level=kind(i).stars;
         i.size=SixtySecondsIsland.Size.LARGE; i.radius=design(i).radius;
         i.hardcore=false; i.bossVariant=null;
@@ -81,21 +86,22 @@ public final class IslandMegastructures {
     }
     static int lootTarget(SixtySecondsIsland i) {return 2*IslandSupplies.baseline(i.level,i.radius)+24;}
     static RuinPlan plan(SixtySecondsIsland i) {
-        return PLANS.asMap().computeIfAbsent(new Key(i.seed,i.centerX,i.centerZ,i.seaY),k->new Builder(i).build());
+        return PLANS.asMap().computeIfAbsent(new Key(i.seed,i.centerX,i.centerZ,i.seaY,i.terrainVersion),k->new Builder(i).build());
     }
     static void clearCache() {PLANS.invalidateAll();}
 
-    private static Design design(MegastructureKind kind) {
+    private static Design design(MegastructureKind kind,int version) {
         // Distinct massing and open-water cuts: wharves, courtyards, twin hulls, rings and radial arms.
-        int[][] rs=MegastructureBlueprints.load(kind).decks().toArray(int[][]::new);
+        int[][] rs=MegastructureBlueprints.load(kind,version).decks().toArray(int[][]::new);
         var decks=new ArrayList<Rect>();int north=0,south=0,radius=0;
         for(var r:rs) {decks.add(new Rect(r[0],r[1],r[2],r[3]));north=Math.min(north,r[1]);south=Math.max(south,r[3]);}
-        // Longitudinal promenade and transverse bridges join every district without filling its water courts.
-        decks.add(new Rect(-7,north,7,south));decks.add(new Rect(rs[0][0],-7,Math.max(0,Arrays.stream(rs).mapToInt(r->r[2]).max().orElse(0)),7));
-        // Diagonal satellite platforms receive two orthogonal catwalks, each at least seven blocks wide.
-        for(var r:rs) {int x=(r[0]+r[2])/2,z=(r[1]+r[3])/2;
-            decks.add(new Rect(Math.min(0,x)-3,z-3,Math.max(0,x)+3,z+3));
-            decks.add(new Rect(x-3,Math.min(0,z)-3,x+3,Math.max(0,z)+3));}
+        // Bridges are authored in each masterplan, so dock fingers and water courts retain their own shape.
+        if(version<13) {
+            decks.add(new Rect(-7,north,7,south));decks.add(new Rect(rs[0][0],-7,Math.max(0,Arrays.stream(rs).mapToInt(r->r[2]).max().orElse(0)),7));
+            for(var r:rs) {int x=(r[0]+r[2])/2,z=(r[1]+r[3])/2;
+                decks.add(new Rect(Math.min(0,x)-3,z-3,Math.max(0,x)+3,z+3));
+                decks.add(new Rect(x-3,Math.min(0,z)-3,x+3,Math.max(0,z)+3));}
+        }
         for(var r:decks) for(int x:new int[]{r.x0,r.x1}) for(int z:new int[]{r.z0,r.z1}) radius=Math.max(radius,(int)Math.ceil(Math.hypot(x,z)));
         radius=Math.max(radius,Math.abs(north-28))+3;
         return new Design(List.copyOf(decks),north,radius);
@@ -108,13 +114,14 @@ public final class IslandMegastructures {
         final Map<BlockPos,BlockState> blocks=new HashMap<>();
         final Map<BlockPos,RuinPlan.Supply> boxes=new LinkedHashMap<>();
         final List<BlockPos> slots=new ArrayList<>(),guards=new ArrayList<>();
-        final Block wall,accent,glass;
+        final Block wall,accent,glass,pavement;
         Builder(SixtySecondsIsland i) {
             island=i;kind=kind(i);design=design(i);floor=kind.deckOffset;
-            blueprint=MegastructureBlueprints.load(kind);currentRoom=blueprint.room();
+            blueprint=MegastructureBlueprints.load(kind,i.terrainVersion);currentRoom=blueprint.room();
             wall=MegastructureBlueprints.state(blueprint.wall()).getBlock();
             accent=MegastructureBlueprints.state(blueprint.accent()).getBlock();
             glass=MegastructureBlueprints.state(blueprint.glass()).getBlock();
+            pavement=MegastructureBlueprints.state(blueprint.pavement()).getBlock();
         }
         void put(int x,int y,int z,Block block) {put(x,y,z,block.defaultBlockState());}
         void put(int x,int y,int z,BlockState state) {blocks.put(new BlockPos(x,y,z),state);}
@@ -144,7 +151,7 @@ public final class IslandMegastructures {
                 int y=height(island,x,z);
                 put(x,y-2,z,POLISHED_DEEPSLATE);put(x,y-1,z,GRAY_CONCRETE);
                 boolean edge=!design.has(x-1,z)||!design.has(x+1,z)||!design.has(x,z-1)||!design.has(x,z+1);
-                put(x,y,z,edge?accent:(Math.abs(x)<=2 || Math.abs(z)<=2)?SMOOTH_STONE:LIGHT_GRAY_CONCRETE);
+                put(x,y,z,edge?accent:(Math.abs(x)<=2 || Math.abs(z)<=2)?SMOOTH_STONE:pavement);
                 put(x,y+1,z,fluid(y+1));put(x,y+2,z,fluid(y+2));
                 if(edge && !(Math.abs(x)<=5 && z<design.north+20)) put(x,y+1,z,IRON_BARS);
                 if(x%24==0 && z%24==0) {
@@ -175,10 +182,83 @@ public final class IslandMegastructures {
         void districts() {
             for(var building:blueprint.buildings()) {
                 currentRoom=building.room();
-                hall(building.x(),building.z(),building.rx(),building.rz(),building.floors());
+                building(building.form(),building.x(),building.z(),building.rx(),building.rz(),building.floors());
             }
             currentRoom=blueprint.room();
             for(var detail:blueprint.details()) detail(detail.module(),detail.x(),floor,detail.z(),true);
+        }
+        void building(String form,int cx,int cz,int rx,int rz,int floors) {
+            if(form.equals("rotunda") || form.equals("observation")) {rotunda(cx,cz,rx,rz,floors);return;}
+            if(form.equals("terraced") && rx>=18) {
+                int core=Math.max(8,rx/3),wing=(rx-core)/2;
+                hall(cx,cz,core,rz,floors);
+                for(int side:new int[]{-1,1})hall(cx+side*(core+wing),cz,wing,Math.max(8,rz-3),Math.max(1,floors-2));
+                return;
+            }
+            hall(cx,cz,rx,rz,floors);int top=floor+floors*6;
+            switch(form) {
+                case "hall" -> {}
+                case "frame" -> {
+                    for(int y=floor+1;y<top;y++)if((y-floor)%6!=0) {
+                        for(int x=cx-rx+2;x<cx+rx-1;x++)if(Math.floorMod(x-cx,6)!=0)for(int side:new int[]{-1,1})put(x,y,cz+side*rz,fluid(y));
+                        for(int z=cz-rz+2;z<cz+rz-1;z++)if(Math.floorMod(z-cz,6)!=0)for(int side:new int[]{-1,1})put(cx+side*rx,y,z,fluid(y));
+                    }
+                    for(int x=cx-rx+2;x<cx+rx-1;x++)for(int z=cz-rz+2;z<cz+rz-1;z++)
+                        put(x,top,z,Math.floorMod(x-cx,6)==0 || Math.floorMod(z-cz,9)==0?accent:glass);
+                }
+                case "vault","hangar","basilica","gable","terraced" -> {
+                    boolean arch=form.equals("vault") || form.equals("hangar");
+                    int rise=form.equals("basilica")?12:form.equals("gable")?6:9;
+                    for(int dx=-rx;dx<=rx;dx++) {
+                        double q=Math.abs(dx)/(double)Math.max(1,rx);int h=(int)Math.round(rise*(arch?Math.sqrt(Math.max(0,1-q*q)):1-q));
+                        for(int z=cz-rz;z<=cz+rz;z++) {
+                            put(cx+dx,top+1+h,z,arch && Math.floorMod(z-cz,9)>1?glass:accent);
+                            if(z==cz-rz || z==cz+rz)for(int y=top+1;y<top+1+h;y++)put(cx+dx,y,z,dx%5==0?wall:glass);
+                        }
+                    }
+                    if(form.equals("basilica"))for(int side:new int[]{-1,1})for(int z=cz-rz+6;z<cz+rz;z+=10) {
+                        fill(cx+side*rx,floor+1,z,cx+side*rx,top+4,z,CHISELED_STONE_BRICKS);
+                        spire(cx+side*(rx-2),z,floors*6+3);
+                    }
+                }
+                case "arcade" -> {
+                    for(int x=cx-rx+3;x<cx+rx-2;x++)if(Math.floorMod(x-cx,7)>1)for(int y=floor+1;y<=floor+4;y++)
+                        for(int side:new int[]{-1,1})put(x,y,cz+side*rz,fluid(y));
+                    for(int z=cz-rz+3;z<cz+rz-2;z++)if(Math.floorMod(z-cz,7)>1)for(int y=floor+1;y<=floor+4;y++)
+                        for(int side:new int[]{-1,1})put(cx+side*rx,y,z,fluid(y));
+                    for(int x=cx-rx+2;x<cx+rx-1;x+=5)for(int side:new int[]{-1,1}) {
+                        fill(x,top+1,cz+side*(rz-2),x,top+3,cz+side*(rz-2),accent);
+                        put(x,top+4,cz+side*(rz-2),STONE_BRICK_SLAB);
+                    }
+                }
+                default -> throw new IllegalArgumentException("Unknown building form "+form);
+            }
+        }
+        void rotunda(int cx,int cz,int rx,int rz,int floors) {
+            int top=floor+floors*6;
+            for(int x=-rx;x<=rx;x++)for(int z=-rz;z<=rz;z++) {
+                double q=x*x/(double)(rx*rx)+z*z/(double)(rz*rz);if(q>1)continue;
+                boolean edge=(x*x/(double)((rx-1)*(rx-1))+z*z/(double)((rz-1)*(rz-1)))>=1;
+                for(int y=floor+1;y<=top;y++) {int dy=y-floor;
+                    put(cx+x,y,cz+z,dy%6==0?wall:edge?(dy%6==3||dy%6==4?glass:dy%6==1?accent:wall):fluid(y));
+                }
+                if(edge)put(cx+x,top+1,cz+z,accent);
+            }
+            for(int d=-2;d<=2;d++)for(int depth=0;depth<=2;depth++)for(int y=floor+1;y<=floor+3;y++) {
+                put(cx+d,y,cz-rz+depth,fluid(y));put(cx+d,y,cz+rz-depth,fluid(y));
+                put(cx-rx+depth,y,cz+d,fluid(y));put(cx+rx-depth,y,cz+d,fluid(y));
+            }
+            for(int f=0;f<floors;f++) {int y=floor+f*6;
+                for(int x=-rx+8;x<=rx-8;x+=12)for(int z=-rz+8;z<=rz-8;z+=12)
+                    if(Math.abs(x)>3 && Math.abs(z)>3 && (Math.pow(Math.abs(x)+4,2)/(rx*(double)rx)+Math.pow(Math.abs(z)+4,2)/(rz*(double)rz))<.88)detail(currentRoom,cx+x,y,cz+z,false);
+                for(int x:new int[]{-4,4}){slots.add(new BlockPos(cx+x,y+1,cz));put(cx+x,y+5,cz,SEA_LANTERN);}
+            }
+            // Fixed radial ladder cuts every intermediate floor, with open landings on its inward side.
+            int lx=cx-rx+3,lz=cz+3;
+            for(int y=floor+1;y<=top;y++) {put(lx-1,y,lz,wall);put(lx,y,lz,LADDER.defaultBlockState().setValue(LadderBlock.FACING,Direction.EAST).setValue(BlockStateProperties.WATERLOGGED,y<=0));put(lx+1,y,lz,fluid(y));}
+            for(int x=-rx;x<=rx;x++)for(int z=-rz;z<=rz;z++) {double q=x*x/(double)(rx*rx)+z*z/(double)(rz*rz);
+                if(q<=1)put(cx+x,top+2+(int)(6*Math.sqrt(1-q)),cz+z,Math.floorMod(x,7)==0?accent:glass);}
+            guards.add(new BlockPos(cx,floor+1,cz));
         }
         void hall(int cx,int cz,int rx,int rz,int storeys) {
             int top=floor+storeys*6;
@@ -250,6 +330,7 @@ public final class IslandMegastructures {
                 int[] a=feature.args();
                 switch(feature.form()) {
                     case "hall" -> hall(a[0],a[1],a[2],a[3],a[4]);
+                    case "rotunda","observation","terraced","frame","vault","hangar","basilica","gable","arcade" -> building(feature.form(),a[0],a[1],a[2],a[3],a[4]);
                     case "canopy" -> canopy(a[0],a[1],a[2]);
                     case "mast" -> mast(a[0],a[1],a[2]);
                     case "containers" -> containers(a[0],a[1],a[2]);

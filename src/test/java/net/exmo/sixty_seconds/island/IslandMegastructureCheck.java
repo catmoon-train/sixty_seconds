@@ -27,11 +27,11 @@ public final class IslandMegastructureCheck {
         long total=0;var outlines=new HashSet<Integer>();
         for(int orientation=0;orientation<4;orientation++) for(var kind:MegastructureKind.values()) {
             var i=new SixtySecondsIsland();i.seed=seeds.get(kind.name()+"/"+orientation);i.seaY=80;i.centerX=-1003;i.centerZ=2011;
-            IslandMegastructures.configure(i);i.applyTerrainVersion(12);IslandMegastructures.dock(i);
+            IslandMegastructures.configure(i);i.applyTerrainVersion(13);IslandMegastructures.dock(i);
             require(i.level==kind.stars && i.level>=3 && i.level<=5,"stars");
             var plan=IslandMegastructures.plan(i);
             require(MegastructureKind.fromTemplate(plan.template())==kind,"template catalogue mismatch");
-            var knowledge=new OceanSiteKnowledge();var site=OceanSiteKnowledge.describe(plan,new OceanGeneration(73,80,0,12));
+            var knowledge=new OceanSiteKnowledge();var site=OceanSiteKnowledge.describe(plan,new OceanGeneration(73,80,0,13));
             knowledge.recordChunk(net.minecraft.world.level.ChunkPos.asLong(i.dockX>>4,i.dockZ>>4),List.of(site));
             require(knowledge.entrance(i.dockPos()).equals(site),"worldgen site registration rejected "+kind);
             require(MegastructureBlueprints.load(kind).buildings().size()>=4,"missing authored functional districts");
@@ -51,7 +51,7 @@ public final class IslandMegastructureCheck {
             require(i.isOnIsland(i.dockPos()),"dry arrival not recognized "+kind);
             if(kind.deckOffset<0) require(i.isOnIsland(IslandMegastructures.world(i,0,kind.deckOffset+1,0)),"submerged island detection");
             var entry=new SixtySecondsSeaChartS2CPacket.Entry(1,i.level,2,3,i.centerX,i.centerZ,i.radius,i.seed,true,true,i.type.ordinal(),false,false,0);
-            var metadata=RadarRasterCache.metadata(new RadarRasterCache.Key(entry,12,80));
+            var metadata=RadarRasterCache.metadata(new RadarRasterCache.Key(entry,13,80));
             require(metadata.name().equals(i.name()),"radar name "+kind);
             for(int x=-i.radius;x<=i.radius;x+=3) for(int z=-i.radius;z<=i.radius;z+=3) {
                 int wx=i.centerX+x,wz=i.centerZ+z;
@@ -70,7 +70,7 @@ public final class IslandMegastructureCheck {
                 written+=count[0];stock+=count[1];
             }
             require(written==plan.blocks().size() && stock==plan.boxes().size(),"incomplete chunk replay");
-            int[] raster=RadarRasterCache.raster(new RadarRasterCache.Key(entry,12,80),new java.util.concurrent.atomic.AtomicLong());
+            int[] raster=RadarRasterCache.raster(new RadarRasterCache.Key(entry,13,80),new java.util.concurrent.atomic.AtomicLong());
             if(orientation==0) {
                 outlines.add(Arrays.hashCode(raster));
                 render(plan,i,output.resolve(kind.key()+".png"),Integer.MAX_VALUE);
@@ -82,7 +82,7 @@ public final class IslandMegastructureCheck {
         require(outlines.size()>=28,"missing silhouette diversity");
         // Generation selection is independent of rendering, and every variant occurs in normal region planning.
         var found=EnumSet.noneOf(MegastructureKind.class);
-        var world=new OceanGeneration(73,80,0,12);
+        var world=new OceanGeneration(73,80,0,13);
         for(int rx=-12;rx<=12;rx++) for(int rz=-12;rz<=12;rz++) for(var i:SixtySecondsOceanWorldGen.planRegion(rx,rz,world))
             if(IslandMegastructures.is(i)) {found.add(IslandMegastructures.kind(i));require(i.isOnIsland(i.dockPos()),"generated arrival");}
         require(found.size()==30,"missing natural variants "+found.size());

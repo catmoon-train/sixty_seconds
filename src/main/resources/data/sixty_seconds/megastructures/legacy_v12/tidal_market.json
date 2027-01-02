@@ -1,0 +1,237 @@
+{
+  "format": 1,
+  "name": "tidal_market",
+  "interior": "market",
+  "facade": "naval",
+  "decks": [
+    [
+      -112,
+      -90,
+      112,
+      -30
+    ],
+    [
+      -112,
+      30,
+      112,
+      90
+    ],
+    [
+      -112,
+      -30,
+      -68,
+      30
+    ],
+    [
+      68,
+      -30,
+      112,
+      30
+    ]
+  ],
+  "landmarks": [
+    {
+      "form": "hall",
+      "args": [
+        0,
+        62,
+        17,
+        17,
+        2
+      ]
+    },
+    {
+      "form": "canopy",
+      "args": [
+        -87,
+        0,
+        22
+      ]
+    },
+    {
+      "form": "canopy",
+      "args": [
+        87,
+        0,
+        22
+      ]
+    },
+    {
+      "form": "mast",
+      "args": [
+        0,
+        -60,
+        28
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "at": [
+        -82,
+        -60
+      ],
+      "half_size": [
+        16,
+        14
+      ],
+      "floors": 2,
+      "interior": "market"
+    },
+    {
+      "at": [
+        82,
+        -60
+      ],
+      "half_size": [
+        16,
+        14
+      ],
+      "floors": 2,
+      "interior": "dining"
+    },
+    {
+      "at": [
+        -82,
+        60
+      ],
+      "half_size": [
+        15,
+        16
+      ],
+      "floors": 3,
+      "interior": "bunks"
+    },
+    {
+      "at": [
+        82,
+        60
+      ],
+      "half_size": [
+        15,
+        16
+      ],
+      "floors": 2,
+      "interior": "cargo"
+    }
+  ],
+  "details": [
+    {
+      "module": "fish_stall",
+      "at": [
+        -42,
+        -64
+      ]
+    },
+    {
+      "module": "loading_rack",
+      "at": [
+        42,
+        64
+      ]
+    }
+  ],
+  "materials": {
+    "wall": "minecraft:light_gray_concrete",
+    "accent": "minecraft:oxidized_copper",
+    "glass": "minecraft:cyan_stained_glass"
+  },
+  "wear": [
+    {
+      "at": [
+        -66,
+        1,
+        -48
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -66,
+        2,
+        -48
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -66,
+        3,
+        -49
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        98,
+        1,
+        -48
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        98,
+        2,
+        -48
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        98,
+        3,
+        -49
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -67,
+        1,
+        74
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -67,
+        2,
+        74
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -67,
+        3,
+        73
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        97,
+        1,
+        74
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        97,
+        2,
+        74
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        97,
+        3,
+        73
+      ],
+      "block": "minecraft:air"
+    }
+  ]
+}

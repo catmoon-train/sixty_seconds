@@ -1,0 +1,296 @@
+{
+  "format": 1,
+  "name": "desalination",
+  "interior": "water_plant",
+  "facade": "industrial",
+  "decks": [
+    [
+      -120,
+      -96,
+      -28,
+      96
+    ],
+    [
+      28,
+      -96,
+      120,
+      96
+    ],
+    [
+      -28,
+      -20,
+      28,
+      20
+    ],
+    [
+      -48,
+      43,
+      -22,
+      81
+    ],
+    [
+      -38,
+      59,
+      3,
+      65
+    ],
+    [
+      -38,
+      -3,
+      -32,
+      65
+    ],
+    [
+      22,
+      -81,
+      48,
+      -43
+    ],
+    [
+      -3,
+      -65,
+      38,
+      -59
+    ],
+    [
+      32,
+      -65,
+      38,
+      3
+    ]
+  ],
+  "landmarks": [
+    {
+      "form": "tank",
+      "args": [
+        -72,
+        -62,
+        17,
+        13
+      ]
+    },
+    {
+      "form": "tank",
+      "args": [
+        -72,
+        0,
+        17,
+        13
+      ]
+    },
+    {
+      "form": "tank",
+      "args": [
+        -72,
+        62,
+        17,
+        13
+      ]
+    },
+    {
+      "form": "tank",
+      "args": [
+        72,
+        -62,
+        17,
+        13
+      ]
+    },
+    {
+      "form": "tank",
+      "args": [
+        72,
+        0,
+        17,
+        13
+      ]
+    },
+    {
+      "form": "tank",
+      "args": [
+        72,
+        62,
+        17,
+        13
+      ]
+    },
+    {
+      "form": "pipe",
+      "args": [
+        -72,
+        72,
+        0,
+        8
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "at": [
+        -105,
+        -62
+      ],
+      "half_size": [
+        10,
+        16
+      ],
+      "floors": 2,
+      "interior": "workshop"
+    },
+    {
+      "at": [
+        105,
+        62
+      ],
+      "half_size": [
+        10,
+        16
+      ],
+      "floors": 2,
+      "interior": "water_plant"
+    },
+    {
+      "at": [
+        -35,
+        62
+      ],
+      "half_size": [
+        10,
+        16
+      ],
+      "floors": 2,
+      "interior": "lab"
+    },
+    {
+      "at": [
+        35,
+        -62
+      ],
+      "half_size": [
+        10,
+        16
+      ],
+      "floors": 2,
+      "interior": "command"
+    }
+  ],
+  "details": [
+    {
+      "module": "mechanical_skid",
+      "at": [
+        -105,
+        26
+      ]
+    },
+    {
+      "module": "mechanical_skid",
+      "at": [
+        105,
+        -26
+      ]
+    }
+  ],
+  "materials": {
+    "wall": "minecraft:white_concrete",
+    "accent": "minecraft:cyan_concrete",
+    "glass": "minecraft:cyan_stained_glass"
+  },
+  "wear": [
+    {
+      "at": [
+        -95,
+        1,
+        -48
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -95,
+        2,
+        -48
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -95,
+        3,
+        -49
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        115,
+        1,
+        76
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        115,
+        2,
+        76
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        115,
+        3,
+        75
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -25,
+        1,
+        76
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -25,
+        2,
+        76
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -25,
+        3,
+        75
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        45,
+        1,
+        -48
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        45,
+        2,
+        -48
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        45,
+        3,
+        -49
+      ],
+      "block": "minecraft:air"
+    }
+  ]
+}

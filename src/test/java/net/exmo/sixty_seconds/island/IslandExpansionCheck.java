@@ -11,10 +11,11 @@ public final class IslandExpansionCheck {
     private static void require(boolean v,String message) {if(!v) throw new AssertionError(message);}
     public static void main(String[] args) {
         SharedConstants.tryDetectVersion();Bootstrap.bootStrap();
-        int mega=0,large=0,ports=0,failures=0;
+        int mega=0,large=0,ports=0,fallback=0,failures=0;
         for(var d:IslandDistricts.definitions()) {
             if(d.kind().equals("mega")) {mega++;require(d.width()>=200 && d.depth()>=200 && d.height()>=50,"monument scale "+d.key());}
             else if(d.kind().equals("large")) {large++;require(d.width()>=80 && d.depth()>=80,"major scale "+d.key());}
+            else if(d.kind().equals("mega_fallback"))fallback++;
             else ports++;
             try {
                 var layout=IslandBlueprints.load(d.key(),false);
@@ -50,7 +51,7 @@ public final class IslandExpansionCheck {
             } catch(Throwable e) {failures++;System.out.println("FAIL "+d.key()+": "+e);}
             System.gc();
         }
-        require(mega==30 && large==50 && ports==29,"catalogue counts");
+        require(mega==30 && large==50 && ports==29 && fallback==28,"catalogue counts");
         require(failures==0,"blueprint failures="+failures);
         require(IslandDistricts.target(1600,false)>IslandDistricts.target(800,false),"large buildings do not scale");
         require(IslandDistricts.target(3200,true)>IslandDistricts.target(1600,true),"monuments do not scale");

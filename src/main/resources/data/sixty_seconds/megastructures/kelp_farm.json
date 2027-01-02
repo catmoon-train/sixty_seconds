@@ -1,46 +1,508 @@
 {
-  "format": 1,
+  "format": 2,
   "name": "kelp_farm",
   "interior": "hydroponics",
   "facade": "civic",
   "decks": [
     [
-      -128,
-      -92,
-      128,
-      -52
+      -140,
+      39,
+      -100,
+      39
     ],
     [
-      -128,
-      52,
-      128,
-      92
+      -143,
+      40,
+      -97,
+      42
     ],
     [
-      -128,
-      -52,
-      -88,
-      52
+      -146,
+      43,
+      -94,
+      45
     ],
     [
+      -149,
+      46,
+      -91,
+      84
+    ],
+    [
+      -146,
+      85,
+      -94,
+      87
+    ],
+    [
+      -143,
       88,
-      -52,
-      128,
-      52
+      -97,
+      90
     ],
     [
-      -20,
+      -140,
+      91,
+      -100,
+      91
+    ],
+    [
+      -35,
+      84,
+      5,
+      84
+    ],
+    [
+      -38,
+      85,
+      8,
+      87
+    ],
+    [
+      -41,
+      88,
+      11,
+      90
+    ],
+    [
+      -44,
+      91,
+      14,
+      129
+    ],
+    [
+      -41,
+      130,
+      11,
+      132
+    ],
+    [
+      -38,
+      133,
+      8,
+      135
+    ],
+    [
+      -35,
+      136,
+      5,
+      136
+    ],
+    [
+      80,
+      69,
+      120,
+      69
+    ],
+    [
+      77,
+      70,
+      123,
+      72
+    ],
+    [
+      74,
+      73,
+      126,
+      75
+    ],
+    [
+      71,
+      76,
+      129,
+      114
+    ],
+    [
+      74,
+      115,
+      126,
+      117
+    ],
+    [
+      77,
+      118,
+      123,
+      120
+    ],
+    [
+      80,
+      121,
+      120,
+      121
+    ],
+    [
+      -125,
+      -101,
+      -85,
+      -101
+    ],
+    [
+      -128,
+      -100,
+      -82,
+      -98
+    ],
+    [
+      -131,
+      -97,
+      -79,
+      -95
+    ],
+    [
+      -134,
+      -94,
+      -76,
+      -56
+    ],
+    [
+      -131,
+      -55,
+      -79,
+      -53
+    ],
+    [
+      -128,
       -52,
-      20,
-      52
+      -82,
+      -50
+    ],
+    [
+      -125,
+      -49,
+      -85,
+      -49
+    ],
+    [
+      -80,
+      -54,
+      -60,
+      -54
+    ],
+    [
+      -83,
+      -53,
+      -57,
+      -51
+    ],
+    [
+      -86,
+      -50,
+      -54,
+      -48
+    ],
+    [
+      -89,
+      -47,
+      -51,
+      27
+    ],
+    [
+      -86,
+      28,
+      -54,
+      30
+    ],
+    [
+      -83,
+      31,
+      -57,
+      33
+    ],
+    [
+      -80,
+      34,
+      -60,
+      34
+    ],
+    [
+      30,
+      1,
+      50,
+      1
+    ],
+    [
+      27,
+      2,
+      53,
+      4
+    ],
+    [
+      24,
+      5,
+      56,
+      7
+    ],
+    [
+      21,
+      8,
+      59,
+      82
+    ],
+    [
+      24,
+      83,
+      56,
+      85
+    ],
+    [
+      27,
+      86,
+      53,
+      88
+    ],
+    [
+      30,
+      89,
+      50,
+      89
+    ],
+    [
+      -25,
+      -102,
+      5,
+      -102
+    ],
+    [
+      -28,
+      -101,
+      8,
+      -99
+    ],
+    [
+      -31,
+      -98,
+      11,
+      -96
+    ],
+    [
+      -34,
+      -95,
+      14,
+      -65
+    ],
+    [
+      -31,
+      -64,
+      11,
+      -62
+    ],
+    [
+      -28,
+      -61,
+      8,
+      -59
+    ],
+    [
+      -25,
+      -58,
+      5,
+      -58
+    ],
+    [
+      80,
+      -84,
+      120,
+      -84
+    ],
+    [
+      77,
+      -83,
+      123,
+      -81
+    ],
+    [
+      74,
+      -80,
+      126,
+      -78
+    ],
+    [
+      71,
+      -77,
+      129,
+      -33
+    ],
+    [
+      74,
+      -32,
+      126,
+      -30
+    ],
+    [
+      77,
+      -29,
+      123,
+      -27
+    ],
+    [
+      80,
+      -26,
+      120,
+      -26
+    ],
+    [
+      -35,
+      -75,
+      -33,
+      -72
+    ],
+    [
+      -36,
+      -71,
+      -32,
+      -69
+    ],
+    [
+      -35,
+      -68,
+      -33,
+      -65
+    ],
+    [
+      33,
+      65,
+      35,
+      68
+    ],
+    [
+      32,
+      69,
+      36,
+      71
+    ],
+    [
+      33,
+      72,
+      35,
+      75
+    ],
+    [
+      -124,
+      61,
+      -66,
+      69
+    ],
+    [
+      -74,
+      -14,
+      -66,
+      69
+    ],
+    [
+      -73,
+      -13,
+      -31,
+      -7
+    ],
+    [
+      -37,
+      -73,
+      -31,
+      -7
+    ],
+    [
+      -39,
+      -75,
+      -5,
+      -65
+    ],
+    [
+      -15,
+      -85,
+      -5,
+      -65
+    ],
+    [
+      -39,
+      -80,
+      -29,
+      -65
+    ],
+    [
+      -110,
+      -80,
+      -29,
+      -70
+    ],
+    [
+      -14,
+      -84,
+      -6,
+      -51
+    ],
+    [
+      -14,
+      -59,
+      104,
+      -51
+    ],
+    [
+      -124,
+      61,
+      -116,
+      114
+    ],
+    [
+      -124,
+      106,
+      -11,
+      114
+    ],
+    [
+      -19,
+      66,
+      -11,
+      114
+    ],
+    [
+      -19,
+      66,
+      38,
+      74
+    ],
+    [
+      29,
+      40,
+      39,
+      75
+    ],
+    [
+      29,
+      40,
+      45,
+      50
+    ],
+    [
+      29,
+      65,
+      105,
+      75
+    ],
+    [
+      95,
+      65,
+      105,
+      100
+    ],
+    [
+      -5,
+      -102,
+      5,
+      -75
+    ],
+    [
+      -14,
+      -84,
+      4,
+      -76
     ]
   ],
   "landmarks": [
     {
       "form": "greenhouse",
       "args": [
-        -106,
-        0,
+        -70,
+        -10,
         13,
         38
       ]
@@ -48,17 +510,17 @@
     {
       "form": "greenhouse",
       "args": [
-        106,
-        0,
+        40,
+        45,
         13,
         38
       ]
     },
     {
-      "form": "hall",
+      "form": "gable",
       "args": [
-        0,
-        68,
+        -10,
+        -80,
         18,
         16,
         2
@@ -67,8 +529,8 @@
     {
       "form": "canopy",
       "args": [
-        0,
-        -68,
+        100,
+        -55,
         24
       ]
     }
@@ -76,51 +538,55 @@
   "buildings": [
     {
       "at": [
-        -64,
-        -70
+        -120,
+        65
       ],
       "half_size": [
         16,
         13
       ],
       "floors": 2,
-      "interior": "hydroponics"
+      "interior": "hydroponics",
+      "form": "gable"
     },
     {
       "at": [
-        64,
-        -70
+        -15,
+        110
       ],
       "half_size": [
         16,
         13
       ],
       "floors": 2,
-      "interior": "dining"
+      "interior": "dining",
+      "form": "arcade"
     },
     {
       "at": [
-        -64,
-        70
+        100,
+        95
       ],
       "half_size": [
         16,
         13
       ],
       "floors": 2,
-      "interior": "bunks"
+      "interior": "bunks",
+      "form": "gable"
     },
     {
       "at": [
-        64,
-        70
+        -105,
+        -75
       ],
       "half_size": [
         16,
         13
       ],
       "floors": 3,
-      "interior": "seed_bank"
+      "interior": "seed_bank",
+      "form": "gable"
     }
   ],
   "details": [
@@ -137,12 +603,373 @@
         34,
         70
       ]
+    },
+    {
+      "module": "fish_stall",
+      "at": [
+        -144,
+        58
+      ],
+      "infill": true
+    },
+    {
+      "module": "hydroponics",
+      "at": [
+        -144,
+        71
+      ],
+      "infill": true
+    },
+    {
+      "module": "garden_tools",
+      "at": [
+        -96,
+        58
+      ],
+      "infill": true
+    },
+    {
+      "module": "fish_stall",
+      "at": [
+        -96,
+        71
+      ],
+      "infill": true
+    },
+    {
+      "module": "hydroponics",
+      "at": [
+        -128,
+        44
+      ],
+      "infill": true
+    },
+    {
+      "module": "garden_tools",
+      "at": [
+        -112,
+        44
+      ],
+      "infill": true
+    },
+    {
+      "module": "fish_stall",
+      "at": [
+        -128,
+        86
+      ],
+      "infill": true
+    },
+    {
+      "module": "hydroponics",
+      "at": [
+        -112,
+        86
+      ],
+      "infill": true
+    },
+    {
+      "module": "garden_tools",
+      "at": [
+        -39,
+        103
+      ],
+      "infill": true
+    },
+    {
+      "module": "fish_stall",
+      "at": [
+        -39,
+        116
+      ],
+      "infill": true
+    },
+    {
+      "module": "hydroponics",
+      "at": [
+        9,
+        103
+      ],
+      "infill": true
+    },
+    {
+      "module": "garden_tools",
+      "at": [
+        9,
+        116
+      ],
+      "infill": true
+    },
+    {
+      "module": "fish_stall",
+      "at": [
+        -23,
+        89
+      ],
+      "infill": true
+    },
+    {
+      "module": "hydroponics",
+      "at": [
+        -23,
+        131
+      ],
+      "infill": true
+    },
+    {
+      "module": "garden_tools",
+      "at": [
+        76,
+        88
+      ],
+      "infill": true
+    },
+    {
+      "module": "fish_stall",
+      "at": [
+        76,
+        101
+      ],
+      "infill": true
+    },
+    {
+      "module": "hydroponics",
+      "at": [
+        124,
+        88
+      ],
+      "infill": true
+    },
+    {
+      "module": "garden_tools",
+      "at": [
+        124,
+        101
+      ],
+      "infill": true
+    },
+    {
+      "module": "fish_stall",
+      "at": [
+        92,
+        74
+      ],
+      "infill": true
+    },
+    {
+      "module": "hydroponics",
+      "at": [
+        108,
+        74
+      ],
+      "infill": true
+    },
+    {
+      "module": "garden_tools",
+      "at": [
+        92,
+        116
+      ],
+      "infill": true
+    },
+    {
+      "module": "fish_stall",
+      "at": [
+        108,
+        116
+      ],
+      "infill": true
+    },
+    {
+      "module": "hydroponics",
+      "at": [
+        -129,
+        -82
+      ],
+      "infill": true
+    },
+    {
+      "module": "garden_tools",
+      "at": [
+        -129,
+        -69
+      ],
+      "infill": true
+    },
+    {
+      "module": "fish_stall",
+      "at": [
+        -81,
+        -82
+      ],
+      "infill": true
+    },
+    {
+      "module": "hydroponics",
+      "at": [
+        -81,
+        -69
+      ],
+      "infill": true
+    },
+    {
+      "module": "garden_tools",
+      "at": [
+        -113,
+        -96
+      ],
+      "infill": true
+    },
+    {
+      "module": "fish_stall",
+      "at": [
+        -97,
+        -96
+      ],
+      "infill": true
+    },
+    {
+      "module": "hydroponics",
+      "at": [
+        -113,
+        -54
+      ],
+      "infill": true
+    },
+    {
+      "module": "garden_tools",
+      "at": [
+        -97,
+        -54
+      ],
+      "infill": true
+    },
+    {
+      "module": "fish_stall",
+      "at": [
+        -53,
+        -75
+      ],
+      "infill": true
+    },
+    {
+      "module": "hydroponics",
+      "at": [
+        -13,
+        90
+      ],
+      "infill": true
+    },
+    {
+      "module": "garden_tools",
+      "at": [
+        79,
+        -71
+      ],
+      "infill": true
+    },
+    {
+      "module": "fish_stall",
+      "at": [
+        77,
+        -61
+      ],
+      "infill": true
+    },
+    {
+      "module": "hydroponics",
+      "at": [
+        78,
+        -40
+      ],
+      "infill": true
+    },
+    {
+      "module": "garden_tools",
+      "at": [
+        89,
+        -75
+      ],
+      "infill": true
+    },
+    {
+      "module": "fish_stall",
+      "at": [
+        87,
+        -50
+      ],
+      "infill": true
+    },
+    {
+      "module": "hydroponics",
+      "at": [
+        100,
+        -73
+      ],
+      "infill": true
+    },
+    {
+      "module": "garden_tools",
+      "at": [
+        99,
+        -61
+      ],
+      "infill": true
+    },
+    {
+      "module": "fish_stall",
+      "at": [
+        98,
+        -51
+      ],
+      "infill": true
+    },
+    {
+      "module": "hydroponics",
+      "at": [
+        101,
+        -31
+      ],
+      "infill": true
+    },
+    {
+      "module": "garden_tools",
+      "at": [
+        109,
+        -61
+      ],
+      "infill": true
+    },
+    {
+      "module": "fish_stall",
+      "at": [
+        112,
+        -40
+      ],
+      "infill": true
+    },
+    {
+      "module": "hydroponics",
+      "at": [
+        122,
+        -72
+      ],
+      "infill": true
+    },
+    {
+      "module": "garden_tools",
+      "at": [
+        120,
+        -61
+      ],
+      "infill": true
     }
   ],
   "materials": {
     "wall": "minecraft:light_gray_concrete",
     "accent": "minecraft:green_concrete",
-    "glass": "minecraft:cyan_stained_glass"
+    "glass": "minecraft:cyan_stained_glass",
+    "pavement": "minecraft:dark_oak_planks"
   },
   "wear": [
     {

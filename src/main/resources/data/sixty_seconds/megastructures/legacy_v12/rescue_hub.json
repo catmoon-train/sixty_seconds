@@ -1,0 +1,280 @@
+{
+  "format": 1,
+  "name": "rescue_hub",
+  "interior": "command",
+  "facade": "civic",
+  "decks": [
+    [
+      -105,
+      -105,
+      105,
+      -55
+    ],
+    [
+      -105,
+      55,
+      105,
+      105
+    ],
+    [
+      -105,
+      -55,
+      -55,
+      55
+    ],
+    [
+      55,
+      -55,
+      105,
+      55
+    ],
+    [
+      -30,
+      -30,
+      30,
+      30
+    ]
+  ],
+  "landmarks": [
+    {
+      "form": "helipad",
+      "args": [
+        0,
+        0,
+        24
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        0,
+        -80,
+        20,
+        16,
+        3
+      ]
+    },
+    {
+      "form": "mast",
+      "args": [
+        -80,
+        0,
+        35
+      ]
+    },
+    {
+      "form": "crane",
+      "args": [
+        80,
+        0,
+        27,
+        1
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "at": [
+        -80,
+        -80
+      ],
+      "half_size": [
+        16,
+        16
+      ],
+      "floors": 3,
+      "interior": "ward"
+    },
+    {
+      "at": [
+        80,
+        -80
+      ],
+      "half_size": [
+        16,
+        16
+      ],
+      "floors": 3,
+      "interior": "command"
+    },
+    {
+      "at": [
+        -80,
+        80
+      ],
+      "half_size": [
+        16,
+        16
+      ],
+      "floors": 2,
+      "interior": "bunks"
+    },
+    {
+      "at": [
+        80,
+        80
+      ],
+      "half_size": [
+        16,
+        16
+      ],
+      "floors": 2,
+      "interior": "workshop"
+    },
+    {
+      "at": [
+        0,
+        80
+      ],
+      "half_size": [
+        18,
+        15
+      ],
+      "floors": 2,
+      "interior": "cargo"
+    }
+  ],
+  "details": [
+    {
+      "module": "triage",
+      "at": [
+        -80,
+        38
+      ]
+    },
+    {
+      "module": "loading_rack",
+      "at": [
+        80,
+        38
+      ]
+    }
+  ],
+  "materials": {
+    "wall": "minecraft:white_concrete",
+    "accent": "minecraft:red_concrete",
+    "glass": "minecraft:cyan_stained_glass"
+  },
+  "wear": [
+    {
+      "at": [
+        -64,
+        1,
+        -66
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -64,
+        2,
+        -66
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -64,
+        3,
+        -67
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        96,
+        1,
+        -66
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        96,
+        2,
+        -66
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        96,
+        3,
+        -67
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -64,
+        1,
+        94
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -64,
+        2,
+        94
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -64,
+        3,
+        93
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        96,
+        1,
+        94
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        96,
+        2,
+        94
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        96,
+        3,
+        93
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        18,
+        1,
+        93
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        18,
+        2,
+        93
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        18,
+        3,
+        92
+      ],
+      "block": "minecraft:air"
+    }
+  ]
+}

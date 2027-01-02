@@ -50,6 +50,16 @@ abstract class ConsumableGeometry extends ActionRenderer {
         join(ring(f, low, w0, d0), ring(f, high, w1, d1), color);
     }
 
+    /** An open mouth with inward-facing walls and an opaque floor, not a through-hole. */
+    protected void recessedMouth(AnimFrame f, double lipY, double floorY, double outer, double inner,
+                                 int lipColor, int insideColor) {
+        var opening = ring(f, lipY, inner, inner);
+        var floor = ring(f, floorY, inner, inner);
+        join(ring(f, lipY - .02, outer, outer), opening, lipColor);
+        join(opening, floor, insideColor);
+        cap(floor, f.point(0, floorY, 0), true, shade(insideColor, .84));
+    }
+
     /** Closed foot, flared outer profile, rolled rim, inside wall and floor. */
     protected void vessel(AnimFrame f, double w, double h, double d, double taper, int color) {
         double hi = h / 2, lo = -hi;

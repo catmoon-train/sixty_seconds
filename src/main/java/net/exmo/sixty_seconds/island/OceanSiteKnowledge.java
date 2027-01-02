@@ -47,6 +47,16 @@ final class OceanSiteKnowledge {
     synchronized boolean surveyed(long chunk) {return chunks.contains(chunk);}
     synchronized long revision() {return revision;}
     synchronized Snapshot snapshot() {return new Snapshot(List.copyOf(sites.values()),Set.copyOf(chunks),revision);}
+    synchronized List<Site> nearby(BlockPos from,int radius,int limit) {
+        var result=new ArrayList<Site>();long range=(long)radius*radius;
+        for(int x=Math.floorDiv(from.getX()-radius,256);x<=Math.floorDiv(from.getX()+radius,256);x++)
+            for(int z=Math.floorDiv(from.getZ()-radius,256);z<=Math.floorDiv(from.getZ()+radius,256);z++) {
+                var entries=buckets.get(ChunkPos.asLong(x,z));if(entries==null)continue;
+                for(var site:entries.values()) {long dx=(long)site.x()-from.getX(),dz=(long)site.z()-from.getZ();
+                    if(dx*dx+dz*dz<=range)result.add(site);if(result.size()>=limit)return List.copyOf(result);}
+            }
+        return List.copyOf(result);
+    }
     synchronized Site entrance(BlockPos from) {
         Site result=null;double best=144;
         for(int bx=Math.floorDiv(from.getX()-12,256);bx<=Math.floorDiv(from.getX()+12,256);bx++)

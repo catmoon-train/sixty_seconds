@@ -1,0 +1,256 @@
+{
+  "format": 1,
+  "name": "oil_refinery",
+  "interior": "refinery",
+  "facade": "industrial",
+  "decks": [
+    [
+      -148,
+      -112,
+      -34,
+      112
+    ],
+    [
+      34,
+      -112,
+      148,
+      112
+    ],
+    [
+      -34,
+      -32,
+      34,
+      32
+    ],
+    [
+      -98,
+      112,
+      98,
+      144
+    ]
+  ],
+  "landmarks": [
+    {
+      "form": "tank",
+      "args": [
+        -100,
+        -65,
+        22,
+        20
+      ]
+    },
+    {
+      "form": "tank",
+      "args": [
+        -100,
+        65,
+        22,
+        20
+      ]
+    },
+    {
+      "form": "tank",
+      "args": [
+        100,
+        -65,
+        22,
+        20
+      ]
+    },
+    {
+      "form": "tank",
+      "args": [
+        100,
+        65,
+        22,
+        20
+      ]
+    },
+    {
+      "form": "pipe",
+      "args": [
+        -100,
+        100,
+        0,
+        13
+      ]
+    },
+    {
+      "form": "mast",
+      "args": [
+        0,
+        0,
+        48
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "at": [
+        -100,
+        0
+      ],
+      "half_size": [
+        22,
+        20
+      ],
+      "floors": 4,
+      "interior": "refinery"
+    },
+    {
+      "at": [
+        100,
+        0
+      ],
+      "half_size": [
+        22,
+        20
+      ],
+      "floors": 3,
+      "interior": "workshop"
+    },
+    {
+      "at": [
+        -55,
+        120
+      ],
+      "half_size": [
+        18,
+        15
+      ],
+      "floors": 3,
+      "interior": "command"
+    },
+    {
+      "at": [
+        55,
+        120
+      ],
+      "half_size": [
+        18,
+        15
+      ],
+      "floors": 3,
+      "interior": "bunks"
+    }
+  ],
+  "details": [
+    {
+      "module": "mechanical_skid",
+      "at": [
+        -55,
+        -65
+      ]
+    },
+    {
+      "module": "mechanical_skid",
+      "at": [
+        55,
+        65
+      ]
+    }
+  ],
+  "materials": {
+    "wall": "minecraft:light_gray_concrete",
+    "accent": "minecraft:blue_concrete",
+    "glass": "minecraft:cyan_stained_glass"
+  },
+  "wear": [
+    {
+      "at": [
+        -78,
+        1,
+        18
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -78,
+        2,
+        18
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -78,
+        3,
+        17
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        122,
+        1,
+        18
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        122,
+        2,
+        18
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        122,
+        3,
+        17
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -37,
+        1,
+        133
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -37,
+        2,
+        133
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -37,
+        3,
+        132
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        73,
+        1,
+        133
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        73,
+        2,
+        133
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        73,
+        3,
+        132
+      ],
+      "block": "minecraft:air"
+    }
+  ]
+}

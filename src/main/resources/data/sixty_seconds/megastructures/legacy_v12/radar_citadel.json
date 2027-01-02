@@ -1,0 +1,262 @@
+{
+  "format": 1,
+  "name": "radar_citadel",
+  "interior": "command",
+  "facade": "sealed",
+  "decks": [
+    [
+      -52,
+      -52,
+      52,
+      52
+    ],
+    [
+      -156,
+      -28,
+      -52,
+      28
+    ],
+    [
+      52,
+      -28,
+      156,
+      28
+    ],
+    [
+      -28,
+      -156,
+      28,
+      -52
+    ],
+    [
+      -28,
+      52,
+      28,
+      156
+    ]
+  ],
+  "landmarks": [
+    {
+      "form": "hall",
+      "args": [
+        0,
+        0,
+        30,
+        30,
+        6
+      ]
+    },
+    {
+      "form": "dome",
+      "args": [
+        0,
+        0,
+        25,
+        16
+      ]
+    },
+    {
+      "form": "mast",
+      "args": [
+        -120,
+        0,
+        40
+      ]
+    },
+    {
+      "form": "mast",
+      "args": [
+        120,
+        0,
+        40
+      ]
+    },
+    {
+      "form": "dome",
+      "args": [
+        0,
+        -120,
+        18,
+        30
+      ]
+    },
+    {
+      "form": "dome",
+      "args": [
+        0,
+        120,
+        18,
+        30
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "at": [
+        -65,
+        0
+      ],
+      "half_size": [
+        18,
+        16
+      ],
+      "floors": 4,
+      "interior": "instruments"
+    },
+    {
+      "at": [
+        65,
+        0
+      ],
+      "half_size": [
+        18,
+        16
+      ],
+      "floors": 4,
+      "interior": "command"
+    },
+    {
+      "at": [
+        0,
+        -65
+      ],
+      "half_size": [
+        16,
+        18
+      ],
+      "floors": 3,
+      "interior": "armory"
+    },
+    {
+      "at": [
+        0,
+        65
+      ],
+      "half_size": [
+        16,
+        18
+      ],
+      "floors": 3,
+      "interior": "bunks"
+    }
+  ],
+  "details": [
+    {
+      "module": "instrument_skid",
+      "at": [
+        -150,
+        0
+      ]
+    },
+    {
+      "module": "instrument_skid",
+      "at": [
+        150,
+        0
+      ]
+    }
+  ],
+  "materials": {
+    "wall": "minecraft:polished_deepslate",
+    "accent": "minecraft:oxidized_copper",
+    "glass": "minecraft:cyan_stained_glass"
+  },
+  "wear": [
+    {
+      "at": [
+        -47,
+        1,
+        14
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -47,
+        2,
+        14
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -47,
+        3,
+        13
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        83,
+        1,
+        14
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        83,
+        2,
+        14
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        83,
+        3,
+        13
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        16,
+        1,
+        -49
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        16,
+        2,
+        -49
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        16,
+        3,
+        -50
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        16,
+        1,
+        81
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        16,
+        2,
+        81
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        16,
+        3,
+        80
+      ],
+      "block": "minecraft:air"
+    }
+  ]
+}

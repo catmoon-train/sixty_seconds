@@ -37,6 +37,7 @@ public final class SixtySecondsMod {
     }
 
     public static void init() {
+        net.exmo.sixty_seconds.island.OceanBlueprintResources.validate();
         net.exmo.sixty_seconds.integration.PetiteInventoryIntegration.installWeightRules();
         registerCommands();
         net.exmo.sixty_seconds.command.SixtySecondsWeatherCommand.register();
@@ -93,6 +94,7 @@ public final class SixtySecondsMod {
         net.exmo.sixty_seconds.command.SixtySecondsApplyTemplateCommand.register();
         net.exmo.sixty_seconds.command.SixtySecondsHelicopterCommand.register();
         net.exmo.sixty_seconds.command.OceanCreatureCommand.register();
+        net.exmo.sixty_seconds.island.OceanStructureCommand.register();
         net.exmo.sixty_seconds.command.SixtySecondsDifficultyCommand.register();
         net.exmo.sixty_seconds.command.SixtySecondsLootFormCommand.register();
         net.exmo.sixty_seconds.command.SixtySecondsInventoryCommand.register();

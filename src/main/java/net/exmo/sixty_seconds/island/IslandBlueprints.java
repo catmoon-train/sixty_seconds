@@ -17,14 +17,12 @@ final class IslandBlueprints {
     private IslandBlueprints() {}
     private static final Map<String,String> TEMPLATE_KEYS=templateKeys();
     private static Map<String,String> templateKeys() {
-        try(var stream=IslandBlueprints.class.getResourceAsStream(
-                "/data/sixty_seconds/island_blueprints/template_keys.json")) {
-            if(stream==null) throw new IllegalStateException("Missing island template mapping");
+        {
             var keys=new HashMap<String,String>();
-            JsonParser.parseReader(new InputStreamReader(stream,StandardCharsets.UTF_8)).getAsJsonObject()
+            OceanBlueprintResources.object("island_blueprints/template_keys.json")
                     .entrySet().forEach(entry->keys.put(entry.getKey(),entry.getValue().getAsString()));
             return Map.copyOf(keys);
-        } catch(IOException e) {throw new IllegalStateException("Cannot load island template mapping",e);}
+        }
     }
     static RuinPlan.Layout template(String family,int id,boolean wet) {
         String key=TEMPLATE_KEYS.get(family+"/"+id);
@@ -33,13 +31,12 @@ final class IslandBlueprints {
     }
     static RuinPlan.Layout load(String key,boolean wet) {
         boolean compact=key.endsWith("#compact");
-        String path="/data/sixty_seconds/island_blueprints/"+(compact?key.substring(0,key.length()-8):key)+".json";
-        try(var stream=IslandBlueprints.class.getResourceAsStream(path)) {
-            if(stream==null) throw new IllegalStateException("Missing island blueprint "+key);
-            var data=JsonParser.parseReader(new InputStreamReader(stream,StandardCharsets.UTF_8)).getAsJsonObject();
+        String path="island_blueprints/"+(compact?key.substring(0,key.length()-8):key)+".json";
+        {
+            var data=OceanBlueprintResources.object(path);
             if(compact) data=data.getAsJsonObject("compact");
             return decode(data,wet,key,Map.of(),false);
-        } catch(IOException e) {throw new IllegalStateException("Cannot load island blueprint "+key,e);}
+        }
     }
     static RuinPlan.Layout decode(JsonObject data,boolean wet,String key,Map<String,String> palette,boolean noSupplies) {
         var p=new RuinPlan.Layout();

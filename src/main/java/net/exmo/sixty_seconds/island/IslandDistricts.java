@@ -18,20 +18,19 @@ final class IslandDistricts {
     }
     static boolean harbour(RuinPlan plan) {return plan.template()>=60000 && plan.template()<60100;}
     private static List<Definition> read() {
-        try(var in=IslandDistricts.class.getResourceAsStream("/data/sixty_seconds/island_blueprints/expansion.json")) {
-            if(in==null) throw new IllegalStateException("Missing island expansion catalogue");
+        {
             var out=new ArrayList<Definition>();
-            for(var element:JsonParser.parseReader(new InputStreamReader(in,StandardCharsets.UTF_8)).getAsJsonArray()) {
+            for(var element:OceanBlueprintResources.json("island_blueprints/expansion.json").getAsJsonArray()) {
                 var o=element.getAsJsonObject();var types=EnumSet.noneOf(SixtySecondsIsland.Type.class);
                 for(var t:o.getAsJsonArray("types")) types.add(SixtySecondsIsland.Type.valueOf(t.getAsString()));
                 out.add(new Definition(o.get("key").getAsString(),o.get("template").getAsInt(),o.get("kind").getAsString(),
                         Set.copyOf(types),o.get("width").getAsInt(),o.get("depth").getAsInt(),o.get("height").getAsInt()));
             }
             return List.copyOf(out);
-        } catch(IOException e) {throw new IllegalStateException(e);}
+        }
     }
     static int target(int radius,boolean mega) {
-        if(radius<(mega?440:100)) return 0;
+        if(radius<(mega?280:100)) return 0;
         return Math.max(1,(int)Math.floor(Math.PI*radius*(double)radius/(mega?1_100_000:115_000)));
     }
     static int cityTarget(int radius) {
@@ -65,19 +64,31 @@ final class IslandDistricts {
             var pool=DEFINITIONS.stream().filter(d->d.kind.equals(mega?"mega":"large")
                     && d.types.contains(island.type==null?SixtySecondsIsland.Type.TROPICAL:island.type)).toList();
             if(pool.isEmpty()) continue;
-            int wanted=mega?target(island.radius,true):island.type==SixtySecondsIsland.Type.SUNKEN_CITY
+            int wanted=mega?(world.version()<13 && island.radius<440?0:target(island.radius,true)):island.type==SixtySecondsIsland.Type.SUNKEN_CITY
                     ?cityTarget(island.radius):target(island.radius,false);
             for(int slot=0;slot<wanted;slot++) {
                 int persistentSlot=(mega?200_000:100_000)+slot;
+                if(plans.stream().anyMatch(p->p.siteKey().slot()==persistentSlot)) continue;
                 long seed=OceanGeneration.mix(island.seed^persistentSlot);
                 // Walk the entire compatible pool before repeating a building type on a large island.
                 int first=Math.floorMod(OceanGeneration.mix(island.seed^(mega?0x4d454741L:0x4c41524745L)),pool.size());
                 for(int choice=0;choice<pool.size();choice++) {
                     var d=pool.get((first+slot+choice)%pool.size());
-                    if(place(island,terrain,plans,d,persistentSlot,seed)) break;
+                    if(place(island,terrain,plans,d,persistentSlot,seed,world.version())) break;
                 }
+                if(world.version()>=13 && mega && slot==0 && plans.stream().noneMatch(p->p.siteKey().slot()==persistentSlot))
+                    IslandMajorSites.place(island,terrain,plans,persistentSlot,seed);
             }
         }
+    }
+    /** Reserve the major footprint before optional buildings and small salvage sites. Idempotent. */
+    static void reserveMega(SixtySecondsIsland island,OceanGeneration world,IntBinaryOperator terrain,List<RuinPlan> plans) {
+        if(world.version()<13 || island.radius<280 || island.isEvacuation || island.type==SixtySecondsIsland.Type.EVACUATION
+                || plans.stream().anyMatch(p->p.template()>=62000 && p.template()<63000)) return;
+        var pool=DEFINITIONS.stream().filter(d->d.kind.equals("mega") && d.types.contains(island.type)).toList();
+        long seed=OceanGeneration.mix(island.seed^200_000);
+        for(var d:pool) if(place(island,terrain,plans,d,200_000,seed,world.version())) return;
+        IslandMajorSites.place(island,terrain,plans,200_000,seed);
     }
     static void reserveHarbours(SixtySecondsIsland island,OceanGeneration world,IntBinaryOperator terrain,List<RuinPlan> plans) {
         if(world.version()>=11 && plans.stream().noneMatch(IslandDistricts::harbour)) ports(island,world,terrain,plans);
@@ -88,14 +99,16 @@ final class IslandDistricts {
         return plans.stream().anyMatch(p->p.bounds().intersects(b.x0()-gap,b.z0()-gap,b.x1()+gap,b.z1()+gap));
     }
     private static boolean place(SixtySecondsIsland island,IntBinaryOperator terrain,List<RuinPlan> plans,
-                                 Definition d,int slot,long seed) {
-        var random=new Random(seed);var layout=IslandBlueprints.load(d.key,false);
+                                 Definition d,int slot,long seed,int version) {
+        var random=new Random(seed);RuinPlan.Layout layout=version>=13?null:IslandBlueprints.load(d.key,false);
         for(int attempt=0;attempt<72;attempt++) {
             boolean sunkenCity=island.type==SixtySecondsIsland.Type.SUNKEN_CITY;
             double a=random.nextDouble()*Math.PI*2,r=island.radius*Math.sqrt(random.nextDouble()*(sunkenCity?.48:.72));
             int x=island.centerX+(int)Math.round(Math.cos(a)*r),z=island.centerZ+(int)Math.round(Math.sin(a)*r);
             Rotation rotation=Rotation.values()[random.nextInt(4)];
-            var b=layout.bounds(x,z,rotation);
+            boolean turn=rotation==Rotation.CLOCKWISE_90 || rotation==Rotation.COUNTERCLOCKWISE_90;
+            int halfX=(turn?d.depth:d.width)/2,halfZ=(turn?d.width:d.depth)/2;
+            var b=layout==null?new RuinPlan.Bounds(x-halfX,z-halfZ,x+halfX,z+halfZ):layout.bounds(x,z,rotation);
             // Denser, core-focused placement makes sunken-city buildings read as one urban district.
             if(overlaps(b,island,plans,sunkenCity && !d.kind.equals("mega")?5:14)) continue;
             int min=Integer.MAX_VALUE,max=Integer.MIN_VALUE;
@@ -108,6 +121,9 @@ final class IslandDistricts {
                 }
             int relief=d.kind.equals("mega")?24:16;
             if(!valid || max-min>relief) continue;
+            // Most rugged/coastal sites fail this cheap metadata check; expand JSON only for a usable candidate.
+            if(layout==null)layout=IslandBlueprints.load(d.key,false);
+            if(overlaps(layout.bounds(x,z,rotation),island,plans,sunkenCity && !d.kind.equals("mega")?5:14))continue;
             var p=layout.fit(RuinPlan.SiteKey.land(island,slot),d.template,seed,rotation,x,z,terrain,island.seaY,relief);
             if(p!=null) {plans.add(p);return true;}
         }

@@ -1,0 +1,364 @@
+{
+  "format": 1,
+  "name": "weather_array",
+  "interior": "instruments",
+  "facade": "civic",
+  "decks": [
+    [
+      -42,
+      -42,
+      42,
+      42
+    ],
+    [
+      -132,
+      -132,
+      -76,
+      -76
+    ],
+    [
+      76,
+      -132,
+      132,
+      -76
+    ],
+    [
+      -132,
+      76,
+      -76,
+      132
+    ],
+    [
+      76,
+      76,
+      132,
+      132
+    ],
+    [
+      -104,
+      -12,
+      104,
+      12
+    ],
+    [
+      -118,
+      -64,
+      -90,
+      -36
+    ],
+    [
+      -107,
+      -53,
+      3,
+      -47
+    ],
+    [
+      -107,
+      -53,
+      -101,
+      3
+    ],
+    [
+      90,
+      36,
+      118,
+      64
+    ],
+    [
+      -3,
+      47,
+      107,
+      53
+    ],
+    [
+      101,
+      -3,
+      107,
+      53
+    ],
+    [
+      -14,
+      -109,
+      14,
+      -81
+    ],
+    [
+      -3,
+      -98,
+      3,
+      -92
+    ],
+    [
+      -3,
+      -98,
+      3,
+      3
+    ],
+    [
+      -14,
+      81,
+      14,
+      109
+    ],
+    [
+      -3,
+      92,
+      3,
+      98
+    ],
+    [
+      -3,
+      -3,
+      3,
+      98
+    ]
+  ],
+  "landmarks": [
+    {
+      "form": "dome",
+      "args": [
+        0,
+        0,
+        25,
+        25
+      ]
+    },
+    {
+      "form": "mast",
+      "args": [
+        -104,
+        -104,
+        34
+      ]
+    },
+    {
+      "form": "dome",
+      "args": [
+        -104,
+        -104,
+        16,
+        16
+      ]
+    },
+    {
+      "form": "mast",
+      "args": [
+        -104,
+        104,
+        34
+      ]
+    },
+    {
+      "form": "dome",
+      "args": [
+        -104,
+        104,
+        16,
+        16
+      ]
+    },
+    {
+      "form": "mast",
+      "args": [
+        104,
+        -104,
+        34
+      ]
+    },
+    {
+      "form": "dome",
+      "args": [
+        104,
+        -104,
+        16,
+        16
+      ]
+    },
+    {
+      "form": "mast",
+      "args": [
+        104,
+        104,
+        34
+      ]
+    },
+    {
+      "form": "dome",
+      "args": [
+        104,
+        104,
+        16,
+        16
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "at": [
+        -104,
+        -50
+      ],
+      "half_size": [
+        11,
+        11
+      ],
+      "floors": 3,
+      "interior": "command"
+    },
+    {
+      "at": [
+        104,
+        50
+      ],
+      "half_size": [
+        11,
+        11
+      ],
+      "floors": 3,
+      "interior": "instruments"
+    },
+    {
+      "at": [
+        0,
+        -95
+      ],
+      "half_size": [
+        11,
+        11
+      ],
+      "floors": 2,
+      "interior": "bunks"
+    },
+    {
+      "at": [
+        0,
+        95
+      ],
+      "half_size": [
+        11,
+        11
+      ],
+      "floors": 2,
+      "interior": "workshop"
+    }
+  ],
+  "details": [
+    {
+      "module": "instrument_skid",
+      "at": [
+        -65,
+        0
+      ]
+    },
+    {
+      "module": "instrument_skid",
+      "at": [
+        65,
+        0
+      ]
+    }
+  ],
+  "materials": {
+    "wall": "minecraft:light_gray_concrete",
+    "accent": "minecraft:orange_concrete",
+    "glass": "minecraft:cyan_stained_glass"
+  },
+  "wear": [
+    {
+      "at": [
+        -93,
+        1,
+        -41
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -93,
+        2,
+        -41
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -93,
+        3,
+        -42
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        115,
+        1,
+        59
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        115,
+        2,
+        59
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        115,
+        3,
+        58
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        11,
+        1,
+        -86
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        11,
+        2,
+        -86
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        11,
+        3,
+        -87
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        11,
+        1,
+        104
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        11,
+        2,
+        104
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        11,
+        3,
+        103
+      ],
+      "block": "minecraft:air"
+    }
+  ]
+}
