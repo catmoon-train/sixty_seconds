@@ -22,7 +22,10 @@ public final class WeatherParticleSpawner {
     private static final java.util.ArrayDeque<net.minecraft.client.particle.Particle> LIVE=new java.util.ArrayDeque<>();
     private static WeatherTheme previousTheme;
     private static boolean previousShelter;
-    private static void clearParticles() {for(var particle:LIVE) particle.remove();LIVE.clear();}
+    private static int previousRegionalId=-1;
+    private static final RegionalParticleBudget REGIONAL_BUDGET=new RegionalParticleBudget();
+    private static final BlockPos.MutableBlockPos SPAWN_POS=new BlockPos.MutableBlockPos();
+    private static void clearParticles() {for(var particle:LIVE) particle.remove();LIVE.clear();REGIONAL_BUDGET.reset();}
 
     private WeatherParticleSpawner() {
     }
@@ -36,7 +39,7 @@ public final class WeatherParticleSpawner {
         net.exmo.sixty_seconds.weather.OceanWeatherClient.tick(camera.x,camera.y,camera.z,client.level.dimension().location().toString());
         net.exmo.sixty_seconds.weather.RegionalWeatherClient.tick(camera.x,camera.y,camera.z,client.level.dimension().location().toString());
         RegionalWeatherAmbience.update(client);
-        if(client.level!=exposureLevel) clearParticles();
+        if(client.level!=exposureLevel) {clearParticles();exposureLevel=client.level;exposureColumn=null;previousRegionalId=-1;}
         LIVE.removeIf(particle->!particle.isAlive());
         if (!WeatherVisualConfig.ENABLED.get()) {
             clearParticles();
@@ -48,6 +51,7 @@ public final class WeatherParticleSpawner {
             return;
         }
         if(ClientWeatherState.usingRegional()) {tickRegional(client);return;}
+        if(previousRegionalId!=-1) {clearParticles();previousRegionalId=-1;}
         var local=net.exmo.sixty_seconds.weather.OceanWeatherClient.current();
         boolean regional=ClientWeatherState.usingLocal();
         boolean shelter=regional && local.sheltered();
@@ -108,22 +112,35 @@ public final class WeatherParticleSpawner {
     private static void tickRegional(Minecraft client) {
         var r=net.exmo.sixty_seconds.weather.RegionalWeatherClient.current();
         if(r==null || !WeatherVisualConfig.REGIONAL_ENABLED.get() || r.sheltered() || client.options.particles().get()==net.minecraft.client.ParticleStatus.MINIMAL) {clearParticles();return;}
+        if(previousRegionalId!=r.id()) {clearParticles();previousRegionalId=r.id();}
         if(net.exmo.sixty_seconds.weather.RegionalWeatherClient.animationPartial(1)==0) return;
         var pos=client.player.blockPosition().above();long now=client.level.getGameTime();
         if(client.level!=exposureLevel || exposureColumn==null || !exposureColumn.equals(pos) || now-exposureCheckedAt>=10) {
             exposureLevel=client.level;exposureColumn=pos;exposureCheckedAt=now;playerExposed=client.level.canSeeSky(pos);
         }
         if(!playerExposed) {clearParticles();return;}
-        int count=Math.round(RegionalWeatherVisuals.get(r.type()).theme().density*Math.min(1,net.exmo.sixty_seconds.weather.RegionalWeatherClient.strength())*WeatherVisualConfig.DENSITY_MULTIPLIER.get().floatValue());
-        count=Math.min(384-LIVE.size(),Math.min(count,Math.min(24,Math.min(WeatherVisualConfig.MAX_PER_TICK.get(),WeatherVisualConfig.REGIONAL_PARTICLES.get()))));
-        if(client.options.particles().get()==net.minecraft.client.ParticleStatus.DECREASED) count=(count+1)/2;
         var cam=client.gameRenderer.getMainCamera().getPosition();var random=client.level.random;
+        // Remove abandoned particles before allocating new ones, including after a teleport.
+        LIVE.removeIf(particle->{
+            var box=particle.getBoundingBox();
+            if(RegionalParticleBudget.nearby((box.minX+box.maxX)*.5-cam.x,box.minY-cam.y,(box.minZ+box.maxZ)*.5-cam.z)) return false;
+            particle.remove();return true;
+        });
+        boolean decreased=client.options.particles().get()==net.minecraft.client.ParticleStatus.DECREASED;
+        while(LIVE.size()>RegionalParticleBudget.liveLimit(r.type(),decreased)) LIVE.removeFirst().remove();
+        int count=REGIONAL_BUDGET.count(r.type(),RegionalWeatherVisuals.get(r.type()).theme().density,
+                net.exmo.sixty_seconds.weather.RegionalWeatherClient.strength(),WeatherVisualConfig.DENSITY_MULTIPLIER.get(),
+                Math.min(WeatherVisualConfig.MAX_PER_TICK.get(),WeatherVisualConfig.REGIONAL_PARTICLES.get()),LIVE.size(),decreased);
+        if(count==0) return;
+        var wind=r.windAt(cam.x,cam.z);
         int spawned=0;
-        for(int n=0;n<count*4 && spawned<count;n++) {
-            boolean spray=n%3==0 && switch(r.type()) {case RAINSTORM,GALE,SQUALL_LINE,WATERSPOUT,REEF_BREAKERS,WHIRLPOOL,CYCLONE->true;default->false;};
-            var sample=RegionalWeatherSpawnSampler.sample(r,cam,random,spray);
+        for(int n=0;n<count*2 && spawned<count;n++) {
+            boolean spray=switch(r.type()) {case RAINSTORM,GALE,SQUALL_LINE,WATERSPOUT,REEF_BREAKERS,WHIRLPOOL,CYCLONE->random.nextInt(3)==0;default->false;};
+            var sample=RegionalWeatherSpawnSampler.sample(r,cam,random,spray,wind);
             double x=sample.x(),y=sample.y(),z=sample.z();
-            if(r.visualAt(x,y,z)<=0 || !client.level.hasChunkAt(BlockPos.containing(x,y,z)) || !client.level.canSeeSky(BlockPos.containing(x,y,z))) continue;
+            if(!RegionalParticleBudget.nearby(x-cam.x,y-cam.y,z-cam.z) || r.visualAt(x,y,z)<=0) continue;
+            SPAWN_POS.set(x,y,z);
+            if(!client.level.hasChunkAt(SPAWN_POS) || !client.level.canSeeSky(SPAWN_POS)) continue;
             var particle=client.particleEngine.createParticle(spray?net.exmo.sixty_seconds.registry.ModParticles.REGIONAL_SPRAY:
                     net.exmo.sixty_seconds.registry.ModParticles.REGIONAL_WEATHER.get(r.type().key),x,y,z,sample.vx(),sample.vy(),sample.vz());
             if(particle!=null) {LIVE.add(particle);spawned++;}

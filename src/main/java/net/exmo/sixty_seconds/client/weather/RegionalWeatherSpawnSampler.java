@@ -10,7 +10,10 @@ public final class RegionalWeatherSpawnSampler {
     private RegionalWeatherSpawnSampler() {}
     public record Spawn(double x,double y,double z,double vx,double vy,double vz,boolean spray) {}
     public static Spawn sample(RegionalWeatherRegion region,Vec3 camera,RandomSource random,boolean spray) {
-        var wind=region.windAt(camera.x,camera.z);
+        return sample(region,camera,random,spray,region.windAt(camera.x,camera.z));
+    }
+    /** The spawner shares one wind calculation across the bounded batch. */
+    public static Spawn sample(RegionalWeatherRegion region,Vec3 camera,RandomSource random,boolean spray,Vec3 wind) {
         double x=camera.x+(random.nextDouble()-.5)*32,z=camera.z+(random.nextDouble()-.5)*32;
         double y=region.y()+.15+random.nextDouble()*4,vx=wind.x*.09,vy=.008,vz=wind.z*.09;
         if(!spray) switch(region.type()) {

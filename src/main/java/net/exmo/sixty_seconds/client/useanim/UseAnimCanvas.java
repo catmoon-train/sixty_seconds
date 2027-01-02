@@ -28,4 +28,9 @@ public interface UseAnimCanvas {
     /** Actual vessel frame, observed by geometry checks to verify the rim tips toward the camera. */
     default void vesselPose(AnimFrame frame) {
     }
+
+    /** Actual case motion and dressing anchors, observed by the headless regression. */
+    default void medicalKitPose(int stage, double opening, double extraction, double placement,
+                                double compression, AnimPoint dressing, AnimPoint forearmAnchor) {
+    }
 }

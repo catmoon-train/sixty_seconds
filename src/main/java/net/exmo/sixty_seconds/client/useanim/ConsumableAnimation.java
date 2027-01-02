@@ -16,12 +16,12 @@ public final class ConsumableAnimation extends ConsumableGeometry {
 
     @Override
     public void render(double seconds) {
-        UseTimeline t = new UseTimeline(duration, seconds);
         var kind = spec.kind();
         if (kind.treatment()) {
-            treatment(t);
+            new MedicalAnimation(spec, canvas, hand, duration, heldSide).render(seconds);
             return;
         }
+        UseTimeline t = new UseTimeline(duration, seconds);
         double lower = t.lowering();
         boolean pickup = kind.vessel() || kind == POUCH || kind == PILLS;
         double sip = kind.drink() ? t.window(.04, .40, .65, .98) : 0;
@@ -156,117 +156,6 @@ public final class ConsumableAnimation extends ConsumableGeometry {
         ArmRig.draw(this, ArmRig.aim(new AnimPoint(side * 4.13, -7.55, -5.69), palm, side, roll));
     }
 
-    private void treatment(UseTimeline t) {
-        var kind = spec.kind();
-        double lower = t.lowering(), pulse = t.pulse();
-        AnimFrame arm = new AnimFrame(new AnimPoint(-heldSide * .65, -2.7 - lower * 4.3, -6.9), X, Y, Z)
-                .rotate(15, heldSide * 12, heldSide * 63);
-        AnimFrame skinFrame = new AnimFrame(arm.point(0, 0, 0), arm.j(), arm.i().scale(-1), arm.k());
-        hand.draw(canvas, heldSide > 0, skinFrame, skinFrame);
-        canvas.handPosition(-heldSide, skinFrame.origin(), skinFrame.point(0, 6.36, 0));
-        AnimPoint target = arm.point(.20, .85, 1.65);
-        double phase = t.cycle();
-        double unwrap = UseTimeline.envelope(phase, .00, .12, .36, .56);
-        double swab = t.window(.04, .20, .75, .96);
-        double press = t.window(.10, .30, .69, .94);
-        AnimPoint toolPosition;
-        if (kind == BANDAGE || kind == SPLINT) {
-            double orbit = phase * Math.PI * 2;
-            double travel = Math.min(1, t.work() * t.cycles());
-            toolPosition = target.add(new AnimPoint(heldSide * Math.cos(orbit) * (.80 - .32 * travel),
-                    Math.sin(orbit) * (.48 - .16 * travel), .28 * Math.sin(orbit)));
-        } else if (kind == PATCH) {
-            toolPosition = target.add(new AnimPoint(heldSide * (.5 - .5 * t.window(.12, .40, .70, .96)),
-                    .26 * t.window(.02, .24, .66, .96), .20 + .12 * t.window(.20, .52, .68, .94)));
-        } else if (kind == HERB) {
-            toolPosition = target.add(new AnimPoint(heldSide * (.55 - .42 * swab), .28 + .12 * press, .18 - .1 * swab));
-        } else if (kind == SYRINGE) {
-            double inject = t.consumed(.20, .75);
-            toolPosition = target.add(new AnimPoint(heldSide * (.40 - .25 * press), .14 + .14 * pulse, -.16 * press));
-            toolPosition = toolPosition.add(new AnimPoint(heldSide * lower, -lower * 2, 0));
-            AnimFrame syringe = new AnimFrame(toolPosition, X, Y, Z).rotate(68 + 10 * press, 0, heldSide * -30);
-            syringe(syringe, 1 - inject, t.opening());
-            link(syringe.point(0, -1.28, 0), target.add(new AnimPoint(-heldSide * .13, .17, .35)), .027, STEEL);
-            grip(heldSide, syringe.point(heldSide * .24, .64, .15), -15 + press * 10);
-            if (press > .72) oval(arm, .19, .88, 1.69, .18, .12, .08, shade(spec.body(), 1.14));
-            return;
-        } else if (kind == BLOOD_BAG) {
-            double amount = t.consumed(.16, .78);
-            AnimFrame bag = new AnimFrame(new AnimPoint(-heldSide * 1.6, -1.7 - lower * 4, -8), X, Y, Z)
-                    .rotate(-6 + 5 * Math.sin(t.seconds() * 2.4), 0, heldSide * 7);
-            drawModel(bag, 1 - amount, t.opening());
-            AnimPoint port = bag.point(.30, -.86 + amount * .6, .22);
-            AnimPoint tubing = target.add(new AnimPoint(.34, -.8, .6));
-            link(port, tubing, .068, spec.accent());
-            link(tubing, target, .068, shade(spec.accent(), .84));
-            AnimFrame clamp = new AnimFrame(AnimPoint.mix(tubing, target, .64), X, Y, Z).rotate(0, 0, heldSide * 18);
-            box(clamp, 0, 0, 0, .32, .12, .20, IVORY);
-            toolPosition = target.add(new AnimPoint(heldSide * .14, .02, .35));
-        } else {
-            toolPosition = target.add(new AnimPoint(heldSide * (.42 - .32 * swab), .12 * press, -.06 * press));
-        }
-        toolPosition = toolPosition.add(new AnimPoint(heldSide * lower, -lower * 2, 0));
-        AnimFrame tool = new AnimFrame(toolPosition, X, Y, Z).rotate(kind == SYRINGE ? 68 : 12, 0, heldSide * -30);
-        if (kind == MEDKIT) {
-            double gather = Math.min(1, t.preparation() * 1.65);
-            AnimFrame kit = new AnimFrame(new AnimPoint(heldSide * (1.55 + .4 * gather), -4.3 - lower * 3,
-                    -8.8 + .3 * gather), X, Y, Z).rotate(8, -15 - 25 * gather, 0);
-            double stock = 1 - t.consumed(.13, .77);
-            drawModel(kit, stock, t.opening());
-            int stage = t.completed() % 3;
-            AnimFrame supply = new AnimFrame(AnimPoint.mix(toolPosition.add(new AnimPoint(-heldSide * 1.3, -.4, -.1)),
-                    target.add(new AnimPoint(0, .3, .15)), t.window(.30, .64, .78, .98)), X, Y, Z)
-                    .rotate(0, 0, heldSide * -12);
-            if (stage == 0) {
-                box(supply, 0, 0, 0, .18, 1.1, .16, IVORY);
-                oval(supply, 0, .55, 0, .25, .19, .24, shade(IVORY, .82));
-            } else if (stage == 1) {
-                box(supply, 0, 0, 0, .67, .48, .12, IVORY);
-                box(supply, 0, 0, .07, .30, .36, .015, spec.accent());
-            } else {
-                box(supply, 0, 0, 0, .76, .38, .15, IVORY);
-                box(supply, 0, .18, 0, .64, .05, .16, shade(IVORY, 1.2));
-            }
-            grip(heldSide, supply.point(heldSide * .16, -.42, .05), -14 + pulse * 15);
-        } else if (kind == BANDAGE || kind == SPLINT) {
-            double applied = t.consumed(.22, .73);
-            double angle = t.work() * t.cycles() * Math.PI * 2;
-            AnimFrame roll = new AnimFrame(toolPosition, X, Y, Z).rotate(0, 0, 90 + heldSide * 7);
-            oval(roll, 0, 0, 0, .78, .78, .58, spec.body());
-            oval(roll, 0, 0, .30, .34, .34, .18, spec.accent());
-            box(roll, heldSide * .12, -.27 - unwrap * .26, .38, .82, .07, .075, IVORY);
-            link(roll.point(heldSide * .22, -.24, .41),
-                    target.add(new AnimPoint(heldSide * Math.cos(angle) * .80, Math.sin(angle) * .45, .14)), .055, IVORY);
-            if (kind == SPLINT && t.work() > .02) {
-                box(arm, 0, .65, 1.04, 2.8, .36, .18, spec.body());
-                box(arm, 0, -.05, 1.04, 2.8, .28, .18, spec.body());
-            }
-            for (int i = 0; i < Math.min(7, 1 + t.completed() + (t.cycle() > .58 ? 1 : 0)); i++) {
-                box(arm, -.78 + i * .24, .45, 1.18, .21, kind == SPLINT ? .38 : 1.5, .09,
-                        kind == SPLINT ? spec.accent() : IVORY);
-            }
-            if (applied > .95) box(arm, -.78 + Math.min(6, t.cycles()) * .24, .45, 1.20, .18, 1.42, .08,
-                    kind == SPLINT ? spec.body() : IVORY);
-            grip(heldSide, roll.point(-heldSide * .2, -.17, .10), -8 + Math.sin(angle) * 18);
-        } else if (kind == PATCH) {
-            drawModel(tool, 1 - t.work(), unwrap);
-            if (press > .68) oval(arm, .20, .86, 1.75, .50, .13, .10, shade(spec.body(), .82));
-            grip(heldSide, tool.point(heldSide * .16, -.34, .11), -18 + pulse * 14);
-        } else if (kind == HERB) {
-            drawModel(tool, 1 - t.consumed(.22, .70), t.opening());
-            if (swab > .42) {
-                oval(arm, .18, .85, 1.70, .74, .11, .14, spec.food());
-                for (int i = -1; i <= 1; i++) link(arm.point(.18 + i * .15, .88, 1.77),
-                        arm.point(.21 + i * .17, .97 + .05 * Math.sin(i + phase * 6), 1.77), .045, shade(spec.food(), 1.2));
-            }
-            grip(heldSide, tool.point(heldSide * .20, -.30, .09), -12 + pulse * 9);
-        } else if (kind != BLOOD_BAG) {
-            drawModel(tool, 1 - t.work() * .7, t.opening());
-            grip(heldSide, tool.point(heldSide * .25, -.36, .12), -15 + pulse * 14);
-        }
-    }
-
-    /** Used by the in-game animation and the headless preview exporter. No icon slabs. */
     private void meat(AnimFrame f, double remaining) {
         boolean crab = spec.is("raw_crab_meat") || spec.is("cooked_crab_meat");
         boolean raw = spec.is("raw_shark_steak") || spec.is("raw_crab_meat");
@@ -336,6 +225,10 @@ public final class ConsumableAnimation extends ConsumableGeometry {
 
     private void drawModel(AnimFrame f, double remaining, double opening, double slosh) {
         remaining = Math.clamp(remaining, 0, 1);
+        if (spec.kind().treatment()) {
+            new MedicalAnimation(spec, canvas, hand, duration, heldSide).drawModel(f, remaining, opening);
+            return;
+        }
         int b = spec.body(), a = spec.accent(), food = spec.food();
         var kind = spec.kind();
         switch (kind) {
@@ -432,7 +325,7 @@ public final class ConsumableAnimation extends ConsumableGeometry {
             }
             case MEAT -> meat(f, remaining);
             case TENTACLE -> tentacle(f, remaining);
-            case VEGETABLE, BERRY, HERB -> plant(f, remaining);
+            case VEGETABLE, BERRY -> plant(f, remaining);
             case SUSHI, MEATBALL -> {
                 for (int i = 0; i < 3; i++) if ((i + 1) / 3.0 <= remaining + .01) {
                     var piece = f.translate((i - 1) * .85, 0, 0);
@@ -443,52 +336,7 @@ public final class ConsumableAnimation extends ConsumableGeometry {
                     } else box(piece.rotate(0, i * 63, 0), .08, .34, 0, .33, .06, .12, food);
                 }
             }
-            case BANDAGE -> {
-                AnimFrame roll = f.rotate(0, 0, 90);
-                boxFrame(roll, 1.15, 1.15, .34, .72, b);
-                boxFrame(roll, .5, .5, .07, .74, a);
-                box(f, -.55, -.35 - opening * .3, 0, .65, .12, .72, IVORY);
-                for (int i = 0; i < 4; i++) box(f, -.1, -.44 + i * .27, .56, .65, .025, .02, a);
-            }
-            case PATCH -> {
-                box(f, 0, 0, 0, 1.75, .65, .09, b);
-                box(f, 0, 0, .06, .65, .5, .06, a);
-                for (int i = 0; i < 4; i++) for (int side : new int[]{-1, 1})
-                    box(f, side * (.47 + .1 * i), .15 * (i % 2 == 0 ? -1 : 1), .05, .035, .04, .015, food);
-                box(f.rotate(0, 35 * opening, 0), -.6 - opening * .6, -.07, -.09, .6, .65, .025, IVORY);
-            }
-            case SPLINT -> {
-                for (int side : new int[]{-1, 1}) {
-                    box(f, side * .42, 0, 0, .5, 2.5, .2, b);
-                    box(f, side * .42, 0, .11, .025, 2.25, .02, food);
-                }
-                for (int i = 0; i < 3; i++) box(f, 0, -.8 + i * .8, .15, 1.5, .22, .14, a);
-            }
-            case MEDKIT -> {
-                box(f, 0, -.3, 0, 2.45, 1.2, 1.4, b);
-                boxFrame(f.translate(0, .35, 0), 2.5, 1.45, .12, .12, a);
-                var lid = f.translate(0, .36, -.72).rotate(-100 * opening, 0, 0).translate(0, 0, .72);
-                box(lid, 0, .1, 0, 2.5, .25, 1.45, b);
-                boxFrame(lid.translate(0, .38, 0).rotate(90, 0, 0), .85, .45, .12, .15, DARK);
-                label(f.translate(0, -.25, .72), spec.food(), .7);
-                for (int side : new int[]{-1, 1}) box(f, side * .9, .12, .74, .19, .32, .08, a);
-                if (opening > .2) {
-                    box(f, -.65, .37, 0, .55, .35, .8, IVORY);
-                    box(f, 0, .38, 0, .25, .35, .8, a);
-                    oval(f, .65, .48, 0, .4, .45, .5, IVORY);
-                }
-            }
-            case SYRINGE -> syringe(f, remaining, opening);
-            case BLOOD_BAG -> {
-                oval(f, 0, 0, 0, 1.55, 1.85, .36, b);
-                box(f, 0, -.7 + remaining * .65, .2, 1.2, 1.3 * Math.max(.02, remaining), .035, food);
-                box(f, 0, .95, 0, 1.65, .18, .4, a);
-                boxFrame(f.translate(0, 1.16, 0).rotate(90, 0, 0), .45, .3, .08, .1, a);
-                box(f, 0, .22, .23, .8, .57, .04, IVORY);
-                label(f.translate(0, .22, .26), a, .38);
-                link(f.point(.35, -.9, 0), f.point(.65, -1.6, 0), .08, a);
-                link(f.point(.65, -1.6, 0), f.point(-.2, -1.8, .1), .08, a);
-            }
+            case BANDAGE, PATCH, SPLINT, MEDKIT, SYRINGE, BLOOD_BAG, HERB -> throw new AssertionError(kind);
         }
     }
 
@@ -622,18 +470,6 @@ public final class ConsumableAnimation extends ConsumableGeometry {
         }
     }
 
-    private void syringe(AnimFrame f, double remaining, double opening) {
-        oval(f, 0, 0, 0, .42, 1.5, .42, spec.body());
-        box(f, 0, -.52 + .5 * remaining, .22, .23, Math.max(.02, remaining) * 1.05, .025, spec.food());
-        for (int i = 0; i < 5; i++) box(f, -.1, -.45 + i * .22, .24, .12, .025, .02, DARK);
-        box(f, 0, .8, 0, .95, .1, .3, IVORY);
-        box(f, 0, .8 + .6 * remaining, 0, .12, 1.2 * remaining, .12, STEEL);
-        box(f, 0, .86 + 1.2 * remaining, 0, .55, .14, .36, spec.accent());
-        box(f, 0, -.9, 0, .2, .25, .2, spec.accent());
-        box(f, 0, -1.28, 0, .035, .6, .035, STEEL);
-        if (opening < .999) box(f.translate(opening * .75, 0, 0).rotate(0, 0, opening * -55), 0, -1.27, 0,
-                .17, .62, .17, spec.accent());
-    }
 
     private void neck(AnimFrame f, double y, double w, int color) {
         band(f, y - .18, y + .02, w, w, w, w, color);
@@ -643,17 +479,6 @@ public final class ConsumableAnimation extends ConsumableGeometry {
                 w * 1.08, w * 1.08, w * 1.08, w * 1.08, shade(color, .76));
     }
 
-    private void label(AnimFrame f, int color, double size) {
-        if (spec.kind() == PILLS || spec.kind() == TONIC || spec.kind() == MEDKIT || spec.kind() == BLOOD_BAG) {
-            box(f, 0, 0, 0, size * .32, size, .028, color);
-            box(f, 0, 0, .003, size, size * .32, .028, color);
-        } else {
-            // Food labels use a leaf/grain badge; medical crosses belong to medical supplies.
-            oval(f.rotate(0, 0, -30), -.12 * size, .1 * size, 0, size * .45, size * .65, .035, color);
-            box(f.rotate(0, 0, 24), size * .14, -size * .05, .01, size * .12, size * .75, .04, color);
-            box(f, 0, -size * .48, 0, size * .9, size * .08, .03, color);
-        }
-    }
 
     private void link(AnimPoint from, AnimPoint to, double width, int color) {
         var direction = to.subtract(from);

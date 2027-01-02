@@ -24,19 +24,21 @@ public final class RegionalWeatherParticle extends TextureSheetParticle {
         var profile=source==null?null:RegionalWeatherVisuals.get(source.type());var t=profile==null?WeatherThemes.FALLBACK:profile.theme();
         this.opacity=spray?.25F:t.alpha;phase=l.random.nextFloat()*6.283F;
         this.streak=!spray && source!=null && switch(source.type()) {case RAINSTORM,GALE,SQUALL_LINE,THUNDERZONE,CYCLONE->true;default->false;};
-        quadSize=(spray?1.4F:t.size)*WeatherVisualConfig.SIZE_MULTIPLIER.get().floatValue();
+        quadSize=(spray?(source!=null && source.type()==RegionalWeatherType.REEF_BREAKERS?.65F:.85F):t.size)*WeatherVisualConfig.SIZE_MULTIPLIER.get().floatValue();
         initialSize=quadSize;
         lifetime=spray?28+l.random.nextInt(20):streak?24:28+l.random.nextInt(37);
+        if(source!=null) lifetime=Math.min(lifetime,RegionalParticleBudget.lifetime(source.type()));
         hasPhysics=false;friction=1;gravity=0;xd=vx;yd=vy;zd=vz;
         rCol=spray?.66F:t.r;gCol=spray?.79F:t.g;bCol=spray?.82F:t.b;alpha=0;setSpriteFromAge(sprites);
-        spinRadius=source==null?0:Math.hypot(x-source.x(),z-source.z());spinStart=source==null?0:Math.atan2(z-source.z(),x-source.x());
+        boolean vortex=source!=null && source.type().vortex() && !spray;
+        spinRadius=vortex?Math.hypot(x-source.x(),z-source.z()):0;spinStart=vortex?Math.atan2(z-source.z(),x-source.x()):0;
     }
     @Override public void tick() {
         xo=x;yo=y;zo=z;oRoll=roll;
-        if(source==null || !ClientWeatherState.usingRegional() || RegionalWeatherClient.current()==null || RegionalWeatherClient.current().id()!=source.id()) {remove();return;}
+        var r=RegionalWeatherClient.current();
+        if(source==null || !ClientWeatherState.usingRegional() || r==null || r.id()!=source.id()) {remove();return;}
         if(RegionalWeatherClient.animationPartial(1)==0) return;
         if(++age>=lifetime) {remove();return;}
-        var r=RegionalWeatherClient.current();
         if(r.type()==RegionalWeatherType.CYCLONE) {
             var wind=r.windAt(x,z);xd=wind.x*.4;zd=wind.z*.4;move(xd,yd,zd);
         } else if(!spray && r.type().vortex()) {
@@ -47,8 +49,8 @@ public final class RegionalWeatherParticle extends TextureSheetParticle {
             if(!spray) switch(r.type()) {
                 case HAIL -> yd-=.018;
                 case ASHFALL -> {xd+=Math.sin(phase+age*.09)*.002;zd+=Math.cos(phase+age*.07)*.0015;roll+=.035F;}
-                case GEOTHERMAL_STEAM -> {yd+=.0015;quadSize=initialSize*(1+age*.025F);}
-                case SEA_FOG -> {quadSize=initialSize*(1+age*.008F);xd+=Math.sin(phase+age*.04)*.0008;}
+                case GEOTHERMAL_STEAM -> {yd+=.0015;quadSize=initialSize*RegionalParticleBudget.growth(r.type(),age);}
+                case SEA_FOG -> {quadSize=initialSize*RegionalParticleBudget.growth(r.type(),age);xd+=Math.sin(phase+age*.04)*.0008;}
                 case BIOLUMINESCENCE -> {yd=.003+Math.sin(age*.1+phase)*.002;quadSize=initialSize*(.8F+.25F*(float)Math.sin(age*.16+phase));}
                 case DRIFT_ICE -> {roll+=.025F;xd+=Math.sin(phase+age*.08)*.0006;}
                 default -> {}
@@ -58,7 +60,8 @@ public final class RegionalWeatherParticle extends TextureSheetParticle {
         if(!spray && r.type()==RegionalWeatherType.HAIL && !bounced && y<r.y()+.18) {
             setPos(x,r.y()+.18,z);yd=Math.abs(yd)*.36;bounced=true;
         }
-        if(r.visualAt(x,y,z)<=0 || y<r.y()-.1) {remove();return;}
+        // Bounds only: strength was already evaluated by the client once this tick.
+        if(y<r.y()-.1 || Math.abs(y-r.y())>=128 || r.insideDistance(x,z)<=0) {remove();return;}
         alpha=opacity*Math.min(1,Math.min(age/5F,(lifetime-age)/8F))*Math.min(1,RegionalWeatherClient.strength()*2);
         if(r.type()==RegionalWeatherType.BIOLUMINESCENCE) alpha*=.65F+.35F*(float)Math.sin(phase+age*.22);
         setSpriteFromAge(sprites);

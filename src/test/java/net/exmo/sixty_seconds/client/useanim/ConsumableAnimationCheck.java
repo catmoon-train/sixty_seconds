@@ -18,7 +18,14 @@ public final class ConsumableAnimationCheck {
         final List<Face> faces = new ArrayList<>();
         final List<AnimPoint> hands = new ArrayList<>();
         long hash;
+        record KitSample(int stage, double opening, double extraction, double placement, double compression,
+                         AnimPoint dressing, AnimPoint arm) {}
+        final List<KitSample> kitSamples = new ArrayList<>();
         AnimFrame vessel;
+        public void medicalKitPose(int stage, double opening, double extraction, double placement,
+                                   double compression, AnimPoint dressing, AnimPoint forearmAnchor) {
+            kitSamples.add(new KitSample(stage, opening, extraction, placement, compression, dressing, forearmAnchor));
+        }
         boolean includeHands = true;
         public void face(AnimPoint a, AnimPoint b, AnimPoint c, AnimPoint d, int color) {
             for (var p : new AnimPoint[]{a,b,c,d}) {
@@ -101,8 +108,9 @@ public final class ConsumableAnimationCheck {
             var end = new UseTimeline(total, total);
             require(first.lowering() == 1 && end.lowering() == 1, "timeline boundary");
             require(end.work() == 1 && end.completed() == end.cycles(), "incomplete work");
-            if (total >= 3) require(end.cycles() > new UseTimeline(total / 2,0).cycles(), "long use must add actions");
+            if (total >= 3) require(end.cycles() > new UseTimeline(total / 2, 0).cycles(), "long use must add actions");
         }
+        verifyMedicalAnimation(hand);
         // Sample the SAME hand within one work interval, independently of mirror tests.
         for (var spec : ConsumableCatalog.all()) {
             double total = spec.previewTicks() / 20.0;
@@ -115,6 +123,56 @@ public final class ConsumableAnimationCheck {
         exportDrinkDirections(out, hand);
         System.out.println("ConsumableAnimationCheck passed: " + ConsumableCatalog.all().size() + " items, "
                 + kinds.size() + " model families, " + assertions + " assertions; mesh export: " + out.toAbsolutePath());
+    }
+
+    private static void verifyMedicalAnimation(HandMesh hand) {
+        var kits = ConsumableCatalog.all().stream().filter(s -> s.kind() == ConsumableSpec.Kind.MEDKIT).toList();
+        require(kits.size() == 2, "soft and hard medical kit variants");
+        for (var spec : kits) for (double total : new double[]{4, 8, 10}) for (int side : new int[]{-1, 1}) {
+            int lastStage = -1, transitions = 0;
+            double lastExtract = -1, maximumStep = 0;
+            for (int frame = 0; frame <= 60; frame++) {
+                var canvas = new Capture();
+                var animation = new ConsumableAnimation(spec, canvas, hand, total);
+                animation.heldSide = side;
+                animation.render(total * frame / 60.0);
+                require(!canvas.kitSamples.isEmpty(), "medical kit motion sample " + spec.itemId());
+                var pose = canvas.kitSamples.getLast();
+                require(pose.stage() >= lastStage && pose.stage() <= MedicalAnimation.KitStage.STOW.ordinal(),
+                        "kit stages never replay " + spec.itemId());
+                if (pose.stage() != lastStage) transitions++;
+                if (lastExtract >= 0) maximumStep = Math.max(maximumStep, Math.abs(pose.extraction() - lastExtract));
+                lastExtract = pose.extraction();
+                lastStage = pose.stage();
+                require(pose.opening() >= -.001 && pose.opening() <= 1.001 && pose.extraction() >= -.001
+                                && pose.extraction() <= 1.001 && pose.compression() >= -.001 && pose.compression() <= 1.001,
+                        "bounded single-kit phases " + spec.itemId());
+                if (pose.placement() > .999) require(distance(pose.dressing(), pose.arm()) < .38,
+                        "dressing tracks receiver arm " + spec.itemId());
+                require(!canvas.hands.isEmpty(), "kit must animate both working and receiving hand " + spec.itemId());
+            }
+            require(transitions == 6, "one pass through all six kit stages " + spec.itemId());
+            require(maximumStep < .14, "kit extraction phase moves smoothly " + spec.itemId());
+            for (int i = 0; i < 12; i++) {
+                double p = MedicalAnimation.kitPhase(total, total * i / 11.0);
+                require(p >= 0 && p <= 1 && (i == 0 || p >= MedicalAnimation.kitPhase(total, total * (i - 1) / 11.0)),
+                        "kit phase monotonic " + spec.itemId());
+            }
+        }
+        for (var item : ConsumableCatalog.all().stream()
+                .filter(s -> s.kind().treatment() && s.kind() != ConsumableSpec.Kind.MEDKIT).toList())
+            for (int side : new int[]{-1, 1}) for (boolean slim : new boolean[]{false, true}) {
+                var canvas = new Capture();
+                var animation = new ConsumableAnimation(item, canvas, HandMesh.skin(slim, true, false), item.previewTicks() / 20.0);
+                animation.heldSide = side;
+                animation.render(item.previewTicks() * .45 / 20.0);
+                require(!canvas.faces.isEmpty() && !canvas.hands.isEmpty(), "medical action both hands/solid tool " + item.itemId());
+            }
+    }
+
+    private static double distance(AnimPoint a, AnimPoint b) {
+        AnimPoint d = a.subtract(b);
+        return Math.sqrt(d.dot(d));
     }
 
     private static void exportDrinkDirections(Path out, HandMesh hand) throws Exception {
