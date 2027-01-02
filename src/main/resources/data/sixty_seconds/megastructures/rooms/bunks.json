@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "description": "Sleeping berths, personal lockers, chairs and an unobstructed central aisle.",
+  "palette": {
+    "L": "minecraft:sea_lantern",
+    "b": "minecraft:blue_carpet",
+    "c": "minecraft:oak_stairs[facing=north,half=bottom]",
+    "e": "minecraft:white_bed[part=foot,facing=north]",
+    "h": "minecraft:white_bed[part=head,facing=north]",
+    "Q": "minecraft:quartz_block"
+  },
+  "layers": [
+    [
+      " h   h ",
+      " e   e ",
+      " $   $ ",
+      "   b   ",
+      " c   c ",
+      "       ",
+      " Q   Q "
+    ],
+    [
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       "
+    ],
+    [
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

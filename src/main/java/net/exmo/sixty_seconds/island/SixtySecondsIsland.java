@@ -49,7 +49,8 @@ public class SixtySecondsIsland {
         DIAMOND,    // 钻石：极稀有（Level5 约1%），整岛由钻石块构成，宝岛
         // 海图同步枚举序号，新类型只在末尾追加。
         SALT_DOCK, RECLAIMED_FARM, WIND_FARM, QUARANTINE_SHIP,
-        NUCLEAR, SUNKEN_CITY, FLESH_MOUNTAIN
+        NUCLEAR, SUNKEN_CITY, FLESH_MOUNTAIN,
+        MEGASTRUCTURE // v12: a constructed island; variant and orientation derive from its saved seed.
     }
 
     /** 岛屿规模：小型/中型/大型，决定半径、装饰密度、物资数量。 */
@@ -167,6 +168,7 @@ public class SixtySecondsIsland {
 
     /** 岛名（两段翻译键拼接，客户端/服务端同构）。有类型时追加类型标签。 */
     public Component name() {
+        if (IslandMegastructures.is(this)) return IslandMegastructures.kind(this).displayName();
         // 撤离点岛屿：使用专属独立名称池（如「归航岛」），不附加「撤离点」类型标签，
         // 表现为一个独立的岛屿大类，而非「碎浪岛 撤离点」这种后缀式命名。
         if (isEvacuation || type == Type.EVACUATION) {
@@ -189,10 +191,14 @@ public class SixtySecondsIsland {
     /** 本岛「单元格」盒：陆地 + 环岛水裙边 + 纵向生成范围（建造/还原/区域地图共用）。 */
     public AABB cellBox() {
         int r = SixtySecondsIslandGenerator.terrainRadius(this);
+        if (IslandMegastructures.is(this)) return new AABB(centerX-r,seaY-24,centerZ-r,
+                centerX+r+1,seaY+HEIGHT_LIMIT,centerZ+r+1);
         return new AABB(centerX - r, seaY - SixtySecondsIslandGenerator.DEPTH_BELOW_SEA,
                 centerZ - r, centerX + r + 1,
                 seaY + SixtySecondsIslandGenerator.HEIGHT_ABOVE_SEA, centerZ + r + 1);
     }
+
+    private static final int HEIGHT_LIMIT = SixtySecondsIslandGenerator.HEIGHT_ABOVE_SEA;
 
     /** 到岛心的水平距离平方。 */
     public double distSqr(double x, double z) {
@@ -203,6 +209,7 @@ public class SixtySecondsIsland {
 
     /** 该坐标是否算「登上了本岛」（水平进入陆地半径内且不深潜在海底）。 */
     public boolean isOnIsland(BlockPos pos) {
+        if (IslandMegastructures.is(this)) return IslandMegastructures.contains(this, pos);
         if (shaped) return pos.getY() >= seaY - 2
                 && SixtySecondsIslandGenerator.landValue(this, pos.getX(), pos.getZ()) > SixtySecondsIslandGenerator.LAND_THRESHOLD;
         return pos.getY() >= seaY - 2 && distSqr(pos.getX() + 0.5, pos.getZ() + 0.5)
@@ -211,6 +218,7 @@ public class SixtySecondsIsland {
 
     /** 该坐标是否在本岛单元格（含水裙边）内——危险等级反查用。 */
     public boolean inCell(BlockPos pos) {
+        if (IslandMegastructures.is(this)) return IslandMegastructures.contains(this, pos);
         int r = SixtySecondsIslandGenerator.terrainRadius(this);
         if (shaped && SixtySecondsIslandGenerator.landValue(this, pos.getX(), pos.getZ()) <= SixtySecondsIslandGenerator.LAND_THRESHOLD) return false;
         return pos.getY() >= seaY - SixtySecondsIslandGenerator.DEPTH_BELOW_SEA

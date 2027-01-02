@@ -1,0 +1,246 @@
+{
+  "format": 1,
+  "name": "aquarium",
+  "interior": "aquarium_lab",
+  "facade": "civic",
+  "decks": [
+    [
+      -140,
+      -100,
+      140,
+      -52
+    ],
+    [
+      -140,
+      52,
+      140,
+      100
+    ],
+    [
+      -140,
+      -52,
+      -92,
+      52
+    ],
+    [
+      92,
+      -52,
+      140,
+      52
+    ],
+    [
+      -52,
+      -52,
+      52,
+      52
+    ]
+  ],
+  "landmarks": [
+    {
+      "form": "dome",
+      "args": [
+        0,
+        0,
+        42,
+        32
+      ]
+    },
+    {
+      "form": "tank",
+      "args": [
+        -116,
+        0,
+        18,
+        21
+      ]
+    },
+    {
+      "form": "tank",
+      "args": [
+        116,
+        0,
+        18,
+        21
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        0,
+        76,
+        30,
+        17,
+        3
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "at": [
+        -82,
+        -76
+      ],
+      "half_size": [
+        22,
+        16
+      ],
+      "floors": 3,
+      "interior": "aquarium_lab"
+    },
+    {
+      "at": [
+        82,
+        -76
+      ],
+      "half_size": [
+        22,
+        16
+      ],
+      "floors": 3,
+      "interior": "instruments"
+    },
+    {
+      "at": [
+        -82,
+        76
+      ],
+      "half_size": [
+        22,
+        16
+      ],
+      "floors": 3,
+      "interior": "lab"
+    },
+    {
+      "at": [
+        82,
+        76
+      ],
+      "half_size": [
+        22,
+        16
+      ],
+      "floors": 3,
+      "interior": "bunks"
+    }
+  ],
+  "details": [
+    {
+      "module": "instrument_skid",
+      "at": [
+        -42,
+        -76
+      ]
+    },
+    {
+      "module": "instrument_skid",
+      "at": [
+        42,
+        -76
+      ]
+    }
+  ],
+  "materials": {
+    "wall": "minecraft:light_gray_concrete",
+    "accent": "minecraft:green_concrete",
+    "glass": "minecraft:light_blue_stained_glass"
+  },
+  "wear": [
+    {
+      "at": [
+        -60,
+        1,
+        -62
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -60,
+        2,
+        -62
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -60,
+        3,
+        -63
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        104,
+        1,
+        -62
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        104,
+        2,
+        -62
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        104,
+        3,
+        -63
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -60,
+        1,
+        90
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -60,
+        2,
+        90
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -60,
+        3,
+        89
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        104,
+        1,
+        90
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        104,
+        2,
+        90
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        104,
+        3,
+        89
+      ],
+      "block": "minecraft:air"
+    }
+  ]
+}

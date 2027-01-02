@@ -99,6 +99,10 @@ record RuinPlan(SiteKey siteKey, int template, long seed, Rotation rotation, Blo
             box.getPersistentData().putString(SITE_TAG, siteKey.storageKey());
         }
         if (entity instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign
+                && template >= 20_000 && template < 20_000 + MegastructureKind.values().length) {
+            MegastructureBlueprints.sign(sign,template,registries);
+        }
+        if (entity instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign
                 && (template == CoastalSites.POST || template == CoastalSites.STATION || ExpeditionTheme.template(template) != null)) {
             CoastalSites.chart(sign, CoastalSites.destination(this, generation), registries);
         }

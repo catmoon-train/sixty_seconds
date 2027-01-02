@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "description": "Open cell berths, barred partitions, wash buckets and personal caches beside the patrol aisle.",
+  "palette": {
+    "I": "minecraft:iron_block",
+    "L": "minecraft:sea_lantern",
+    "U": "minecraft:cauldron",
+    "V": "minecraft:iron_bars",
+    "e": "minecraft:white_bed[part=foot,facing=north]",
+    "h": "minecraft:white_bed[part=head,facing=north]",
+    "r": "minecraft:red_carpet"
+  },
+  "layers": [
+    [
+      " h   h ",
+      " e   e ",
+      " $   $ ",
+      "   r   ",
+      "       ",
+      " U   U ",
+      "II   II"
+    ],
+    [
+      " V   V ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " V   V "
+    ],
+    [
+      " V   V ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " V   V "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

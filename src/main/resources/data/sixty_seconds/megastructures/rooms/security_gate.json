@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "description": "Exterior service vignette: Weapon maintenance benches, reinforced lockers and open issue counters; no inaccessible sealed loot.",
+  "palette": {
+    "A": "minecraft:anvil[facing=east]",
+    "I": "minecraft:iron_block",
+    "L": "minecraft:sea_lantern",
+    "V": "minecraft:iron_bars",
+    "Y": "minecraft:smithing_table",
+    "r": "minecraft:red_carpet"
+  },
+  "layers": [
+    [
+      "YA   AY",
+      " $   $ ",
+      "       ",
+      "   r   ",
+      "       ",
+      " I   I ",
+      "II   II"
+    ],
+    [
+      " V   V ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " V   V "
+    ],
+    [
+      " I   I ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " I   I "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

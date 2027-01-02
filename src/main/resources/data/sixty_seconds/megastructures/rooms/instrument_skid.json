@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "description": "Exterior service vignette: Chart plotters, solar instruments, calibration benches, gauge lamps and survey stores.",
+  "palette": {
+    "D": "minecraft:daylight_detector[power=0]",
+    "E": "minecraft:end_rod[facing=up]",
+    "G": "minecraft:cyan_stained_glass",
+    "L": "minecraft:sea_lantern",
+    "N": "minecraft:note_block",
+    "Q": "minecraft:quartz_block",
+    "R": "minecraft:redstone_lamp[lit=true]",
+    "T": "minecraft:crafting_table",
+    "Z": "minecraft:cartography_table",
+    "b": "minecraft:blue_carpet"
+  },
+  "layers": [
+    [
+      "ZD   DT",
+      " $   $ ",
+      "       ",
+      "   b   ",
+      "       ",
+      " Q   Q ",
+      "NR   RN"
+    ],
+    [
+      " G   G ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " E   E "
+    ],
+    [
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

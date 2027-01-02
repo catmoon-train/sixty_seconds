@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "description": "Shielded generator banks, crystal inspection ports, magnetic bases and service counters.",
+  "palette": {
+    "G": "minecraft:cyan_stained_glass",
+    "I": "minecraft:iron_block",
+    "L": "minecraft:sea_lantern",
+    "M": "minecraft:lodestone",
+    "R": "minecraft:redstone_lamp[lit=true]",
+    "a": "minecraft:amethyst_block",
+    "b": "minecraft:blue_carpet"
+  },
+  "layers": [
+    [
+      "IR   RI",
+      " $   $ ",
+      "       ",
+      "   b   ",
+      "       ",
+      " M   M ",
+      "IR   RI"
+    ],
+    [
+      " G   G ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " a   a ",
+      " G   G "
+    ],
+    [
+      " I   I ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " I   I "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

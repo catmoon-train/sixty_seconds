@@ -1,0 +1,283 @@
+{
+  "format": 1,
+  "name": "data_vault",
+  "interior": "server_room",
+  "facade": "sealed",
+  "decks": [
+    [
+      -144,
+      -108,
+      -48,
+      108
+    ],
+    [
+      48,
+      -108,
+      144,
+      108
+    ],
+    [
+      -48,
+      -108,
+      48,
+      -60
+    ],
+    [
+      -48,
+      60,
+      48,
+      108
+    ],
+    [
+      -48,
+      -20,
+      48,
+      20
+    ]
+  ],
+  "landmarks": [
+    {
+      "form": "hall",
+      "args": [
+        -96,
+        0,
+        34,
+        40,
+        5
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        96,
+        0,
+        34,
+        40,
+        5
+      ]
+    },
+    {
+      "form": "pipe",
+      "args": [
+        -96,
+        96,
+        0,
+        34
+      ]
+    },
+    {
+      "form": "dome",
+      "args": [
+        0,
+        -84,
+        18,
+        24
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "at": [
+        -96,
+        -78
+      ],
+      "half_size": [
+        30,
+        18
+      ],
+      "floors": 5,
+      "interior": "server_room"
+    },
+    {
+      "at": [
+        96,
+        -78
+      ],
+      "half_size": [
+        30,
+        18
+      ],
+      "floors": 5,
+      "interior": "server_room"
+    },
+    {
+      "at": [
+        -96,
+        78
+      ],
+      "half_size": [
+        30,
+        18
+      ],
+      "floors": 4,
+      "interior": "workshop"
+    },
+    {
+      "at": [
+        96,
+        78
+      ],
+      "half_size": [
+        30,
+        18
+      ],
+      "floors": 4,
+      "interior": "command"
+    },
+    {
+      "at": [
+        0,
+        84
+      ],
+      "half_size": [
+        28,
+        16
+      ],
+      "floors": 3,
+      "interior": "bunks"
+    }
+  ],
+  "details": [
+    {
+      "module": "mechanical_skid",
+      "at": [
+        -36,
+        0
+      ]
+    },
+    {
+      "module": "instrument_skid",
+      "at": [
+        36,
+        0
+      ]
+    }
+  ],
+  "materials": {
+    "wall": "minecraft:polished_deepslate",
+    "accent": "minecraft:orange_concrete",
+    "glass": "minecraft:cyan_stained_glass"
+  },
+  "wear": [
+    {
+      "at": [
+        -66,
+        1,
+        -62
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -66,
+        2,
+        -62
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -66,
+        3,
+        -63
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        126,
+        1,
+        -62
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        126,
+        2,
+        -62
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        126,
+        3,
+        -63
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -66,
+        1,
+        94
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -66,
+        2,
+        94
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -66,
+        3,
+        93
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        126,
+        1,
+        94
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        126,
+        2,
+        94
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        126,
+        3,
+        93
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        28,
+        1,
+        98
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        28,
+        2,
+        98
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        28,
+        3,
+        97
+      ],
+      "block": "minecraft:air"
+    }
+  ]
+}

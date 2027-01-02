@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "description": "Observation glazing, sample basins and isolated marine specimen workstations.",
+  "palette": {
+    "G": "minecraft:cyan_stained_glass",
+    "L": "minecraft:sea_lantern",
+    "Q": "minecraft:quartz_block",
+    "b": "minecraft:blue_carpet",
+    "u": "minecraft:water_cauldron[level=3]"
+  },
+  "layers": [
+    [
+      "QG   GQ",
+      " $   $ ",
+      "       ",
+      "   b   ",
+      "       ",
+      " u   u ",
+      "QG   GQ"
+    ],
+    [
+      " GG GG ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " GG GG "
+    ],
+    [
+      " G   G ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " G   G "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

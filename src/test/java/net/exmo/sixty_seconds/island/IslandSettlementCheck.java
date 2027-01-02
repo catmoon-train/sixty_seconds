@@ -13,6 +13,7 @@ public final class IslandSettlementCheck {
         SharedConstants.tryDetectVersion();Bootstrap.bootStrap();
         var world=new OceanGeneration(73,80,.02F,11);
         var wanted=EnumSet.allOf(SixtySecondsIsland.Type.class);int failures=0;
+        wanted.remove(SixtySecondsIsland.Type.MEGASTRUCTURE); // Separate constructed-island regression.
         for(int rx=-24;rx<=24 && !wanted.isEmpty();rx++) for(int rz=-24;rz<=24 && !wanted.isEmpty();rz++)
             for(var island:SixtySecondsOceanWorldGen.planRegion(rx,rz,world)) if(wanted.remove(island.type)) {
                 var sites=OceanRuinPlanner.sites(island,world);long ports=sites.stream().filter(IslandDistricts::harbour).count();

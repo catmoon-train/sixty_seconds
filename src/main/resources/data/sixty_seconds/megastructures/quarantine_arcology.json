@@ -1,0 +1,367 @@
+{
+  "format": 1,
+  "name": "quarantine_arcology",
+  "interior": "ward",
+  "facade": "sealed",
+  "decks": [
+    [
+      -144,
+      -144,
+      -64,
+      144
+    ],
+    [
+      64,
+      -144,
+      144,
+      144
+    ],
+    [
+      -64,
+      -144,
+      64,
+      -80
+    ],
+    [
+      -64,
+      80,
+      64,
+      144
+    ],
+    [
+      -36,
+      -48,
+      36,
+      48
+    ]
+  ],
+  "landmarks": [
+    {
+      "form": "hall",
+      "args": [
+        -104,
+        0,
+        30,
+        62,
+        8
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        104,
+        0,
+        30,
+        62,
+        8
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        0,
+        0,
+        27,
+        36,
+        7
+      ]
+    },
+    {
+      "form": "cross",
+      "args": [
+        0,
+        50,
+        0
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "at": [
+        -104,
+        -112
+      ],
+      "half_size": [
+        26,
+        20
+      ],
+      "floors": 5,
+      "interior": "surgery"
+    },
+    {
+      "at": [
+        104,
+        -112
+      ],
+      "half_size": [
+        26,
+        20
+      ],
+      "floors": 5,
+      "interior": "lab"
+    },
+    {
+      "at": [
+        -104,
+        112
+      ],
+      "half_size": [
+        26,
+        20
+      ],
+      "floors": 5,
+      "interior": "cellblock"
+    },
+    {
+      "at": [
+        104,
+        112
+      ],
+      "half_size": [
+        26,
+        20
+      ],
+      "floors": 5,
+      "interior": "pharmacy"
+    },
+    {
+      "at": [
+        0,
+        -112
+      ],
+      "half_size": [
+        30,
+        20
+      ],
+      "floors": 5,
+      "interior": "command"
+    },
+    {
+      "at": [
+        0,
+        112
+      ],
+      "half_size": [
+        30,
+        20
+      ],
+      "floors": 4,
+      "interior": "bunks"
+    }
+  ],
+  "details": [
+    {
+      "module": "triage",
+      "at": [
+        -52,
+        -112
+      ]
+    },
+    {
+      "module": "security_gate",
+      "at": [
+        52,
+        112
+      ]
+    }
+  ],
+  "materials": {
+    "wall": "minecraft:polished_deepslate",
+    "accent": "minecraft:blue_concrete",
+    "glass": "minecraft:cyan_stained_glass"
+  },
+  "wear": [
+    {
+      "at": [
+        -78,
+        1,
+        -94
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -78,
+        2,
+        -94
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -78,
+        3,
+        -95
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -78,
+        4,
+        -95
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        130,
+        1,
+        -94
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        130,
+        2,
+        -94
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        130,
+        3,
+        -95
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        130,
+        4,
+        -95
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -78,
+        1,
+        130
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -78,
+        2,
+        130
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -78,
+        3,
+        129
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -78,
+        4,
+        129
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        130,
+        1,
+        130
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        130,
+        2,
+        130
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        130,
+        3,
+        129
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        130,
+        4,
+        129
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        30,
+        1,
+        -94
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        30,
+        2,
+        -94
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        30,
+        3,
+        -95
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        30,
+        4,
+        -95
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        30,
+        1,
+        130
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        30,
+        2,
+        130
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        30,
+        3,
+        129
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        30,
+        4,
+        129
+      ],
+      "block": "minecraft:air"
+    }
+  ]
+}

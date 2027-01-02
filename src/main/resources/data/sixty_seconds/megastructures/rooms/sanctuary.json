@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "description": "Memorial candles, carved plinths, lecterns, pews and a central processional carpet.",
+  "palette": {
+    "E": "minecraft:end_rod[facing=up]",
+    "L": "minecraft:sea_lantern",
+    "P": "minecraft:potted_fern",
+    "Q": "minecraft:quartz_block",
+    "c": "minecraft:oak_stairs[facing=north,half=bottom]",
+    "d": "minecraft:lectern[facing=south,has_book=false]",
+    "f": "minecraft:potted_wither_rose",
+    "r": "minecraft:red_carpet",
+    "s": "minecraft:soul_lantern[hanging=false]"
+  },
+  "layers": [
+    [
+      "fs   sf",
+      " $   $ ",
+      "       ",
+      " c r c ",
+      "       ",
+      " c r c ",
+      "Qd   dQ"
+    ],
+    [
+      " E   E ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " P   P "
+    ],
+    [
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

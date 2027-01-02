@@ -237,6 +237,7 @@ def handoffChecks = [
         checkEncounters: 'logic.EncounterCheck',
         checkOceanGeneration: 'island.CurrentOceanGenerationCheck',
         checkIslandTypes: 'island.IslandTypeCheck',
+        checkIslandMegastructures: 'island.IslandMegastructureCheck',
         checkOceanTech: 'logic.OceanTechCheck',
         checkOceanPollution: 'logic.OceanPollutionCheck'
 ]

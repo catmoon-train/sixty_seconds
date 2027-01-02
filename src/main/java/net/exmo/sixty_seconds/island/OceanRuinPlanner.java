@@ -42,6 +42,7 @@ final class OceanRuinPlanner {
     }
 
     static List<RuinPlan> sites(SixtySecondsIsland island, OceanGeneration world) {
+        if (IslandMegastructures.is(island)) return List.of(IslandMegastructures.plan(island));
         return LAND.asMap().computeIfAbsent(new LandKey(island,world), key -> planIsland(key.island, key.world));
     }
 
@@ -60,6 +61,7 @@ final class OceanRuinPlanner {
                        OceanGeneration world, SixtySecondsIslandGenerator.TerrainColumn[] columns, BitSet reserved) {
         if (!world.modern()) return;
         for (var island : islands) {
+            if (IslandMegastructures.is(island)) continue;
             var plans = sites(island, world);
             if (plans.isEmpty()) continue;
             var network=IslandRoads.network(island,world,plans);

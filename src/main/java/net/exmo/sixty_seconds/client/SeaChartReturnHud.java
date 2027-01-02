@@ -234,9 +234,10 @@ public final class SeaChartReturnHud {
         if (chart != null) {
             for (SixtySecondsSeaChartS2CPacket.Entry entry : chart.islands()) {
                 if (entry.id() == packet.islandId()) {
-                    target = Component.translatable(SixtySecondsIsland.LANG + "name_prefix." + entry.namePrefix())
-                            .append(Component.translatable(
-                                    SixtySecondsIsland.LANG + "name_suffix." + entry.nameSuffix()));
+                    var metadata=net.exmo.sixty_seconds.client.radar.RadarRasterCache.metadata(
+                            new net.exmo.sixty_seconds.client.radar.RadarRasterCache.Key(entry,chart.terrainVersion(),chart.seaY()));
+                    metadata.namePrefix=entry.namePrefix();metadata.nameSuffix=entry.nameSuffix();metadata.isEvacuation=entry.evacuation();
+                    target=metadata.name();
                     break;
                 }
             }

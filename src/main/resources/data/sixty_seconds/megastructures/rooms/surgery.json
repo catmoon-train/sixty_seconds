@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "description": "Surgical table, sterile sinks, instrument counters and an overhead examination light frame.",
+  "palette": {
+    "E": "minecraft:end_rod[facing=up]",
+    "L": "minecraft:sea_lantern",
+    "P": "minecraft:potted_fern",
+    "Q": "minecraft:quartz_block",
+    "S": "minecraft:smooth_stone_slab[type=bottom]",
+    "W": "minecraft:white_wool",
+    "n": "minecraft:brewing_stand[has_bottle_0=true,has_bottle_2=true]",
+    "u": "minecraft:water_cauldron[level=3]"
+  },
+  "layers": [
+    [
+      "Qn   uQ",
+      " $   $ ",
+      "  WWW  ",
+      "  S S  ",
+      "  WWW  ",
+      "       ",
+      "QP   Q "
+    ],
+    [
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " E   E "
+    ],
+    [
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       "
+    ],
+    [
+      " LLLLL ",
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       "
+    ]
+  ]
+}

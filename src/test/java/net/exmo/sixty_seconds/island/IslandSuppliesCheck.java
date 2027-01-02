@@ -22,8 +22,9 @@ public final class IslandSuppliesCheck {
         var world=new OceanGeneration(73,80,.02F,SixtySecondsOceanWorldGen.CURRENT_VERSION);
         var samples=new LinkedHashMap<String,SixtySecondsIsland>();
         var wanted=EnumSet.allOf(SixtySecondsIsland.Type.class);wanted.remove(SixtySecondsIsland.Type.EVACUATION);
+        wanted.remove(SixtySecondsIsland.Type.MEGASTRUCTURE); // Integrated decks/interiors use their own budget check.
         for(int rx=-10;rx<=10 && !wanted.isEmpty();rx++) for(int rz=-10;rz<=10 && !wanted.isEmpty();rz++)
-            for(var island:SixtySecondsOceanWorldGen.planRegion(rx,rz,world)) if(!island.isEvacuation) {
+            for(var island:SixtySecondsOceanWorldGen.planRegion(rx,rz,world)) if(!island.isEvacuation && !IslandMegastructures.is(island)) {
                 if(wanted.remove(island.type)) samples.put(island.type.name(),island);
                 samples.putIfAbsent("stars_"+island.level,island);
                 if(island.radius<55) samples.putIfAbsent("small",island);

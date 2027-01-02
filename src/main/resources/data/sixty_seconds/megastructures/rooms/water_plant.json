@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "description": "Filter columns, valve chests, sample basins and a clear maintenance aisle.",
+  "palette": {
+    "G": "minecraft:cyan_stained_glass",
+    "H": "minecraft:hopper[facing=down,enabled=false]",
+    "I": "minecraft:iron_block",
+    "L": "minecraft:sea_lantern",
+    "Q": "minecraft:quartz_block",
+    "b": "minecraft:blue_carpet",
+    "u": "minecraft:water_cauldron[level=3]"
+  },
+  "layers": [
+    [
+      "Hu   uH",
+      " $   $ ",
+      "       ",
+      "   b   ",
+      "       ",
+      " I   I ",
+      "II   II"
+    ],
+    [
+      " G   G ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " H   H "
+    ],
+    [
+      " Q   Q ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " Q   Q "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "description": "Exterior service vignette: Conservation worktables, map desk, chemical restoration counters and protected manuscript shelves.",
+  "palette": {
+    "B": "minecraft:bookshelf",
+    "C": "minecraft:chiseled_bookshelf[facing=south,slot_0_occupied=true,slot_2_occupied=true,slot_5_occupied=true]",
+    "L": "minecraft:sea_lantern",
+    "P": "minecraft:potted_fern",
+    "Q": "minecraft:quartz_block",
+    "T": "minecraft:crafting_table",
+    "Z": "minecraft:cartography_table",
+    "n": "minecraft:brewing_stand[has_bottle_0=true,has_bottle_2=true]",
+    "r": "minecraft:red_carpet"
+  },
+  "layers": [
+    [
+      "BZ   TB",
+      " $   $ ",
+      "       ",
+      "   r   ",
+      "       ",
+      " Q   Q ",
+      "BB   BB"
+    ],
+    [
+      " P   P ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " n   n ",
+      " C   C "
+    ],
+    [
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

@@ -61,6 +61,7 @@ public final class OceanLandscapeCheck {
     private static void naturalCatalog() {
         var world = new OceanGeneration(1, 80, .02f, 10);
         for (var type : SixtySecondsIsland.Type.values()) for (int slope : new int[]{0, 1}) {
+            if(type==SixtySecondsIsland.Type.MEGASTRUCTURE) continue;
             var p = OceanLandscapes.natural(OceanLandscapes.landRecipe(type), false, -17, -19, 37,
                     (x, z) -> 85 + (slope == 0 ? 0 : Math.floorDiv(x + 17, 3)), world,
                     new RuinPlan.SiteKey(false, -1, -1, 37, 300 + type.ordinal()));

@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "description": "Sample hoods, specimen jars, mineral samples, sink and lit instrument benches.",
+  "palette": {
+    "E": "minecraft:end_rod[facing=up]",
+    "G": "minecraft:cyan_stained_glass",
+    "I": "minecraft:iron_block",
+    "L": "minecraft:sea_lantern",
+    "P": "minecraft:potted_fern",
+    "Q": "minecraft:quartz_block",
+    "a": "minecraft:amethyst_block",
+    "b": "minecraft:blue_carpet",
+    "n": "minecraft:brewing_stand[has_bottle_0=true,has_bottle_2=true]",
+    "u": "minecraft:water_cauldron[level=3]"
+  },
+  "layers": [
+    [
+      "Qu   nQ",
+      " $   $ ",
+      "       ",
+      "   b   ",
+      "       ",
+      " Q   Q ",
+      "QI   IQ"
+    ],
+    [
+      " G   G ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " P   a ",
+      " E   E "
+    ],
+    [
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

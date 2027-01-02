@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "description": "Lit control consoles, chart tables, crew seats and status displays.",
+  "palette": {
+    "G": "minecraft:cyan_stained_glass",
+    "L": "minecraft:sea_lantern",
+    "N": "minecraft:note_block",
+    "R": "minecraft:redstone_lamp[lit=true]",
+    "Z": "minecraft:cartography_table",
+    "c": "minecraft:oak_stairs[facing=north,half=bottom]",
+    "v": "minecraft:oak_slab[type=top]"
+  },
+  "layers": [
+    [
+      "ZR   RZ",
+      " $   $ ",
+      "       ",
+      " c v c ",
+      "       ",
+      " c v c ",
+      "NR   RN"
+    ],
+    [
+      " G   G ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " G   G "
+    ],
+    [
+      " R   R ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " R   R "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

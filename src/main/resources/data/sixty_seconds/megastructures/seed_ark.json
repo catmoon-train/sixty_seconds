@@ -1,0 +1,282 @@
+{
+  "format": 1,
+  "name": "seed_ark",
+  "interior": "seed_bank",
+  "facade": "civic",
+  "decks": [
+    [
+      -116,
+      -144,
+      -44,
+      144
+    ],
+    [
+      44,
+      -144,
+      116,
+      144
+    ],
+    [
+      -44,
+      -110,
+      44,
+      -70
+    ],
+    [
+      -44,
+      70,
+      44,
+      110
+    ],
+    [
+      -44,
+      -20,
+      44,
+      20
+    ]
+  ],
+  "landmarks": [
+    {
+      "form": "greenhouse",
+      "args": [
+        -80,
+        0,
+        27,
+        62
+      ]
+    },
+    {
+      "form": "greenhouse",
+      "args": [
+        80,
+        0,
+        27,
+        62
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        0,
+        0,
+        30,
+        15,
+        4
+      ]
+    },
+    {
+      "form": "dome",
+      "args": [
+        0,
+        -90,
+        18,
+        22
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "at": [
+        -80,
+        -112
+      ],
+      "half_size": [
+        24,
+        20
+      ],
+      "floors": 4,
+      "interior": "seed_bank"
+    },
+    {
+      "at": [
+        80,
+        -112
+      ],
+      "half_size": [
+        24,
+        20
+      ],
+      "floors": 4,
+      "interior": "lab"
+    },
+    {
+      "at": [
+        -80,
+        112
+      ],
+      "half_size": [
+        24,
+        20
+      ],
+      "floors": 3,
+      "interior": "hydroponics"
+    },
+    {
+      "at": [
+        80,
+        112
+      ],
+      "half_size": [
+        24,
+        20
+      ],
+      "floors": 3,
+      "interior": "bunks"
+    },
+    {
+      "at": [
+        0,
+        90
+      ],
+      "half_size": [
+        22,
+        14
+      ],
+      "floors": 2,
+      "interior": "command"
+    }
+  ],
+  "details": [
+    {
+      "module": "garden_tools",
+      "at": [
+        -80,
+        78
+      ]
+    },
+    {
+      "module": "garden_tools",
+      "at": [
+        80,
+        78
+      ]
+    }
+  ],
+  "materials": {
+    "wall": "minecraft:white_concrete",
+    "accent": "minecraft:blue_concrete",
+    "glass": "minecraft:cyan_stained_glass"
+  },
+  "wear": [
+    {
+      "at": [
+        -56,
+        1,
+        -94
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -56,
+        2,
+        -94
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -56,
+        3,
+        -95
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        104,
+        1,
+        -94
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        104,
+        2,
+        -94
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        104,
+        3,
+        -95
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -56,
+        1,
+        130
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -56,
+        2,
+        130
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -56,
+        3,
+        129
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        104,
+        1,
+        130
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        104,
+        2,
+        130
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        104,
+        3,
+        129
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        22,
+        1,
+        102
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        22,
+        2,
+        102
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        22,
+        3,
+        101
+      ],
+      "block": "minecraft:air"
+    }
+  ]
+}

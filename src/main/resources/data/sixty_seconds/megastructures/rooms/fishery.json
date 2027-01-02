@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "description": "Wash troughs, sorting hoppers, draining racks and preserved fish pallets.",
+  "palette": {
+    "H": "minecraft:hopper[facing=down,enabled=false]",
+    "L": "minecraft:sea_lantern",
+    "T": "minecraft:crafting_table",
+    "b": "minecraft:blue_carpet",
+    "i": "minecraft:iron_trapdoor[facing=north,half=top]",
+    "k": "minecraft:dried_kelp_block",
+    "u": "minecraft:water_cauldron[level=3]"
+  },
+  "layers": [
+    [
+      "Hu   uH",
+      " $   $ ",
+      "       ",
+      "   b   ",
+      "       ",
+      " T   T ",
+      "kk   kk"
+    ],
+    [
+      " i   i ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " H   H "
+    ],
+    [
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

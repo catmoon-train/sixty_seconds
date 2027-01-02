@@ -1,0 +1,298 @@
+{
+  "format": 1,
+  "name": "sunken_exchange",
+  "interior": "customs",
+  "facade": "gothic",
+  "decks": [
+    [
+      -140,
+      -140,
+      140,
+      -76
+    ],
+    [
+      -140,
+      76,
+      140,
+      140
+    ],
+    [
+      -140,
+      -76,
+      -76,
+      76
+    ],
+    [
+      76,
+      -76,
+      140,
+      76
+    ],
+    [
+      -40,
+      -40,
+      40,
+      40
+    ],
+    [
+      -5,
+      57,
+      5,
+      67
+    ],
+    [
+      -3,
+      59,
+      3,
+      65
+    ],
+    [
+      -3,
+      -3,
+      3,
+      65
+    ]
+  ],
+  "landmarks": [
+    {
+      "form": "hall",
+      "args": [
+        0,
+        0,
+        30,
+        30,
+        7
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        0,
+        -108,
+        36,
+        23,
+        5
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        0,
+        108,
+        36,
+        23,
+        5
+      ]
+    },
+    {
+      "form": "crane",
+      "args": [
+        108,
+        0,
+        34,
+        1
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "at": [
+        -108,
+        -65
+      ],
+      "half_size": [
+        21,
+        26
+      ],
+      "floors": 5,
+      "interior": "customs"
+    },
+    {
+      "at": [
+        108,
+        -65
+      ],
+      "half_size": [
+        21,
+        26
+      ],
+      "floors": 5,
+      "interior": "server_room"
+    },
+    {
+      "at": [
+        -108,
+        65
+      ],
+      "half_size": [
+        21,
+        26
+      ],
+      "floors": 5,
+      "interior": "market"
+    },
+    {
+      "at": [
+        108,
+        65
+      ],
+      "half_size": [
+        21,
+        26
+      ],
+      "floors": 4,
+      "interior": "bunks"
+    }
+  ],
+  "details": [
+    {
+      "module": "loading_rack",
+      "at": [
+        -108,
+        0
+      ]
+    },
+    {
+      "module": "security_gate",
+      "at": [
+        0,
+        62
+      ]
+    }
+  ],
+  "materials": {
+    "wall": "minecraft:stone_bricks",
+    "accent": "minecraft:red_concrete",
+    "glass": "minecraft:cyan_stained_glass"
+  },
+  "wear": [
+    {
+      "at": [
+        -87,
+        1,
+        -41
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -87,
+        2,
+        -41
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -87,
+        3,
+        -42
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -87,
+        4,
+        -42
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        129,
+        1,
+        -41
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        129,
+        2,
+        -41
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        129,
+        3,
+        -42
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        129,
+        4,
+        -42
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -87,
+        1,
+        89
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -87,
+        2,
+        89
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -87,
+        3,
+        88
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -87,
+        4,
+        88
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        129,
+        1,
+        89
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        129,
+        2,
+        89
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        129,
+        3,
+        88
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        129,
+        4,
+        88
+      ],
+      "block": "minecraft:air"
+    }
+  ]
+}

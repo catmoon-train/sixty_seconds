@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "description": "Manifest desks, document shelves, inspection counter and paired interview chairs.",
+  "palette": {
+    "C": "minecraft:chiseled_bookshelf[facing=south,slot_0_occupied=true,slot_2_occupied=true,slot_5_occupied=true]",
+    "L": "minecraft:sea_lantern",
+    "P": "minecraft:potted_fern",
+    "Q": "minecraft:quartz_block",
+    "R": "minecraft:redstone_lamp[lit=true]",
+    "T": "minecraft:crafting_table",
+    "Z": "minecraft:cartography_table",
+    "c": "minecraft:oak_stairs[facing=north,half=bottom]",
+    "r": "minecraft:red_carpet"
+  },
+  "layers": [
+    [
+      "ZZ   CC",
+      " $   $ ",
+      "       ",
+      "   r   ",
+      " c   c ",
+      "       ",
+      "QT   TQ"
+    ],
+    [
+      " P   P ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " R   R "
+    ],
+    [
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

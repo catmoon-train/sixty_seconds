@@ -1,0 +1,272 @@
+{
+  "format": 1,
+  "name": "leviathan_dock",
+  "interior": "workshop",
+  "facade": "industrial",
+  "decks": [
+    [
+      -170,
+      -158,
+      170,
+      -100
+    ],
+    [
+      -170,
+      -100,
+      -110,
+      158
+    ],
+    [
+      110,
+      -100,
+      170,
+      158
+    ],
+    [
+      -38,
+      -100,
+      38,
+      90
+    ]
+  ],
+  "landmarks": [
+    {
+      "form": "hull",
+      "args": [
+        0,
+        -4,
+        28,
+        82
+      ]
+    },
+    {
+      "form": "crane",
+      "args": [
+        -140,
+        20,
+        52,
+        1
+      ]
+    },
+    {
+      "form": "crane",
+      "args": [
+        140,
+        -40,
+        52,
+        1
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        0,
+        -130,
+        36,
+        21,
+        4
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "at": [
+        -140,
+        -120
+      ],
+      "half_size": [
+        20,
+        25
+      ],
+      "floors": 5,
+      "interior": "command"
+    },
+    {
+      "at": [
+        140,
+        -120
+      ],
+      "half_size": [
+        20,
+        25
+      ],
+      "floors": 5,
+      "interior": "armory"
+    },
+    {
+      "at": [
+        -140,
+        95
+      ],
+      "half_size": [
+        20,
+        36
+      ],
+      "floors": 5,
+      "interior": "workshop"
+    },
+    {
+      "at": [
+        140,
+        70
+      ],
+      "half_size": [
+        20,
+        36
+      ],
+      "floors": 5,
+      "interior": "cargo"
+    }
+  ],
+  "details": [
+    {
+      "module": "mechanical_skid",
+      "at": [
+        -140,
+        -40
+      ]
+    },
+    {
+      "module": "loading_rack",
+      "at": [
+        140,
+        130
+      ]
+    }
+  ],
+  "materials": {
+    "wall": "minecraft:light_gray_concrete",
+    "accent": "minecraft:orange_concrete",
+    "glass": "minecraft:cyan_stained_glass"
+  },
+  "wear": [
+    {
+      "at": [
+        -120,
+        1,
+        -97
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -120,
+        2,
+        -97
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -120,
+        3,
+        -98
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -120,
+        4,
+        -98
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        160,
+        1,
+        -97
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        160,
+        2,
+        -97
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        160,
+        3,
+        -98
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        160,
+        4,
+        -98
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -120,
+        1,
+        129
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -120,
+        2,
+        129
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -120,
+        3,
+        128
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -120,
+        4,
+        128
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        160,
+        1,
+        104
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        160,
+        2,
+        104
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        160,
+        3,
+        103
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        160,
+        4,
+        103
+      ],
+      "block": "minecraft:air"
+    }
+  ]
+}

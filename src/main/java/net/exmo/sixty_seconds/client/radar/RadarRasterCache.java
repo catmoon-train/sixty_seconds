@@ -41,7 +41,8 @@ public final class RadarRasterCache implements AutoCloseable {
         var e=key.island();var i=new SixtySecondsIsland();
         i.id=e.id();i.level=e.level();i.seed=e.seed();i.type=e.type();i.shaped=key.version()>0;
         i.setClientTerrainVersion(key.version());i.centerX=e.centerX();i.centerZ=e.centerZ();
-        i.radius=e.radius();i.seaY=key.seaY();i.evacNameIndex=e.evacNameIndex();return i;
+        i.radius=e.radius();i.seaY=key.seaY();i.evacNameIndex=e.evacNameIndex();
+        i.namePrefix=e.namePrefix();i.nameSuffix=e.nameSuffix();i.isEvacuation=e.evacuation();return i;
     }
     public static int[] raster(Key key,AtomicLong counter) {
         var island=metadata(key);var e=key.island();int extent=SixtySecondsIslandGenerator.terrainRadius(island);
@@ -53,6 +54,7 @@ public final class RadarRasterCache implements AutoCloseable {
                 float land=SixtySecondsIslandGenerator.landValue(island,e.centerX()-extent+(x+.5)*cell,wz);
                 if(land<=SixtySecondsIslandGenerator.LAND_THRESHOLD) continue;
                 int color=!e.unlocked()?0xff1d3835:e.evacuation()?0xffc5c578:e.hardcore()?0xffbc6552:
+                        net.exmo.sixty_seconds.island.IslandMegastructures.is(island)?0xff7cb9c2:
                         land<SixtySecondsIslandGenerator.LAND_THRESHOLD+.08f?0xff82baa1:land>.58f?0xff326b56:0xff4d9471;
                 pixels[y*RESOLUTION+x]=argbToAbgr(color);
             }

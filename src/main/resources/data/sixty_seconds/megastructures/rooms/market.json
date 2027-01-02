@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "description": "Produce stalls, hanging awning stripes, shop counters, seats and trading stocks.",
+  "palette": {
+    "L": "minecraft:sea_lantern",
+    "O": "minecraft:oak_trapdoor[facing=east,half=top,open=false]",
+    "P": "minecraft:potted_fern",
+    "T": "minecraft:crafting_table",
+    "k": "minecraft:dried_kelp_block",
+    "m": "minecraft:melon",
+    "o": "minecraft:orange_concrete",
+    "p": "minecraft:potted_red_tulip",
+    "q": "minecraft:cyan_concrete",
+    "r": "minecraft:red_carpet",
+    "v": "minecraft:oak_slab[type=top]"
+  },
+  "layers": [
+    [
+      "Tm   kT",
+      " $   $ ",
+      "       ",
+      "   r   ",
+      "       ",
+      " v   v ",
+      "Tk   mT"
+    ],
+    [
+      " O   O ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " P   p "
+    ],
+    [
+      " o   q ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " q   o "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

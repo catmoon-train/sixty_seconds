@@ -1,0 +1,285 @@
+{
+  "format": 1,
+  "name": "ocean_hospital",
+  "interior": "ward",
+  "facade": "civic",
+  "decks": [
+    [
+      -144,
+      -28,
+      144,
+      28
+    ],
+    [
+      -30,
+      -120,
+      30,
+      120
+    ],
+    [
+      -108,
+      -90,
+      -62,
+      90
+    ],
+    [
+      62,
+      -90,
+      108,
+      90
+    ]
+  ],
+  "landmarks": [
+    {
+      "form": "hall",
+      "args": [
+        0,
+        0,
+        23,
+        23,
+        5
+      ]
+    },
+    {
+      "form": "cross",
+      "args": [
+        0,
+        35,
+        0
+      ]
+    },
+    {
+      "form": "helipad",
+      "args": [
+        0,
+        85,
+        22
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        -85,
+        0,
+        16,
+        18,
+        3
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        85,
+        0,
+        16,
+        18,
+        3
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "at": [
+        -85,
+        -62
+      ],
+      "half_size": [
+        16,
+        18
+      ],
+      "floors": 3,
+      "interior": "surgery"
+    },
+    {
+      "at": [
+        85,
+        62
+      ],
+      "half_size": [
+        16,
+        18
+      ],
+      "floors": 3,
+      "interior": "pharmacy"
+    },
+    {
+      "at": [
+        -85,
+        62
+      ],
+      "half_size": [
+        16,
+        18
+      ],
+      "floors": 2,
+      "interior": "bunks"
+    },
+    {
+      "at": [
+        85,
+        -62
+      ],
+      "half_size": [
+        16,
+        18
+      ],
+      "floors": 2,
+      "interior": "dining"
+    },
+    {
+      "at": [
+        0,
+        -82
+      ],
+      "half_size": [
+        18,
+        20
+      ],
+      "floors": 3,
+      "interior": "lab"
+    }
+  ],
+  "details": [
+    {
+      "module": "triage",
+      "at": [
+        -124,
+        0
+      ]
+    },
+    {
+      "module": "triage",
+      "at": [
+        124,
+        0
+      ]
+    }
+  ],
+  "materials": {
+    "wall": "minecraft:white_concrete",
+    "accent": "minecraft:blue_concrete",
+    "glass": "minecraft:cyan_stained_glass"
+  },
+  "wear": [
+    {
+      "at": [
+        -69,
+        1,
+        -46
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -69,
+        2,
+        -46
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -69,
+        3,
+        -47
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        101,
+        1,
+        78
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        101,
+        2,
+        78
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        101,
+        3,
+        77
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -69,
+        1,
+        78
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -69,
+        2,
+        78
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -69,
+        3,
+        77
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        101,
+        1,
+        -46
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        101,
+        2,
+        -46
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        101,
+        3,
+        -47
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        18,
+        1,
+        -64
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        18,
+        2,
+        -64
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        18,
+        3,
+        -65
+      ],
+      "block": "minecraft:air"
+    }
+  ]
+}

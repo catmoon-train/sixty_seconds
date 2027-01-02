@@ -112,6 +112,7 @@ final class OceanLandscapes {
             case NUCLEAR -> new Recipe(Form.PIPE, GRAY_CONCRETE, WEATHERED_COPPER, 5, 5);
             case SUNKEN_CITY -> new Recipe(Form.RUBBLE, CRACKED_STONE_BRICKS, GRAVEL, 5, 4);
             case FLESH_MOUNTAIN -> new Recipe(Form.RIBS, BONE_BLOCK, NETHER_WART_BLOCK, 6, 8);
+            case MEGASTRUCTURE -> throw new IllegalArgumentException("Constructed islands have their own architecture");
         };
     }
 
@@ -141,6 +142,7 @@ final class OceanLandscapes {
     }
 
     static List<RuinPlan> land(SixtySecondsIsland island, OceanGeneration world) {
+        if (IslandMegastructures.is(island)) return List.of();
         if (world.version() < 8 || island.type == null || island.isEvacuation || island.type == SixtySecondsIsland.Type.EVACUATION) return List.of();
         return LAND.asMap().computeIfAbsent(new LandKey(island, world), key -> {
             var ruins = OceanRuinPlanner.sites(island, world);

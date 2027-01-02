@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "description": "Cold process pumps, heat exchanger banks, inspection hatches and maintenance lights.",
+  "palette": {
+    "H": "minecraft:hopper[facing=down,enabled=false]",
+    "I": "minecraft:iron_block",
+    "L": "minecraft:sea_lantern",
+    "X": "minecraft:blast_furnace[facing=south]",
+    "b": "minecraft:blue_carpet",
+    "o": "minecraft:orange_concrete"
+  },
+  "layers": [
+    [
+      "HX   XH",
+      " $   $ ",
+      "       ",
+      "   b   ",
+      "       ",
+      " I   I ",
+      "HI   IH"
+    ],
+    [
+      " o   o ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " H   H "
+    ],
+    [
+      " I   I ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " I   I "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "description": "Exterior service vignette: Cultivation trays, persistent potted crops, compost reservoirs, glass shelves and grow lights.",
+  "palette": {
+    "G": "minecraft:cyan_stained_glass",
+    "K": "minecraft:composter[level=7]",
+    "L": "minecraft:sea_lantern",
+    "P": "minecraft:potted_fern",
+    "w": "minecraft:white_carpet"
+  },
+  "layers": [
+    [
+      "KP   PK",
+      " $   $ ",
+      "       ",
+      "   w   ",
+      "       ",
+      " K   K ",
+      "KP   PK"
+    ],
+    [
+      " P   P ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " P   P "
+    ],
+    [
+      " G   G ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " G   G "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

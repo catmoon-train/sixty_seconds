@@ -1,0 +1,245 @@
+{
+  "format": 1,
+  "name": "kelp_farm",
+  "interior": "hydroponics",
+  "facade": "civic",
+  "decks": [
+    [
+      -128,
+      -92,
+      128,
+      -52
+    ],
+    [
+      -128,
+      52,
+      128,
+      92
+    ],
+    [
+      -128,
+      -52,
+      -88,
+      52
+    ],
+    [
+      88,
+      -52,
+      128,
+      52
+    ],
+    [
+      -20,
+      -52,
+      20,
+      52
+    ]
+  ],
+  "landmarks": [
+    {
+      "form": "greenhouse",
+      "args": [
+        -106,
+        0,
+        13,
+        38
+      ]
+    },
+    {
+      "form": "greenhouse",
+      "args": [
+        106,
+        0,
+        13,
+        38
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        0,
+        68,
+        18,
+        16,
+        2
+      ]
+    },
+    {
+      "form": "canopy",
+      "args": [
+        0,
+        -68,
+        24
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "at": [
+        -64,
+        -70
+      ],
+      "half_size": [
+        16,
+        13
+      ],
+      "floors": 2,
+      "interior": "hydroponics"
+    },
+    {
+      "at": [
+        64,
+        -70
+      ],
+      "half_size": [
+        16,
+        13
+      ],
+      "floors": 2,
+      "interior": "dining"
+    },
+    {
+      "at": [
+        -64,
+        70
+      ],
+      "half_size": [
+        16,
+        13
+      ],
+      "floors": 2,
+      "interior": "bunks"
+    },
+    {
+      "at": [
+        64,
+        70
+      ],
+      "half_size": [
+        16,
+        13
+      ],
+      "floors": 3,
+      "interior": "seed_bank"
+    }
+  ],
+  "details": [
+    {
+      "module": "garden_tools",
+      "at": [
+        -34,
+        -70
+      ]
+    },
+    {
+      "module": "garden_tools",
+      "at": [
+        34,
+        70
+      ]
+    }
+  ],
+  "materials": {
+    "wall": "minecraft:light_gray_concrete",
+    "accent": "minecraft:green_concrete",
+    "glass": "minecraft:cyan_stained_glass"
+  },
+  "wear": [
+    {
+      "at": [
+        -48,
+        1,
+        -59
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -48,
+        2,
+        -59
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -48,
+        3,
+        -60
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        80,
+        1,
+        -59
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        80,
+        2,
+        -59
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        80,
+        3,
+        -60
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -48,
+        1,
+        81
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -48,
+        2,
+        81
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -48,
+        3,
+        80
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        80,
+        1,
+        81
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        80,
+        2,
+        81
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        80,
+        3,
+        80
+      ],
+      "block": "minecraft:air"
+    }
+  ]
+}

@@ -62,6 +62,8 @@ public final class ResourceTextCheck {
                 language = JsonParser.parseReader(reader).getAsJsonObject();
             }
             Set<String> added = new HashSet<>();
+            for(var kind:net.exmo.sixty_seconds.island.MegastructureKind.values())
+                require(language.has("megastructure.sixty_seconds."+kind.key()),"Missing megastructure name "+locale+"/"+kind.key());
             for(String key:navigationKeys) require(language.has(key),"Missing radar/branch text "+locale+"/"+key);
             for(var entry:language.entrySet()) if(entry.getKey().startsWith("sea.branch.") || entry.getKey().startsWith("radar.sixty_seconds.")) {
                 String key=entry.getKey(),value=entry.getValue().getAsString();

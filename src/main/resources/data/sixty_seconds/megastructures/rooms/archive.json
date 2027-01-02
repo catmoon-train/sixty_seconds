@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "description": "Double sided bookstacks with individually filled chiseled shelves, reading lecterns and cross aisles.",
+  "palette": {
+    "B": "minecraft:bookshelf",
+    "C": "minecraft:chiseled_bookshelf[facing=south,slot_0_occupied=true,slot_2_occupied=true,slot_5_occupied=true]",
+    "L": "minecraft:sea_lantern",
+    "d": "minecraft:lectern[facing=south,has_book=false]",
+    "r": "minecraft:red_carpet"
+  },
+  "layers": [
+    [
+      "BB   BC",
+      " $   $ ",
+      "       ",
+      "   r   ",
+      "       ",
+      " d   d ",
+      "CB   BB"
+    ],
+    [
+      "BC   CB",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "BC   CB"
+    ],
+    [
+      "BB   BB",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "BB   BB"
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

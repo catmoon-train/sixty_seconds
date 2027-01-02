@@ -3,6 +3,7 @@
 
 # Gradle cache folder
 .gradle
+.gradle-local
 
 # Gradle build folder
 build

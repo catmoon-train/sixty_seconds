@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "description": "Seed specimen cabinets, specimen catalogues, quarantine glazing and inspection counters.",
+  "palette": {
+    "C": "minecraft:chiseled_bookshelf[facing=south,slot_0_occupied=true,slot_2_occupied=true,slot_5_occupied=true]",
+    "G": "minecraft:cyan_stained_glass",
+    "L": "minecraft:sea_lantern",
+    "P": "minecraft:potted_fern",
+    "Q": "minecraft:quartz_block",
+    "w": "minecraft:white_carpet"
+  },
+  "layers": [
+    [
+      "QC   CQ",
+      " $   $ ",
+      "       ",
+      "   w   ",
+      "       ",
+      " P   P ",
+      "QQ   QQ"
+    ],
+    [
+      " C   C ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " G   G "
+    ],
+    [
+      " G   G ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " G   G "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

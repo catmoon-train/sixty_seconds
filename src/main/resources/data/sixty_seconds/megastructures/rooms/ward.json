@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "description": "Paired beds with open approach, bedside medicine, handwash station, examination counter and ceiling lights.",
+  "palette": {
+    "L": "minecraft:sea_lantern",
+    "P": "minecraft:potted_fern",
+    "Q": "minecraft:quartz_block",
+    "e": "minecraft:white_bed[part=foot,facing=north]",
+    "h": "minecraft:white_bed[part=head,facing=north]",
+    "n": "minecraft:brewing_stand[has_bottle_0=true,has_bottle_2=true]",
+    "u": "minecraft:water_cauldron[level=3]",
+    "w": "minecraft:white_carpet"
+  },
+  "layers": [
+    [
+      " h   h ",
+      " e   e ",
+      " $   $ ",
+      "   w   ",
+      " u   Q ",
+      "       ",
+      " Q   Q "
+    ],
+    [
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " n   P ",
+      "       ",
+      "       "
+    ],
+    [
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

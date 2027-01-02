@@ -1,0 +1,56 @@
+{
+  "format": 1,
+  "description": "Repair benches, cold furnaces, anvils, toolboard, hanging task lights and two marked tool caches.",
+  "palette": {
+    "A": "minecraft:anvil[facing=east]",
+    "F": "minecraft:furnace[facing=south]",
+    "H": "minecraft:hopper[facing=down,enabled=false]",
+    "I": "minecraft:iron_block",
+    "L": "minecraft:sea_lantern",
+    "O": "minecraft:oak_trapdoor[facing=east,half=top,open=false]",
+    "R": "minecraft:redstone_lamp[lit=true]",
+    "T": "minecraft:crafting_table",
+    "V": "minecraft:iron_bars",
+    "X": "minecraft:blast_furnace[facing=south]",
+    "Y": "minecraft:smithing_table",
+    "b": "minecraft:blue_carpet"
+  },
+  "layers": [
+    [
+      "TF  YA ",
+      " $   $ ",
+      "       ",
+      "   b   ",
+      "       ",
+      " H   H ",
+      "IX   TI"
+    ],
+    [
+      "    O  ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " R   R "
+    ],
+    [
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " V   V "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

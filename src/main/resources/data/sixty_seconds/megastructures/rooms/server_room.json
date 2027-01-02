@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "description": "Three high rack cabinets, indicator lights, top cooling covers and service aisles.",
+  "palette": {
+    "I": "minecraft:iron_block",
+    "L": "minecraft:sea_lantern",
+    "R": "minecraft:redstone_lamp[lit=true]",
+    "b": "minecraft:blue_carpet"
+  },
+  "layers": [
+    [
+      "IR   RI",
+      " $   $ ",
+      "       ",
+      "   b   ",
+      "       ",
+      " I   I ",
+      "IR   RI"
+    ],
+    [
+      "IR   RI",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "IR   RI"
+    ],
+    [
+      "IR   RI",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "IR   RI"
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

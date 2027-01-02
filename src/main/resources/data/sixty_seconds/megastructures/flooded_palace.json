@@ -1,0 +1,411 @@
+{
+  "format": 1,
+  "name": "flooded_palace",
+  "interior": "sanctuary",
+  "facade": "gothic",
+  "decks": [
+    [
+      -156,
+      -116,
+      156,
+      -60
+    ],
+    [
+      -156,
+      60,
+      156,
+      116
+    ],
+    [
+      -156,
+      -60,
+      -100,
+      60
+    ],
+    [
+      100,
+      -60,
+      156,
+      60
+    ],
+    [
+      -60,
+      -60,
+      60,
+      60
+    ]
+  ],
+  "landmarks": [
+    {
+      "form": "hall",
+      "args": [
+        0,
+        0,
+        45,
+        45,
+        5
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        -128,
+        -88,
+        18,
+        18,
+        5
+      ]
+    },
+    {
+      "form": "spire",
+      "args": [
+        -128,
+        -88,
+        42
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        -128,
+        88,
+        18,
+        18,
+        5
+      ]
+    },
+    {
+      "form": "spire",
+      "args": [
+        -128,
+        88,
+        42
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        128,
+        -88,
+        18,
+        18,
+        5
+      ]
+    },
+    {
+      "form": "spire",
+      "args": [
+        128,
+        -88,
+        42
+      ]
+    },
+    {
+      "form": "hall",
+      "args": [
+        128,
+        88,
+        18,
+        18,
+        5
+      ]
+    },
+    {
+      "form": "spire",
+      "args": [
+        128,
+        88,
+        42
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "at": [
+        -128,
+        0
+      ],
+      "half_size": [
+        19,
+        32
+      ],
+      "floors": 5,
+      "interior": "archive"
+    },
+    {
+      "at": [
+        128,
+        0
+      ],
+      "half_size": [
+        19,
+        32
+      ],
+      "floors": 5,
+      "interior": "customs"
+    },
+    {
+      "at": [
+        -65,
+        -88
+      ],
+      "half_size": [
+        25,
+        17
+      ],
+      "floors": 4,
+      "interior": "dining"
+    },
+    {
+      "at": [
+        65,
+        -88
+      ],
+      "half_size": [
+        25,
+        17
+      ],
+      "floors": 4,
+      "interior": "bunks"
+    },
+    {
+      "at": [
+        -65,
+        88
+      ],
+      "half_size": [
+        25,
+        17
+      ],
+      "floors": 4,
+      "interior": "sanctuary"
+    },
+    {
+      "at": [
+        65,
+        88
+      ],
+      "half_size": [
+        25,
+        17
+      ],
+      "floors": 4,
+      "interior": "restoration"
+    }
+  ],
+  "details": [
+    {
+      "module": "memorial",
+      "at": [
+        0,
+        -88
+      ]
+    },
+    {
+      "module": "memorial",
+      "at": [
+        0,
+        88
+      ]
+    }
+  ],
+  "materials": {
+    "wall": "minecraft:stone_bricks",
+    "accent": "minecraft:green_concrete",
+    "glass": "minecraft:cyan_stained_glass"
+  },
+  "wear": [
+    {
+      "at": [
+        -109,
+        1,
+        30
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -109,
+        2,
+        30
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -109,
+        3,
+        29
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -109,
+        4,
+        29
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        147,
+        1,
+        30
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        147,
+        2,
+        30
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        147,
+        3,
+        29
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        147,
+        4,
+        29
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -40,
+        1,
+        -73
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -40,
+        2,
+        -73
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -40,
+        3,
+        -74
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -40,
+        4,
+        -74
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        90,
+        1,
+        -73
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        90,
+        2,
+        -73
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        90,
+        3,
+        -74
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        90,
+        4,
+        -74
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -40,
+        1,
+        103
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        -40,
+        2,
+        103
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        -40,
+        3,
+        102
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        -40,
+        4,
+        102
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        90,
+        1,
+        103
+      ],
+      "block": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "at": [
+        90,
+        2,
+        103
+      ],
+      "block": "minecraft:mossy_stone_bricks"
+    },
+    {
+      "at": [
+        90,
+        3,
+        102
+      ],
+      "block": "minecraft:air"
+    },
+    {
+      "at": [
+        90,
+        4,
+        102
+      ],
+      "block": "minecraft:air"
+    }
+  ]
+}

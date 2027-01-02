@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "description": "Galley furnaces, preparation sink, paired mess tables, chairs and food stores.",
+  "palette": {
+    "F": "minecraft:furnace[facing=south]",
+    "L": "minecraft:sea_lantern",
+    "P": "minecraft:potted_fern",
+    "R": "minecraft:redstone_lamp[lit=true]",
+    "T": "minecraft:crafting_table",
+    "X": "minecraft:blast_furnace[facing=south]",
+    "c": "minecraft:oak_stairs[facing=north,half=bottom]",
+    "u": "minecraft:water_cauldron[level=3]",
+    "v": "minecraft:oak_slab[type=top]"
+  },
+  "layers": [
+    [
+      "FX   uT",
+      " $   $ ",
+      "       ",
+      " c v c ",
+      "       ",
+      " c v c ",
+      "TP   TF"
+    ],
+    [
+      " R   R ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       "
+    ],
+    [
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

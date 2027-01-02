@@ -132,6 +132,7 @@ public final class SixtySecondsIslandGenerator {
      * 珊瑚环礁类型：中心为潟湖（低值），环形礁盘（高值）。
      */
     public static float landValue(SixtySecondsIsland island, double worldX, double worldZ) {
+        if (IslandMegastructures.is(island)) return IslandMegastructures.footprint(island, worldX, worldZ) ? .72F : -1F;
         double dx = worldX - island.centerX;
         double dz = worldZ - island.centerZ;
         double d = Math.sqrt(dx * dx + dz * dz) / island.radius;
@@ -504,6 +505,7 @@ public final class SixtySecondsIslandGenerator {
             case QUARANTINE_SHIP -> new Palette(Blocks.SANDSTONE.defaultBlockState(), Blocks.WHITE_TERRACOTTA.defaultBlockState(),
                     Blocks.SANDSTONE.defaultBlockState(), Blocks.STONE.defaultBlockState(),
                     Blocks.SAND.defaultBlockState(), Blocks.STONE.defaultBlockState());
+            case MEGASTRUCTURE -> legacyPalette(3); // Constructed decks bypass terrain palettes.
             case DIAMOND -> new Palette(Blocks.DIAMOND_BLOCK.defaultBlockState(),
                     Blocks.DIAMOND_BLOCK.defaultBlockState(), Blocks.DIAMOND_BLOCK.defaultBlockState(),
                     Blocks.DIAMOND_BLOCK.defaultBlockState(), Blocks.DIAMOND_BLOCK.defaultBlockState(),
@@ -534,6 +536,7 @@ public final class SixtySecondsIslandGenerator {
 
     /** 地形高度（陆地列）：等级越高山越高。类型影响地形风格：高原=平顶，沼泽=低平，火山=锥形。 */
     private static int surfaceY(SixtySecondsIsland island, int x, int z, float landVal) {
+        if (IslandMegastructures.is(island)) return IslandMegastructures.surface(island, x, z);
         float mountain = fbm(island.seed ^ 0x5DEECE66DL, x * 0.045, z * 0.045, 3);
         double normLand = Math.max(0, landVal - LAND_THRESHOLD);
 
@@ -612,6 +615,7 @@ public final class SixtySecondsIslandGenerator {
             double folds = fbm(island.seed ^ 0x8E11EFL, x / 54.0, z / 54.0, 3) * 2 - 1;
             double channels = fbm(island.seed ^ 0xC4A11EL, x / 33.0, z / 33.0, 2);
             double relief = switch (type) {
+                case MEGASTRUCTURE -> 0;
                 case TROPICAL -> folds * 3;
                 case MARSH -> -Math.pow(1 - Math.abs(channels * 2 - 1), 5) * 4;
                 case VOLCANIC -> folds * 7 - Math.max(0, normLand - .65) * 24;
@@ -672,6 +676,7 @@ public final class SixtySecondsIslandGenerator {
 
     /** 环礁的外坡可超出基准半径和水裙边；区块筛选和逐列采样必须使用同一范围。 */
     public static int terrainRadius(SixtySecondsIsland island) {
+        if (IslandMegastructures.is(island)) return island.radius + 4;
         if (island.shaped) return (int) Math.ceil(island.radius * SHAPE_LIMIT) + WATER_SKIRT;
         int outer = island.radius + WATER_SKIRT;
         return island.type == SixtySecondsIsland.Type.CORAL
@@ -777,6 +782,7 @@ public final class SixtySecondsIslandGenerator {
 
     static void buildFoundation(BulkSectionAccess bsa, TerrainColumn column, int x, int z, int bed) {
         var island = column.island();
+        if (IslandMegastructures.is(island)) return;
         int top = foundationTop(column, bed);
         long cave = OceanGeneration.mix(island.seed ^ 0xCA7EL);
         int lateral = (cave & 4) == 0 ? x - island.centerX : z - island.centerZ;
@@ -802,6 +808,7 @@ public final class SixtySecondsIslandGenerator {
                 TerrainColumn column = columns[(z - z0) * PATCH + x - x0];
                 if (column == null) continue;
                 SixtySecondsIsland island = column.island();
+                if (IslandMegastructures.is(island)) continue;
                 Palette pal = palettes.computeIfAbsent(island, SixtySecondsIslandGenerator::palette);
                 int yMin = island.seaY - DEPTH_BELOW_SEA;
                 if (island.shaped) yMin = Math.max(OceanSeabedTerrain.BEDROCK_Y + 1, yMin);
@@ -918,7 +925,7 @@ public final class SixtySecondsIslandGenerator {
             case SALT_DOCK, WIND_FARM, QUARANTINE_SHIP -> 0;
             case RECLAIMED_FARM -> 4;
             case EVACUATION -> 3;
-            case NUCLEAR, SUNKEN_CITY, FLESH_MOUNTAIN -> 0;
+            case NUCLEAR, SUNKEN_CITY, FLESH_MOUNTAIN, MEGASTRUCTURE -> 0;
         };
     }
 
@@ -977,7 +984,7 @@ public final class SixtySecondsIslandGenerator {
             case SALT_DOCK, WIND_FARM, QUARANTINE_SHIP -> 0;
             case EVACUATION -> 12;
             case NUCLEAR, SUNKEN_CITY -> 5;
-            case FLESH_MOUNTAIN -> 0;
+            case FLESH_MOUNTAIN, MEGASTRUCTURE -> 0;
         };
     }
 

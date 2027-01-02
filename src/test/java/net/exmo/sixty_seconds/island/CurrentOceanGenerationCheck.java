@@ -21,6 +21,10 @@ public final class CurrentOceanGenerationCheck {
                     var dock=SixtySecondsIslandGenerator.columnAt(nearby,island.dockX,island.dockZ);
                     require(dock!=null && dock.island()==island && dock.isLand() && dock.surface()+1==island.dockY,"unsafe dock "+island.type);
                     var sites=OceanRuinPlanner.sites(island,world);buildings+=sites.size();
+                    if(IslandMegastructures.is(island)) {
+                        require(sites.size()==1 && sites.getFirst().boxes().size()==IslandMegastructures.lootTarget(island),"constructed island budget");
+                        continue; // Its quay, connected decks and interiors form one constructed island.
+                    }
                     long harbours=sites.stream().filter(IslandDistricts::harbour).count();
                     require(harbours>=1 && harbours<=2,"missing coastal harbour "+island.type+" radius="+island.radius+" seed="+island.seed);
                     var keys=new HashSet<RuinPlan.SiteKey>();

@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "description": "Bottled medicine counters behind glass, preparation benches and two open collection alcoves.",
+  "palette": {
+    "G": "minecraft:cyan_stained_glass",
+    "L": "minecraft:sea_lantern",
+    "Q": "minecraft:quartz_block",
+    "n": "minecraft:brewing_stand[has_bottle_0=true,has_bottle_2=true]",
+    "w": "minecraft:white_carpet"
+  },
+  "layers": [
+    [
+      "QQ   QQ",
+      " $   $ ",
+      "       ",
+      "   w   ",
+      "       ",
+      " Q   Q ",
+      "QQ   QQ"
+    ],
+    [
+      " n   n ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " n   n ",
+      " G   G "
+    ],
+    [
+      " G   G ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " G   G "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "description": "Exterior service vignette: Strapped pallets, stacked crates, open handling lanes and overhead loading lights.",
+  "palette": {
+    "I": "minecraft:iron_block",
+    "L": "minecraft:sea_lantern",
+    "O": "minecraft:oak_trapdoor[facing=east,half=top,open=false]",
+    "b": "minecraft:blue_carpet",
+    "k": "minecraft:dried_kelp_block"
+  },
+  "layers": [
+    [
+      "kk   II",
+      " $   $ ",
+      "       ",
+      "   b   ",
+      "       ",
+      " I   I ",
+      "II   kk"
+    ],
+    [
+      "II   kk",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "kk   II"
+    ],
+    [
+      " O   O ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " O   O "
+    ],
+    [
+      " L   L ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      " L   L "
+    ]
+  ]
+}
