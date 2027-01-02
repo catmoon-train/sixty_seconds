@@ -67,7 +67,7 @@ public final class RegionalWeatherCheck {
                 require(im.getWidth()==32 && im.getHeight()==32 && im.getColorModel().hasAlpha(),"RGBA art dimensions");}
             for(String lang:List.of("en_us","zh_cn","zh_tw")) {
                 var text=JsonParser.parseString(Files.readString(assets.resolve("lang/"+lang+".json"))).getAsJsonObject();
-                require(text.has("sea.weather."+t.key) && text.has("sea.weather."+t.key+".advice"),"translated weather and counterplay");
+                require(text.has("sea.weather."+t.key),"translated weather");
             }
             var packet=new RegionalWeatherS2CPacket("sixty_seconds:ocean",false,List.of(r));
             var buf=new RegistryFriendlyByteBuf(Unpooled.buffer(),RegistryAccess.EMPTY);

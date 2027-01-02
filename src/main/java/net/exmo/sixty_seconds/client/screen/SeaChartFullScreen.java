@@ -200,7 +200,7 @@ public class SeaChartFullScreen extends Screen {
                     (int)Math.hypot(hovered.entry.centerX()-player.getX(),hovered.entry.centerZ()-player.getZ())));
             g.renderComponentTooltip(font,hints,mouseX,mouseY);
         }
-        else if(hoveredWeather!=null && !jammed) {var r=hoveredWeather;g.renderComponentTooltip(font,List.of(WEATHER_NAMES.get(r.type()),text("weather_remaining",(r.remaining()+19)/20),text("weather_danger",r.type().danger),Component.translatable("sea.weather."+r.type().key+".advice")),mouseX,mouseY);}
+        else if(hoveredWeather!=null && !jammed) {var r=hoveredWeather;g.renderComponentTooltip(font,List.of(WEATHER_NAMES.get(r.type()),text("weather_remaining",(r.remaining()+19)/20),text("weather_danger",r.type().danger)),mouseX,mouseY);}
     }
     private int weatherColor(RegionalWeatherRegion r) {return switch(r.type().danger) {case 0->0xff72dbbc;case 1->0xffe4c879;default->0xffef7772;};}
     private RegionalWeatherRegion pickWeather(double x,double y) {
@@ -283,9 +283,7 @@ public class SeaChartFullScreen extends Screen {
             var weather=RegionalWeatherClient.regions().stream().filter(r->r.id()==selectedWeather).findFirst().orElse(hoveredWeather);
             if(weather==null) line(g,text("select_hint"),y,0xff869f8e);
             else {line(g,WEATHER_NAMES.get(weather.type()),y,weatherColor(weather));line(g,text("weather_remaining",(weather.remaining()+19)/20),y+16,0xff9abeb0);
-                line(g,text("weather_danger",weather.type().danger),y+30,weatherColor(weather));
-                var advice=font.split(Component.translatable("sea.weather."+weather.type().key+".advice"),panelW-4);
-                for(int i=0;i<Math.min(4,advice.size());i++) g.drawString(font,advice.get(i),panelX,y+47+i*11,0xffa4b5a6);}
+                line(g,text("weather_danger",weather.type().danger),y+30,weatherColor(weather));}
         }
         else {
             var e=t.entry;line(g,e.unlocked()?t.name:text("unknown"),y,0xffd8d9b5);y+=15;

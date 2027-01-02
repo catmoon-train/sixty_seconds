@@ -173,7 +173,7 @@ public final class RegionalWeatherMechanics {
         if(!AiWorkBudget.take(l,TickWorkBudget.Work.WEATHER_PULSE)) return;
         var record=OceanEventDirector.table(l,"regional").getCompound("regions").getCompound(Integer.toString(r.id()));
         String entered="entered/"+p.getUUID();
-        if(!record.contains(entered)) {record.putInt(entered,r.age());p.displayClientMessage(Component.translatable("sea.weather.enter",OceanEventWeather.advice(r.type().key)),false);}
+        if(!record.contains(entered)) {record.putInt(entered,r.age());p.displayClientMessage(Component.translatable("sea.weather.enter",Component.translatable("sea.weather."+r.type().key)),false);}
         var stats=SixtySecondsStatsComponent.KEY.get(p);var budget=exposure(record,p);
         int danger=r.type().danger,elapsed=r.age()-r.warning();
         if(r.type()==RegionalWeatherType.WHIRLPOOL && p.isUnderWater() && !p.hasEffect(MobEffects.WATER_BREATHING) && !p.canBreatheUnderwater()) p.setAirSupply(Math.max(0,p.getAirSupply()-10));

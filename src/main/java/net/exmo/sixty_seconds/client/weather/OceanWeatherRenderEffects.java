@@ -78,12 +78,9 @@ public final class OceanWeatherRenderEffects {
         var client=Minecraft.getInstance();var r=RegionalWeatherClient.current();
         if(r==null || client.player==null || client.screen!=null || client.options.hideGui) return;
         var g=event.getGuiGraphics();int width=Math.min(270,g.guiWidth()-24),x=g.guiWidth()-width-8,y=9;
-        var advice=Component.translatable(r.sheltered()?"sea.weather.hud.sheltered":"sea.weather."+r.type().key+".advice");
-        var lines=client.font.split(advice,width-16);int count=Math.min(3,lines.size());
-        g.fill(x,y,x+width,y+37+count*11,0xc010202b);
+        g.fill(x,y,x+width,y+34,0xc010202b);
         g.drawString(client.font,Component.translatable("sea.regional.hud",Component.translatable("sea.weather."+r.type().key),(r.remaining()+19)/20),x+8,y+6,0xffd4e7e8);
         var wind=r.windAt(client.player.getX(),client.player.getZ());
         g.drawString(client.font,Component.translatable("sea.regional.wind",Math.floorMod((int)Math.toDegrees(Math.atan2(wind.z,wind.x))+90,360)),x+8,y+19,0xff91bcc5);
-        for(int i=0;i<count;i++) g.drawString(client.font,lines.get(i),x+8,y+33+i*11,0xffbdcdd0);
     }
 }
