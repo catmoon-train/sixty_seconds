@@ -69,9 +69,16 @@ final class OceanRuinPlanner {
                 var col = columns[i];
                 if (reserved.get(i) || col == null || !col.isLand() || col.island() != island) continue;
                 int x = cx + i % 16, z = cz + i / 16;
-                if(!network.contains(x,z,1)) continue;
-                var material=IslandRoads.material(IslandRoads.style(island),island,x,z);
-                SixtySecondsIslandGenerator.setPrimer(bsa, x, col.surface(), z, material.defaultBlockState());
+                var surface=network.surface(x,z);
+                if(surface==null || Math.abs(col.surface()-surface.routeY())>1) continue;
+                int y=col.surface();
+                // A one-block depression exposes the old road bed; low coasts retain their seal against the sea.
+                if(surface.sunken() && y>island.seaY+1) {
+                    SixtySecondsIslandGenerator.setPrimer(bsa,x,y,z,Blocks.AIR.defaultBlockState());
+                    y--;
+                }
+                SixtySecondsIslandGenerator.setPrimer(bsa,x,y,z,surface.ground());
+                if(surface.debris()!=null) SixtySecondsIslandGenerator.setPrimer(bsa,x,y+1,z,surface.debris());
                 reserved.set(i);
             }
         }

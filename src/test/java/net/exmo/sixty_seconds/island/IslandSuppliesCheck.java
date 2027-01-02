@@ -34,6 +34,9 @@ public final class IslandSuppliesCheck {
         for(int stars=1;stars<=5;stars++) require(samples.containsKey("stars_"+stars),"missing star sample");
         for(var entry:samples.entrySet()) {
             var island=entry.getValue();var buildings=OceanRuinPlanner.sites(island,world);
+            var roads=IslandRoads.network(island,world,buildings);
+            require(IslandRoads.network(island,world,buildings)==roads,
+                    "road cache immediately evicted "+entry.getKey()+" cells="+(roads.clearance().size()+roads.surfaces().size()));
             int indoor=buildings.stream().mapToInt(p->p.boxes().size()).sum();
             var outdoor=IslandSupplies.sites(island,world);
             int target=IslandSupplies.outdoorTarget(island,indoor);

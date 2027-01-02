@@ -227,6 +227,7 @@ def handoffChecks = [
         checkIslandBlueprints: 'island.IslandBlueprintCheck',
         checkIslandExpansion: 'island.IslandExpansionCheck',
         checkIslandSettlement: 'island.IslandSettlementCheck',
+        checkIslandRoads: 'island.IslandRoadCheck',
         checkIslandSupplies: 'island.IslandSuppliesCheck',
         checkVanillaFoodAnimations: 'client.useanim.VanillaFoodAnimationCheck',
         checkConsumableAnimations: 'client.useanim.ConsumableAnimationCheck',
