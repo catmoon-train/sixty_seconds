@@ -78,7 +78,7 @@ final class ConsumableArtwork {
 
     private static void quad(UseAnimCanvas canvas, AnimPoint a, AnimPoint b, AnimPoint c, AnimPoint d,
                              int color, float u, float v, float w, float h) {
-        if (d.subtract(a).cross(b.subtract(a)).dot(a) < 0) canvas.itemTexturedFace(a, b, c, d, color, u, v, w, h);
+        canvas.itemTexturedFace(a, b, c, d, color, u, v, w, h);
     }
 
     /** Closed relief: full-color front/back, stepped thickness, and flesh-colored bite edges. */

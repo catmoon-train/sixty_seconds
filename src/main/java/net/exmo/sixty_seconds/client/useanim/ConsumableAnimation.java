@@ -284,7 +284,6 @@ public final class ConsumableAnimation extends ConsumableGeometry {
                 motif(f.translate(0, center, .238), .95, height * .89);
             }
             case BISCUIT, CAKE, MEAT, TENTACLE, VEGETABLE, SUSHI, MEATBALL -> {
-            case BISCUIT, CAKE, MEAT, TENTACLE, VEGETABLE, SUSHI, MEATBALL -> {
                 double depth = switch (kind) {
                     case CAKE, MEATBALL, SUSHI -> .82;
                     case MEAT -> spec.is("jerky") ? .33 : .63;

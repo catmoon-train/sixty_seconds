@@ -17,16 +17,17 @@ public final class ConsumableAnimationCheck {
     private static final class Capture implements UseAnimCanvas {
         final List<Face> faces = new ArrayList<>();
         final List<AnimPoint> hands = new ArrayList<>();
+        int itemFaces;
         long hash;
         record KitSample(int stage, double opening, double extraction, double placement, double compression,
                          AnimPoint dressing, AnimPoint arm) {}
         final List<KitSample> kitSamples = new ArrayList<>();
         AnimFrame vessel;
+        boolean includeHands = true;
         public void medicalKitPose(int stage, double opening, double extraction, double placement,
                                    double compression, AnimPoint dressing, AnimPoint forearmAnchor) {
             kitSamples.add(new KitSample(stage, opening, extraction, placement, compression, dressing, forearmAnchor));
         }
-        boolean includeHands = true;
         public void face(AnimPoint a, AnimPoint b, AnimPoint c, AnimPoint d, int color) {
             for (var p : new AnimPoint[]{a,b,c,d}) {
                 require(Double.isFinite(p.x() + p.y() + p.z()), "nonfinite vertex");
@@ -38,6 +39,13 @@ public final class ConsumableAnimationCheck {
         public void texturedFace(AnimPoint a, AnimPoint b, AnimPoint c, AnimPoint d, int color, float u, float v, float w, float h) {
             // Neutral sleeve and skin stand-ins in the offline storyboard.
             if (includeHands) face(a,b,c,d,v > .7 ? 0x8D9D98 : 0xC7AA88);
+        }
+        public void itemTexturedFace(AnimPoint a, AnimPoint b, AnimPoint c, AnimPoint d,
+                                     int color, float u, float v, float w, float h) {
+            require(Float.isFinite(u + v + w + h) && u >= 0 && v >= 0 && u + w <= 1.001F && v + h <= 1.001F,
+                    "bounded item texture UV");
+            itemFaces++;
+            face(a, b, c, d, color);
         }
         public void handPosition(int side, AnimPoint palm, AnimPoint elbow) { hands.add(palm); }
         public void vesselPose(AnimFrame frame) { vessel = frame; }
@@ -89,6 +97,7 @@ public final class ConsumableAnimationCheck {
                 renderer.drawModel(new AnimFrame(new AnimPoint(0,0,-8), ActionRenderer.X, ActionRenderer.Y, ActionRenderer.Z)
                         .rotate(22, -28, 0), 1, 1);
                 require(model.faces.size() >= 8, "missing solid model " + spec.itemId());
+                require(model.itemFaces > 0, "item artwork missing from 3D model " + spec.itemId());
                 write(mesh, spec, "model", model);
                 var closed = new Capture();
                 new ConsumableAnimation(spec, closed, hand, spec.previewTicks()/20.0).drawModel(

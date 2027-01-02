@@ -35,7 +35,7 @@ final class MedicalAnimation extends MedicalModels {
     static double kitPhase(double duration, double seconds) {
         double total = Math.max(.05, duration);
         double time = Math.clamp(seconds, 0, total);
-        double lead = Math.min(1.60, total * .65);
+        double lead = Math.min(4.00, total * .65);
         double tail = Math.min(.60, total * .12);
         if (time <= lead) return .65 * time / lead;
         if (time < total - tail) return .65 + .23 * (time - lead) / (total - lead - tail);
