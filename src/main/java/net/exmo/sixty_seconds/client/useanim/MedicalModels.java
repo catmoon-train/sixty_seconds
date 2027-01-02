@@ -10,6 +10,9 @@ abstract class MedicalModels extends ConsumableGeometry {
         super(canvas, hand);
         this.spec = spec;
     }
+    private void print(AnimFrame f, double w, double h) {
+        ConsumableArtwork.of(spec).stamp(canvas, f, w, h, 0xF5F5F5);
+    }
 
     final boolean hardCase() { return spec.is("medical_box"); }
     final double caseDepth() { return hardCase() ? 1.66 : 1.47; }
@@ -47,7 +50,7 @@ abstract class MedicalModels extends ConsumableGeometry {
         AnimFrame cover = lid(f, open);
         tapered(cover, .00, .24, w, d, w * footprint, d * footprint, shell);
         oval(cover, 0, .253, 0, w * .60, .033, d * .62, hard ? 0xDBDDDF : 0xBA7772);
-        cross(cover.translate(0, .282, 0).rotate(-90, 0, 0), .54, hard ? 0xAC443E : IVORY);
+        print(cover.translate(0, .272, 0).rotate(-90, 0, 0), w * .60, d * .66);
         oval(cover, 0, -.018, 0, w * .81, .033, d * .73, shade(shell, .72));
         if (hard) {
             for (int s : new int[]{-1, 1}) {
@@ -111,6 +114,7 @@ abstract class MedicalModels extends ConsumableGeometry {
             }
         }
         for (int i = -2; i <= 2; i++) box(f, i * len * .166, -.11, w * .50, .039, .124, .022, shade(textile, .83));
+        print(f.translate(0, .09, w * .502), len * .72, w * .42);
     }
 
     final void patch(AnimFrame f) {
@@ -118,6 +122,7 @@ abstract class MedicalModels extends ConsumableGeometry {
         box(f, 0, 0, .058, .62, .41, .052, IVORY);
         for (int side : new int[]{-1, 1}) for (int col = 0; col < 3; col++) for (int row = -1; row <= 1; row++)
             box(f, side * (.39 + .128 * col), row * .11, .045, .033, .027, .015, 0x9E7858);
+        print(f.translate(0, .01, .087).rotate(0, 0, -19), .59, .31);
     }
 
     final void backing(AnimFrame f, int side, double peel) {
@@ -133,6 +138,7 @@ abstract class MedicalModels extends ConsumableGeometry {
             AnimFrame rail = f.translate(s * width * .38, 0, .01).rotate(0, s * 12, 0);
             oval(rail, 0, 0, 0, .44, 2.18, .17, 0x536070);
             box(rail, 0, 0, .088, .36, 1.91, .035, 0xACBBC5);
+            print(rail.translate(0, 0, .108), .29, 1.70);
             for (int i = -1; i <= 1; i++) box(rail, 0, i * .56, .115, .12, .23, .019, 0x545F73);
         }
         for (int i = -1; i <= 1; i += 2) {
@@ -156,7 +162,7 @@ abstract class MedicalModels extends ConsumableGeometry {
         boxFrame(f.translate(0, .923, 0).rotate(90, 0, 0), .69, .36, .105, .16, seam);
         for (int s : new int[]{-1, 1}) oval(f, s * .29, -.887, 0, .16, .206, .15, s == heldSide ? STEEL : 0x863F47);
         box(f, -.13, .38, .231, .53, .39, .037, IVORY);
-        cross(f.translate(-.25, .385, .254), .15, 0xA34345);
+        print(f.translate(-.13, .38, .251), .48, .34);
         for (int i = 0; i < 5; i++) box(f, .39, -.44 + i * .208, .226, i % 2 == 0 ? .145 : .081, .023, .017, IVORY);
     }
 
@@ -171,6 +177,7 @@ abstract class MedicalModels extends ConsumableGeometry {
         for (int i = 0; i < 6; i++) box(f, .083, -.43 + i * .167, w * .528,
                 i % 2 == 0 ? .135 : .085, .021, .016, DARK);
         box(f, 0, .69, 0, .79, .10, .27, housing);
+        print(f.translate(0, .49, w * .534), w * .58, .22);
         box(f, 0, .74 + .44 * amount, 0, .113, .091 + .91 * amount, .115, STEEL);
         oval(f, 0, .79 + .88 * amount, 0, .47, .12, .37, spec.accent());
         oval(f, 0, -.82, 0, .22, .16, .20, spec.accent());
@@ -190,6 +197,7 @@ abstract class MedicalModels extends ConsumableGeometry {
                 AnimFrame leaf = stem.translate(s * (.12 - i * .015), -.13 + i * .238, .021 * i).rotate(8, 0, -s * 52);
                 tapered(leaf, -.071, .31 - i * .036, .17 - i * .023, .095, .061, .043, i % 2 == 0 ? 0x799D5A : 0x537D49);
                 box(leaf, 0, .07, .047, .026, .18, .015, 0xADC38B);
+                if (i < 2) print(leaf.translate(0, .08, .049), .08, .17);
             }
         }
         oval(f, 0, -.31, 0, .44, .17, .31, 0xB1A079);

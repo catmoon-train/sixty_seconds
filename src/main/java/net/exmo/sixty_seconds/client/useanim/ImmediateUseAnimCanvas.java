@@ -8,6 +8,9 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * 第一人称动画的即时顶点输出画布，支持纯色、皮肤、物品图标与半透明四种材质。
  */
@@ -24,6 +27,19 @@ public final class ImmediateUseAnimCanvas implements UseAnimCanvas {
     private VertexConsumer currentBuffer;
     private int currentMaterial = -1;
     private int alpha = 255;
+    private List<ItemFace> itemLayer;
+    private record ItemFace(AnimPoint a, AnimPoint b, AnimPoint c, AnimPoint d, int color,
+                            float u, float v, float w, float h) {}
+
+    /** A cutout pass after the solid geometry avoids a buffer switch per relief pixel. */
+    public void beginItemLayer() { itemLayer = new ArrayList<>(); }
+
+    public void finishItemLayer() {
+        var faces = itemLayer;
+        itemLayer = null;
+        for (var face : faces) itemTexturedFace(face.a(), face.b(), face.c(), face.d(), face.color(),
+                face.u(), face.v(), face.w(), face.h());
+    }
 
     public ImmediateUseAnimCanvas(MultiBufferSource buffers, Matrix4f matrix, int packedLight,
                                   ResourceLocation skinTexture, ResourceLocation itemTexture) {
@@ -79,6 +95,10 @@ public final class ImmediateUseAnimCanvas implements UseAnimCanvas {
 
     @Override
     public void itemTexturedFace(AnimPoint a, AnimPoint b, AnimPoint c, AnimPoint d, int color, float u, float v, float w, float h) {
+        if (itemLayer != null) {
+            itemLayer.add(new ItemFace(a, b, c, d, color, u, v, w, h));
+            return;
+        }
         VertexConsumer buffer = buffer(3);
         alpha = 255;
         vertex(buffer, a, color, u, v);

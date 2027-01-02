@@ -6,12 +6,14 @@ import static net.exmo.sixty_seconds.client.useanim.ConsumableSpec.Kind.*;
 public final class ConsumableAnimation extends ConsumableGeometry {
     private final ConsumableSpec spec;
     private final double duration;
+    private final ConsumableArtwork artwork;
     private static final int IVORY = 0xEEE7D3, STEEL = 0xBAC4C0, DARK = 0x4A514B;
 
     public ConsumableAnimation(ConsumableSpec spec, UseAnimCanvas canvas, HandMesh hand, double duration) {
         super(canvas, hand);
         this.spec = spec;
         this.duration = duration;
+        this.artwork = ConsumableArtwork.of(spec);
     }
 
     @Override
@@ -30,35 +32,47 @@ public final class ConsumableAnimation extends ConsumableGeometry {
         double transfer = pickup ? t.window(.22, .53, .62, .96) : 0;
         AnimPoint mouth = new AnimPoint(heldSide * .12, -1.72, -3.72);
         AnimPoint rest = new AnimPoint(heldSide * (pickup ? .94 : 1.4), -3.1, -7.7);
-        double prep = kind == CAN || kind == POUCH || capped(kind)
-                ? UseTimeline.envelope(t.preparation(), .13, .52, .70, 1) : 0;
-        double tilt = kind == CARTON ? 49 : kind == CUP ? 62 : 74;
+        boolean opens = kind == CAN || kind == POUCH || kind == BAR || kind == CARTON || capped(kind) && !loosePills();
+        double prep = opens ? UseTimeline.envelope(t.preparation(), .09, .40, .73, 1) : 0;
+        double opening = opens ? t.opening() : 1;
+        double tilt = kind == CARTON ? 49 : kind == CUP ? 62 : kind == THERMOS ? 67 : 74;
+        double chew = kind.drink() || pickup ? 0 : t.window(.38, .44, .49, .62) * .10;
         AnimFrame axes = AnimFrame.IDENTITY.rotate(kind.drink() ? 8 + tilt * sip : 8 + 16 * bite - 7 * dip,
                 heldSide * (-14 + 10 * sip - 8 * prep), heldSide * (5 - 8 * bite - 9 * prep));
         AnimPoint sipPoint = mouth.subtract(axes.point(kind == CARTON ? .42 : 0, drinkLip(kind), 0));
-        AnimPoint position = AnimPoint.mix(rest, kind.drink() ? sipPoint : mouth, kind.drink() ? sip : bite)
+        AnimPoint target = kind.drink() ? sipPoint : mouth.add(new AnimPoint(heldSide * .35, -.36 - chew, -.28));
+        AnimPoint position = AnimPoint.mix(rest, target, kind.drink() ? sip : bite)
                 .add(new AnimPoint(heldSide * lower * 2 - heldSide * prep * .25, -lower * 4.2 + prep * .18, -lower));
         AnimFrame frame = new AnimFrame(position, axes.i(), axes.j(), axes.k());
         if (kind.drink()) canvas.vesselPose(frame);
         double remaining = 1 - t.consumed(kind.drink() ? .40 : pickup ? .17 : .40,
                 kind.drink() ? .67 : pickup ? .33 : .54);
         double slosh = kind == CUP ? Math.clamp(-.26 * sip + .08 * t.window(.62, .78, .84, 1), -.26, .08) : 0;
-        drawModel(frame, remaining, t.opening(), slosh);
-        grip(heldSide, frame.point(heldSide * .58, -.55, .1), -10 + (sip + bite) * 13 - prep * 18);
+        drawModel(frame, remaining, opening, slosh);
+        double graspX = kind == POUCH || kind.vessel() ? .62 : kind == BAR ? .32 : .48;
+        grip(heldSide, frame.point(heldSide * graspX, -.55, .1), -10 + (sip + bite) * 13 - prep * 18);
 
         if (pickup) pickup(t, frame, mouth, dip, transfer);
-        if (capped(kind) && !loosePills()) {
-            // Once loose, the cap moves with the off-hand to the edge of the screen.
-            double approach = ramp(t.preparation(), .02, .25);
-            double stow = ramp(t.preparation(), .68, 1);
-            AnimFrame cap = capPose(frame, t.opening());
-            AnimPoint parked = new AnimPoint(-heldSide * 6.4, -8.0, -6.5);
-            AnimPoint capPosition = AnimPoint.mix(cap.origin(), parked, stow);
-            if (t.opening() > 0 && stow < 1) drawCap(new AnimFrame(capPosition, cap.i(), cap.j(), cap.k()));
-            if (kind != PILLS && stow < 1) grip(-heldSide,
-                    AnimPoint.mix(parked, capPosition, approach), -9 - 34 * t.opening());
+        if (!pickup && opens && t.preparation() < 1) {
+            double approach = ramp(t.preparation(), .04, .27), stow = ramp(t.preparation(), .73, 1);
+            AnimPoint parked = parkedFree();
+            AnimPoint contact;
+            if (capped(kind)) {
+                AnimFrame cap = capPose(frame, opening);
+                contact = AnimPoint.mix(cap.origin(), parked, stow);
+                if (opening > 0) drawCap(new AnimFrame(contact, cap.i(), cap.j(), cap.k()));
+            } else if (kind == CARTON) {
+                contact = AnimPoint.mix(frame.point(.42, .90 + .80 * opening, 0), parked, stow);
+            } else {
+                AnimFrame wrapper = barStrip(frame, opening);
+                contact = AnimPoint.mix(wrapper.origin(), parked, stow);
+                if (opening > 0) drawBarStrip(new AnimFrame(contact, wrapper.i(), wrapper.j(), wrapper.k()));
+            }
+            grip(-heldSide, AnimPoint.mix(parked, contact, approach), -9 - 34 * opening);
         }
     }
+
+    private AnimPoint parkedFree() { return new AnimPoint(-heldSide * 6.4, -8.0, -6.5); }
 
     private static boolean capped(ConsumableSpec.Kind kind) {
         return kind == BOTTLE || kind == THERMOS || kind == TONIC || kind == PILLS;
@@ -89,16 +103,24 @@ public final class ConsumableAnimation extends ConsumableGeometry {
         AnimPoint head = AnimPoint.mix(scoop, mouth, transfer)
                 .add(new AnimPoint(0, .29 * Math.sin(Math.PI * transfer), 0));
         AnimFrame tool = new AnimFrame(head, X, Y, Z).rotate(12 - 25 * dip + 52 * transfer, 0, heldSide * -12);
-        AnimPoint handle = tool.point(-heldSide * .68, -.045, 0);
+        AnimPoint handle = tool.point(-heldSide * (kind.vessel() ? .68 : .17), -.045, 0);
         AnimPoint freeGrip = handle;
         if (preparing < 1) {
-            AnimPoint opener = switch (kind) {
-                case CAN -> canLid(frame, t.opening()).point(0, .10, .15);
-                case POUCH -> pouchSeal(frame, t.opening()).point(heldSide * .74, 0, .11);
-                case PILLS -> loosePills() ? handle : AnimPoint.mix(capPose(frame, t.opening()).origin(),
-                        new AnimPoint(-heldSide * 6.4, -8, -6.5), ramp(preparing, .68, 1));
-                default -> handle;
-            };
+            double stow = ramp(preparing, .68, 1);
+            double opening = t.opening();
+            AnimPoint opener = handle;
+            if (kind == CAN) opener = canTab(frame, opening).point(0, .025, .24);
+            if (kind == POUCH) {
+                var seal = pouchSeal(frame, opening);
+                var carried = new AnimFrame(AnimPoint.mix(seal.origin(), parkedFree(), stow), seal.i(), seal.j(), seal.k());
+                opener = carried.point(heldSide * .53, 0, .08);
+                if (opening > 0) drawPouchSeal(carried, pouchWidth(), pouchDepth());
+            }
+            if (kind == PILLS && !loosePills()) {
+                var cap = capPose(frame, opening);
+                opener = AnimPoint.mix(cap.origin(), parkedFree(), stow);
+                if (opening > 0) drawCap(new AnimFrame(opener, cap.i(), cap.j(), cap.k()));
+            }
             AnimPoint parked = ready.add(new AnimPoint(-heldSide * 1.2, -2.0, 0));
             freeGrip = AnimPoint.mix(AnimPoint.mix(parked, opener, ramp(preparing, 0, .25)), handle,
                     ramp(preparing, .72, 1));
@@ -127,19 +149,54 @@ public final class ConsumableAnimation extends ConsumableGeometry {
         grip(-heldSide, freeGrip, 10 - 30 * transfer + 16 * dip);
     }
 
-    private AnimFrame canLid(AnimFrame f, double opening) {
-        return f.translate(0, .79, -.76).rotate(-116 * opening, 0, 0).translate(0, 0, .76);
+    private AnimFrame canLid(AnimFrame f, double opening, double depth) {
+        double hinge = depth * .49;
+        return f.translate(0, .79, -hinge).rotate(-116 * ramp(opening, .30, 1), 0, 0).translate(0, 0, hinge);
+    }
+
+    private AnimFrame canTab(AnimFrame f, double opening) {
+        return canLid(f, opening, canWidth() * .91).translate(0, .084, -.11)
+                .rotate(-37 * ramp(opening, 0, .31) * (1 - .64 * ramp(opening, .35, 1)), 0, 0);
     }
 
     private AnimFrame pouchSeal(AnimFrame f, double opening) {
-        return f.translate(-heldSide * .83, .97, 0).rotate(-18 * opening, 0, 80 * heldSide * opening)
-                .translate(heldSide * .83, 0, 0);
+        double pull = ramp(opening, .20, 1);
+        return f.translate(-heldSide * .54 * pull, .95 + .44 * pull, .12 * pull)
+                .rotate(-16 * pull, heldSide * 28 * pull, -heldSide * 32 * opening);
     }
 
     private AnimFrame capPose(AnimFrame f, double opening) {
         double top = spec.kind() == PILLS || spec.kind() == TONIC ? 1.06 : 1.51;
-        return f.translate(-heldSide * .72 * opening, top + .32 * opening, .10 * opening)
-                .rotate(22 * opening, heldSide * 180 * opening, heldSide * 22 * opening);
+        double lift = ramp(opening, .38, 1);
+        return f.translate(-heldSide * .72 * lift, top + .09 * opening + .32 * lift, .10 * lift)
+                .rotate(18 * lift, heldSide * 235 * opening, heldSide * 22 * lift);
+    }
+
+    private AnimFrame barStrip(AnimFrame f, double opening) {
+        double lift = ramp(opening, .16, 1);
+        return f.translate(-heldSide * .37 * lift, .65 + .42 * lift, .10 * lift)
+                .rotate(-20 * lift, 25 * heldSide * lift, 39 * heldSide * lift);
+    }
+
+    private void drawBarStrip(AnimFrame strip) {
+        box(strip, 0, -.05, 0, .93, .22, .45, spec.accent());
+        motif(strip.translate(0, -.05, .228), .82, .18);
+    }
+
+    private double pouchWidth() {
+        return spec.is("trail_mix") ? 1.78 : spec.is("seeds_pack") ? 1.32 : spec.is("mre") ? 1.72 : 1.57;
+    }
+
+    private double pouchDepth() {
+        return spec.is("bagged_biscuit") ? .51 : spec.path().equals("shore_ration") ? .76 : .66;
+    }
+
+    private double canWidth() { return spec.is("canned_soup") ? 1.47 : 1.76; }
+
+    private void drawPouchSeal(AnimFrame tear, double w, double d) {
+        box(tear, 0, -.045, 0, w * 1.09, .12, d * 1.10, spec.body());
+        for (int i = -4; i <= 4; i++)
+            box(tear, i * w * .103, -.047, d * .556, .026, .085, .014, shade(spec.accent(), .77));
     }
 
     private void drawCap(AnimFrame cap) {
@@ -156,68 +213,6 @@ public final class ConsumableAnimation extends ConsumableGeometry {
         ArmRig.draw(this, ArmRig.aim(new AnimPoint(side * 4.13, -7.55, -5.69), palm, side, roll));
     }
 
-    private void meat(AnimFrame f, double remaining) {
-        boolean crab = spec.is("raw_crab_meat") || spec.is("cooked_crab_meat");
-        boolean raw = spec.is("raw_shark_steak") || spec.is("raw_crab_meat");
-        double width = crab ? 1.25 : 1.88, depth = crab ? .56 : .73;
-        AnimFrame cut = f.rotate(crab ? 12 : -9, 0, crab ? 18 : -7);
-        oval(cut, 0, 0, 0, width, .64, depth, shade(spec.body(), raw ? .87 : 1.04));
-        tapered(cut.translate(0, -.18, 0), -.12, .17, width * .88, depth * .76, width * .71, depth * .72, spec.body());
-        for (int i = 0; i < (crab ? 2 : 5); i++) {
-            double x = (i - (crab ? .5 : 2)) * (crab ? .40 : .29);
-            double curve = .10 * Math.cos(i * 1.25);
-            int seam = raw ? (i % 2 == 0 ? 0x754E49 : 0xA97569) : 0x8C433A;
-            link(cut.point(x, curve - .22, depth * .39), cut.point(x + .035, curve + .21, depth * .40), crab ? .032 : .040, seam);
-        }
-        if (!crab && raw) for (int side : new int[]{-1, 1}) {
-            AnimFrame fin = cut.rotate(side * 17, 0, side * 28);
-            oval(fin, side * .62, -.23, .02, .48, .19, .48, spec.body());
-        }
-        for (int bite = 0; bite < 3 && remaining < .95 - bite * .19; bite++)
-            box(cut.translate(width * .37, -.20 + bite * .15, depth * .25), .20, .06, 0, .20, .32, depth * .65, IVORY);
-        motif(cut.translate(0, .015, depth * .40).rotate(-2.5, 0, 0), crab ? .55 : .75, .35);
-    }
-
-    private void tentacle(AnimFrame f, double remaining) {
-        int count = Math.max(1, (int) Math.ceil(remaining * 7));
-        for (int i = 0; i < count; i++) {
-            AnimFrame segment = f.translate(Math.sin(i * .48) * .48, (i - 3) * .32, 0).rotate(0, 0, -Math.cos(i * .48) * 24);
-            oval(segment, 0, 0, 0, .68 - i * .065, .36, .46 - i * .035, spec.body());
-            if (i < count - 1) {
-                link(segment.point(0, -.10, .21), segment.point(.12, -.40, .23), .13 - i * .012, shade(spec.body(), .84));
-                link(segment.point(.12, -.40, .23), segment.point(.04, -.68, .19), .10 - i * .009, spec.body());
-                for (int suction = 0; suction < 3; suction++)
-                    oval(segment.rotate(0, 0, -38), .13, -.20 - suction * .16, .295, .09, .075, .055, spec.accent());
-            } else oval(segment, 0, .015, .22, .37, .3, .15, shade(spec.accent(), .93));
-        }
-    }
-
-    private void plant(AnimFrame f, double remaining) {
-        if (spec.kind() == BERRY) {
-            for (int i = 0; i < 6; i++) if ((i + 1) / 6.0 <= remaining + .01) {
-                double angle = i * 2.3999632297;
-                AnimFrame fruit = f.translate(Math.cos(angle) * .48, Math.sin(angle) * .55, .10).rotate(0, i * 60, i * 11);
-                int berry = spec.is("shimmer_berry") ? 0xB0C9D8 : spec.body();
-                oval(fruit, 0, 0, 0, .54, .58, .50, berry);
-                oval(fruit, .04, .04, .21, .34, .37, .12, spec.body());
-                for (int glint = -1; glint <= 1; glint++)
-                    box(fruit, glint * .12, .03, .277, .055, .17 - Math.abs(glint) * .035, .025,
-                            spec.is("shimmer_berry") ? 0xF0E8B3 : spec.accent());
-                for (int leaf = 0; leaf < 3; leaf++) oval(fruit.rotate(0, leaf * 120, -30), .13, .35, 0, .23, .19, .12, 0x527A45);
-            }
-            return;
-        }
-        for (int i = 0; i < 6; i++) if ((i + 1) / 6.0 <= remaining + .01) {
-            AnimFrame sprig = f.rotate(0, i * 61, (i - 2) * 15);
-            box(sprig, 0, 0, 0, .06, 1.5, .06, spec.body());
-            for (int leaf = 0; leaf < 3; leaf++) {
-                AnimFrame branch = sprig.translate(0, -.2 + leaf * .38, 0).rotate(0, 30 * leaf, leaf % 2 == 0 ? 40 : -40);
-                oval(branch, 0, .2, 0, .32, .53, .11, spec.accent());
-                link(branch.point(0, .0, .061), branch.point(0, .38, .061), .018, shade(spec.accent(), .68));
-            }
-        }
-        oval(f, 0, -.58, 0, .55, .15, .5, spec.kind() == HERB ? IVORY : spec.body());
-    }
 
     public void drawModel(AnimFrame f, double remaining, double opening) {
         drawModel(f, remaining, opening, 0);
@@ -240,8 +235,8 @@ public final class ConsumableAnimation extends ConsumableGeometry {
                 box(f, 0, -.10, 0, w, 1.62, 1, b);
                 tapered(f, .71, 1.04, w, 1.0, .14, .91, b);
                 box(f, 0, 1.12, 0, .14, .22, .93, a);
-                box(f, 0, -.1, .505, w * .86, .98, .023, a);
-                motif(f.translate(0, -.10, .526), w * .75, .91);
+                motif(f.translate(0, -.12, .503), w * .91, 1.27);
+                motif(f.translate(0, -.12, -.503).rotate(0, 180, 0), w * .91, 1.27);
                 for (int i = -1; i <= 1; i++) box(f, .29 * i, -.88, .509, .19, .034, .016, shade(a, .75));
                 oval(f, .42, .83, 0, .26, .07, .25, IVORY);
                 if (opening > 0) {
@@ -261,79 +256,52 @@ public final class ConsumableAnimation extends ConsumableGeometry {
                     link(f.point(-w * .30, .71, .58), f.point(-w * .30, .15, .67), .035, IVORY);
                     box(f, -w * .30, .13, .665, .26, .27, .034, a);
                 } else band(f, -.50, .09, w * .889, d * .889, w * .962, d * .962, a);
-                motif(f.translate(.08, -.10, d * .464).rotate(-Math.toDegrees(Math.atan(d * (1 - taper) / 2.44)), 0, 0),
-                        w * .35, .50);
+                if (coffee) motif(f.translate(0, -.203, d * .466).rotate(Math.toDegrees(Math.atan(d * .073 / 1.18)), 0, 0), w * .37, .49);
+                else vesselPrint(f, w * .37, .83, 1.4, d, taper, -.11);
             }
             case POUCH -> {
-                double w = spec.is("trail_mix") ? 1.78 : spec.is("seeds_pack") ? 1.32 : spec.is("mre") ? 1.72 : 1.57;
-                double d = spec.is("bagged_biscuit") ? .51 : spec.path().equals("shore_ration") ? .76 : .66;
-                box(f, 0, -.05, 0, w * .88, 1.52, d * .67, shade(b, .86));
-                oval(f, 0, .23, 0, w, 1.37, d, b);
+                double w = pouchWidth(), d = pouchDepth();
+                vessel(f.translate(0, .033, 0), w, 1.56, d, .86, b);
                 box(f, 0, -.83, 0, w * 1.03, .14, d * 1.08, a);
-                box(f, 0, .78, 0, w * 1.02, .11, d * 1.06, shade(a, .84));
-                boxFrame(f.translate(0, -.82, 0), w * 1.03, d * 1.08, .06, .14, shade(a, .76));
-                var tear = pouchSeal(f, opening);
-                box(tear, 0, -.045, 0, w * 1.09, .12, d * 1.10, b);
-                for (int i = -4; i <= 4; i++) {
-                    box(tear, i * w * .103, -.047, d * .556, .026, .085, .014, shade(a, .77));
-                    box(f, i * w * .103, -.834, d * .556, .026, .085, .014, shade(a, .77));
-                }
+                band(f, .78, .82, w * 1.025, d * 1.025, w * 1.035, d * 1.035, shade(a, .84));
+                if (opening == 0) drawPouchSeal(pouchSeal(f, 0), w, d);
+                for (int i = -4; i <= 4; i++) box(f, i * w * .103, -.834, d * .556, .026, .085, .014, shade(a, .77));
                 for (int side : new int[]{-1, 1}) {
                     box(f, side * w * .467, .0, 0, .085, 1.22, d * .58, shade(b, .77));
                     box(f, side * w * .505, -.08, 0, .032, 1.08, d * .56, shade(a, .71));
                 }
-                if (remaining > .04) for (int i = -1; i <= 1; i++)
-                    oval(f, i * w * .20, .62 + .12 * remaining, .015, .255, .13, d * .43,
+                if (remaining > .04 && opening > .46) for (int i = -1; i <= 1; i++)
+                    oval(f, i * w * .20, .52 + .13 * remaining, .015, .255, .13, d * .43,
                             i == 0 ? food : shade(food, .82 + i * .14));
-                motif(f.translate(0, -.05, d * .485).rotate(-1.3, 0, 0), w * .36, .82);
+                vesselPrint(f.translate(0, .033, 0), w * .36, 1.10, 1.56, d, .86, -.03);
             }
-            case BAR, BISCUIT, CAKE -> {
-                double w = kind == BAR ? (spec.is("chocolate_bar") ? 1.0 : 1.23) : kind == CAKE ? 2.0 : 1.55;
-                double h = kind == BAR ? 1.62 : kind == CAKE ? 1.22 : .32;
-                double d = kind == CAKE ? 1.35 : kind == BAR ? .48 : 1.12;
-                if (kind == BAR) {
-                    box(f, 0, 0, 0, w, h, d, b);
-                    for (int i = 0; i < 3; i++) box(f, -.37 + i * .37, 0, d * .5 + .018, .025, h * .8, .018, shade(b, 1.32));
-                    box(f, 0, -.64 - opening * .12, d * .5, w * .89, .27, .028, a);
-                    box(f.rotate(0, 0, -12), .04, -.50 - opening * .22, d * .5 + .01, w * .17, .19, .035, IVORY);
-                } else if (kind == BISCUIT) {
-                    oval(f, 0, 0, 0, w, h, d, b);
-                    for (int row = -1; row <= 1; row++) for (int col = -2; col <= 2; col++)
-                        oval(f, col * .24, row * .065, d * .486, .055, .035, .018, shade(a, .72));
-                    box(f, -.69, -.04, d * .47, .12, .08, .025, shade(food, .82));
-                } else {
-                    oval(f, 0, -.37, 0, w, .30, d, shade(b, .79));
-                    if (spec.is("catmooncake")) {
-                        oval(f, 0, -.08, 0, w * 1.01, .36, d * 1.01, a);
-                        for (int side : new int[]{-1, 1}) {
-                            AnimFrame ear = f.rotate(0, 0, side * 24);
-                            oval(ear, side * .66, .42, 0, .44, .47, .73, b);
-                            oval(ear, side * .67, .43, d * .435, .23, .27, .035, food);
-                            oval(f, side * .32, .11, d * .51, .075, .10, .025, IVORY);
-                            oval(f, side * .33, .11, d * .525, .028, .046, .014, DARK);
-                        }
-                        link(f.point(-.13, -.22, d * .525), f.point(0, -.25, d * .55), .035, DARK);
-                        link(f.point(0, -.25, d * .55), f.point(.13, -.22, d * .525), .035, DARK);
-                        oval(f, 0, .39, d * .48, .2, .18, .13, IVORY);
-                    } else {
-                        oval(f, 0, .10, 0, w, .48, d, b);
-                        oval(f.rotate(10, 0, 0), .06, .22, d * .24, w * .78, .14, d * .43, shade(a, .86));
-                        for (int i = -1; i <= 1; i++) oval(f, i * .37, -.31, d * .506, .13, .11, .045, food);
-                    }
-                    if (remaining < .96) oval(f.rotate(0, 0, -22), .66, -.02, d * .18, .33 * Math.max(.1, remaining), .28, d * .34, shade(b, .77));
-                }
+            case BAR -> {
+                if (opening == 0) drawBarStrip(barStrip(f, 0));
+                if (opening > 0) artwork.relief(this, f.translate(0, .09, 0), 1.68, .38, remaining, heldSide, food);
+                double height = 1.33 - 1.09 * ramp(opening, .14, .88);
+                double center = -.69 + height * .5;
+                box(f, 0, center, 0, 1.02, height, .47, a);
+                motif(f.translate(0, center, .238), .95, height * .89);
             }
-            case MEAT -> meat(f, remaining);
-            case TENTACLE -> tentacle(f, remaining);
-            case VEGETABLE, BERRY -> plant(f, remaining);
-            case SUSHI, MEATBALL -> {
-                for (int i = 0; i < 3; i++) if ((i + 1) / 3.0 <= remaining + .01) {
-                    var piece = f.translate((i - 1) * .85, 0, 0);
-                    oval(piece, 0, 0, 0, .78, .65, .9, b);
-                    if (kind == SUSHI) {
-                        box(piece, 0, .38, 0, .8, .15, .95, food);
-                        box(piece, 0, .1, .47, .24, .63, .035, a);
-                    } else box(piece.rotate(0, i * 63, 0), .08, .34, 0, .33, .06, .12, food);
+            case BISCUIT, CAKE, MEAT, TENTACLE, VEGETABLE, SUSHI, MEATBALL -> {
+            case BISCUIT, CAKE, MEAT, TENTACLE, VEGETABLE, SUSHI, MEATBALL -> {
+                double depth = switch (kind) {
+                    case CAKE, MEATBALL, SUSHI -> .82;
+                    case MEAT -> spec.is("jerky") ? .33 : .63;
+                    case TENTACLE, VEGETABLE -> .48;
+                    default -> .28;
+                };
+                double size = kind == CAKE || kind == MEAT || kind == TENTACLE ? 2.04 : 1.68;
+                artwork.relief(this, f.rotate(kind == BISCUIT ? 36 : 8, 0, heldSide * -7), size, depth, remaining, heldSide, food);
+            }
+            case BERRY -> {
+                int count = (int) Math.ceil(remaining * 5);
+                for (int i = 0; i < count; i++) {
+                    double angle = i * 2.3999632297;
+                    AnimFrame fruit = f.translate(Math.cos(angle) * .43, Math.sin(angle) * .49, .10).rotate(0, i * 18, i * 11);
+                    oval(fruit, 0, 0, 0, .54, .58, .50, b);
+                    motif(fruit.translate(0, 0, .253), .23, .35);
+                    for (int leaf = 0; leaf < 3; leaf++) oval(fruit.rotate(0, leaf * 120, -30), .13, .35, 0, .23, .19, .12, 0x527A45);
                 }
             }
             case BANDAGE, PATCH, SPLINT, MEDKIT, SYRINGE, BLOOD_BAG, HERB -> throw new AssertionError(kind);
@@ -344,7 +312,7 @@ public final class ConsumableAnimation extends ConsumableGeometry {
         int b = spec.body(), a = spec.accent(), food = spec.food();
         var kind = spec.kind();
         double h = kind == CAN ? 1.5 : kind == BAMBOO ? 1.25 : spec.is("instant_noodles") ? 1.22 : .94;
-        double w = kind == BAMBOO ? 2.45 : kind == CAN ? (spec.is("canned_soup") ? 1.47 : 1.76)
+        double w = kind == BAMBOO ? 2.45 : kind == CAN ? canWidth()
                 : spec.is("instant_noodles") ? 1.72 : spec.is("luxury_stew") ? 2.36 : 2.12;
         double d = kind == CAN ? w * .91 : 1.65;
         double taper = kind == CAN ? .98 : kind == BAMBOO ? .84 : kind == NOODLES ? .64 : .74;
@@ -353,11 +321,11 @@ public final class ConsumableAnimation extends ConsumableGeometry {
             band(f, -.52, .47, w * 1.004, d * 1.004, w * 1.009, d * 1.009, a);
             for (int i = 0; i < 2; i++) band(f, -.68 + i * 1.28, -.64 + i * 1.28,
                     w * 1.02, d * 1.02, w * 1.02, d * 1.02, shade(STEEL, .83));
-            AnimFrame lid = canLid(f, opening);
+            AnimFrame lid = canLid(f, opening, d);
             oval(lid, 0, 0, 0, w * 1.02, .084, d * 1.04, STEEL);
             oval(lid, 0, .046, 0, w * .84, .026, d * .87, shade(STEEL, .76));
-            boxFrame(lid.translate(0, .104, .15), .38, .45, .075, .066, shade(STEEL, .69));
-            oval(lid, 0, .087, -.13, .13, .036, .13, STEEL);
+            boxFrame(canTab(f, opening).translate(0, .02, .22), .38, .40, .075, .066, shade(STEEL, .69));
+            oval(lid, 0, .087, -.11, .13, .036, .13, STEEL);
         }
         double floor = -h * .5 + .13;
         double level = floor + .04 + (h - .27) * .81 * remaining;
@@ -386,26 +354,17 @@ public final class ConsumableAnimation extends ConsumableGeometry {
             box(f, i * .29, -.14, d * .449, .065, h * .69, .045, shade(a, .76));
             box(f, i * .29 + .06, -.14, d * .449, .027, h * .67, .046, shade(b, 1.28));
         }
-        double wallAngle = Math.atan(d * (1 - taper) / (2 * (h - .19)));
-        motif(f.translate(0, .02, d * (kind == CAN ? .513 : (1 + taper) * .26)).rotate(-Math.toDegrees(wallAngle), 0, 0),
-                w * .36, Math.min(.69, h * .57));
+        if (kind == CAN) {
+            motif(f.translate(0, -.025, d * .506 + .003), w * .39, .87);
+            motif(f.translate(0, -.025, -d * .506 - .003).rotate(0, 180, 0), w * .39, .87);
+        } else vesselPrint(f, w * .31, Math.min(.69, h * .57), h, d, taper, .02);
     }
 
     private void bottle(AnimFrame f, double remaining, double opening) {
         var kind = spec.kind();
         int b = spec.body(), a = spec.accent();
         if (loosePills()) {
-            if (remaining > .012) {
-                var tablet = f.rotate(20, 0, spec.is("charcoal_pill") ? -28 : -15);
-                if (spec.is("sanity_pill")) {
-                    oval(tablet, -.36, 0, 0, .62, .49, .31, b);
-                    oval(tablet, .33, .18, 0, .62, .49, .31, a);
-                } else {
-                    double w = spec.is("charcoal_pill") ? 1.38 : 1.04;
-                    oval(tablet.rotate(90, 0, 0), 0, 0, 0, w, .29, spec.is("purification_tablet") ? .88 : .63, b);
-                    motif(tablet.translate(0, 0, .154), w * .75, .45);
-                }
-            }
+            artwork.relief(this, f.rotate(20, 0, spec.is("charcoal_pill") ? -28 : -15), 1.20, .32, remaining, heldSide, spec.food());
             return;
         }
         boolean small = kind == PILLS || kind == TONIC;
@@ -422,7 +381,8 @@ public final class ConsumableAnimation extends ConsumableGeometry {
         if (opening == 0) drawCap(capPose(f, 0));
         double y = small ? -.11 : -.16;
         band(f, y - .25, y + .25, w + .026, d + .026, w + .026, d + .026, kind == THERMOS ? a : IVORY);
-        motif(f.translate(0, y, d * .5 + .016), w * .37, .49);
+        motif(f.translate(0, y, d * .5 + .016), w * .37, .48);
+        motif(f.translate(0, y, -d * .5 - .016).rotate(0, 180, 0), w * .37, .48);
         if (kind == BOTTLE || kind == TONIC) {
             double fill = Math.max(.02, remaining) * (small ? .64 : 1.04);
             box(f, w * .502, lo + .21 + fill * .5, 0, .022, fill, d * .36, spec.food());
@@ -435,39 +395,16 @@ public final class ConsumableAnimation extends ConsumableGeometry {
         }
     }
 
+    private void vesselPrint(AnimFrame f, double printWidth, double printHeight,
+                             double height, double depth, double taper, double y) {
+        double wallRise = height - .19;
+        double slope = depth * (1 - taper) / (2 * wallRise);
+        double z = depth * taper / 2 + slope * (y + height / 2 - .12) + .004;
+        motif(f.translate(0, y, z).rotate(Math.toDegrees(Math.atan(slope)), 0, 0), printWidth, printHeight);
+    }
+
     private void motif(AnimFrame f, double w, double h) {
-        if (spec.kind().treatment()) {
-            box(f, 0, 0, -.018, w * .58, h * .76, .045, 0xD3C5A2);
-            int symbol = spec.kind() == SYRINGE || spec.kind() == BLOOD_BAG ? 0xA53E46 : 0x9D4B43;
-            box(f, 0, 0, .011, w * .10, h * .54, .014, symbol);
-            box(f, 0, 0, .012, w * .48, h * .12, .015, symbol);
-        } else {
-            int badge = spec.food();
-            if (spec.is("water_high") || spec.is("water_medium") || spec.is("water_small") || spec.is("purified_water")) {
-                oval(f, 0, 0, .008, w * .45, h * .38, .022, shade(badge, .8));
-                link(f.point(-w * .15, 0, .03), f.point(0, h * .24, .03), .055, shade(badge, 1.20));
-                link(f.point(0, h * .24, .03), f.point(w * .15, 0, .03), .055, shade(badge, 1.20));
-            } else if (spec.kind() == TONIC || spec.kind() == PILLS || spec.is("coffee")
-                    || spec.is("detox_tea") || spec.is("herbal_tea") || spec.is("soothing_tea")) {
-                oval(f, 0, 0, .008, w * .66, h * .62, .022, shade(badge, .86));
-                if (spec.is("sanity_pill")) box(f, 0, 0, .024, w * .50, h * .075, .017, spec.accent());
-                else if (spec.is("coffee")) for (int i = -1; i <= 1; i++)
-                    oval(f, i * w * .15, 0, .024, w * .10, h * .33, .016, spec.accent());
-                else box(f, 0, 0, .024, w * .095, h * .45, .016, spec.accent());
-            } else if (spec.kind() == CARTON || spec.kind() == CUP || spec.kind() == CAN
-                    || spec.kind() == BOWL || spec.kind() == POUCH || spec.kind() == THERMOS) {
-                box(f, 0, 0, -.012, w * .92, h * .88, .025, spec.accent());
-                box(f, 0, 0, .007, w * .73, h * .68, .018, shade(badge, 1.11));
-                oval(f, -w * .16, 0, .018, w * .22, h * .31, .018, spec.food());
-                link(f.point(-w * .17, -h * .14, .035), f.point(w * .17, h * .12, .035), .024, spec.accent());
-            } else {
-                oval(f, 0, 0, .008, w * .54, h * .64, .022, badge);
-                for (int i = -1; i <= 1; i++) {
-                    box(f, i * w * .13, 0, .022, w * .055, h * .42, .018, shade(spec.accent(), .9 + .16 * i));
-                    box(f, 0, i * h * .20, .023, w * .42, h * .045, .018, shade(spec.food(), .86 + .12 * i));
-                }
-            }
-        }
+        artwork.stamp(canvas, f, w, h, 0xF5F5F5);
     }
 
 

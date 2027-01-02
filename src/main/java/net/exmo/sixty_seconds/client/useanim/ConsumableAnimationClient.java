@@ -28,6 +28,7 @@ public final class ConsumableAnimationClient {
         var stack = player.getUseItem();
         var spec = ConsumableCatalog.find(stack);
         if (spec == null) return;
+        var artwork = ConsumableArtwork.of(spec);
         // Both arms are supplied by this renderer. Suppress the vanilla offhand to avoid a third arm.
         event.setCanceled(true);
         if (event.getHand() != player.getUsedItemHand()) return;
@@ -44,10 +45,12 @@ public final class ConsumableAnimationClient {
         try {
             poses.scale(.14F, .14F, .1F);
             var canvas = new ImmediateUseAnimCanvas(event.getMultiBufferSource(), new Matrix4f(poses.last().pose()),
-                    event.getPackedLight(), player.getSkin().texture(), player.getSkin().texture());
+                    event.getPackedLight(), player.getSkin().texture(), artwork.texture);
             var animation = new ConsumableAnimation(spec, canvas, HANDS[key], ticks / 20.0);
             animation.heldSide = side;
+            canvas.beginItemLayer();
             animation.render(seconds);
+            canvas.finishItemLayer();
         } finally {
             poses.popPose();
         }
